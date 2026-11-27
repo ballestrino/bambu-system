@@ -1,7 +1,7 @@
 "use client";
 
 import type { UseQueryResult } from "@tanstack/react-query";
-import { BriefcaseBusiness, MessageSquareText, Paperclip } from "lucide-react";
+import { BriefcaseBusiness, MessageSquareText, Paperclip, Reply } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -14,12 +14,20 @@ import { cn } from "@/lib/utils";
 type ListData = Awaited<ReturnType<typeof listWebFormsAction>>;
 type Row = ListData["rows"][number];
 
-const KIND_NOUN: Record<WebFormFilters["kind"], { plural: string; none: string }> = {
+const KIND_NOUN: Record<Exclude<WebFormFilters["kind"], "FOLLOW_UP">, { plural: string; none: string }> = {
   CONTACT: { plural: "pedidos de servicio", none: "ningún pedido de servicio" },
   JOB_APPLICATION: { plural: "currículums", none: "ningún currículum" },
 };
 
+const FOLLOW_UP_EMPTY: Record<WebFormFilters["status"], string> = {
+  NEW: "Ningún cliente espera respuesta. Cuando contesten un correo nuestro, aparecen acá.",
+  REPLIED: "Todavía no hay seguimientos respondidos.",
+  ARCHIVED: "No hay seguimientos archivados.",
+  ALL: "Ningún cliente contestó todavía nuestros correos.",
+};
+
 const emptyText = ({ status, kind }: WebFormFilters) => {
+  if (kind === "FOLLOW_UP") return FOLLOW_UP_EMPTY[status];
   const noun = KIND_NOUN[kind];
   if (status === "NEW") return `No hay ${noun.plural} nuevos. Los que lleguen desde la web aparecen acá.`;
   if (status === "REPLIED") return `Todavía no respondiste ${noun.none}.`;
@@ -27,8 +35,21 @@ const emptyText = ({ status, kind }: WebFormFilters) => {
   return `Todavía no llegó ${noun.none} desde la web.`;
 };
 
-function WebFormRow({ row, selected, onSelect }: { row: Row; selected: boolean; onSelect: () => void }) {
-  const unread = !row.readAt;
+// En Seguimiento la fila muestra el último correo del cliente y su fecha.
+function WebFormRow({
+  row,
+  selected,
+  followUp,
+  onSelect,
+}: {
+  row: Row;
+  selected: boolean;
+  followUp: boolean;
+  onSelect: () => void;
+}) {
+  const unread = !row.readAt || row.unreadInbound > 0;
+  const date = followUp && row.lastInboundAt ? row.lastInboundAt : row.createdAt;
+  const text = followUp && row.lastInboundSnippet ? row.lastInboundSnippet : row.message;
   const Icon = row.kind === "JOB_APPLICATION" ? BriefcaseBusiness : MessageSquareText;
   const subtitle = row.kind === "CONTACT" ? [row.service, row.location].filter(Boolean).join(" · ") : WEB_FORM_KIND_LABELS.JOB_APPLICATION;
 
@@ -52,14 +73,19 @@ function WebFormRow({ row, selected, onSelect }: { row: Row; selected: boolean; 
         <span className="min-w-0 flex-1 space-y-0.5">
           <span className="flex items-baseline justify-between gap-2">
             <span className={cn("truncate text-sm text-ops-text", unread ? "font-semibold" : "font-medium")}>{row.name}</span>
-            <span className="shrink-0 text-xs tabular-nums text-ops-text-muted">{formatWebFormDate(row.createdAt)}</span>
+            <span className="shrink-0 text-xs tabular-nums text-ops-text-muted">{formatWebFormDate(date)}</span>
           </span>
           <span className="block truncate text-xs text-ops-text-muted">{subtitle || row.email}</span>
           <span className="line-clamp-2 text-sm text-ops-text-muted">
-            {row.message || (row.cvFilename ? "Sin mensaje, con CV adjunto" : "Sin mensaje")}
+            {text || (row.cvFilename ? "Sin mensaje, con CV adjunto" : "Sin mensaje")}
           </span>
-          {(row.cvFilename || row.replyCount > 0 || row.fromTrebol) && (
+          {(row.cvFilename || row.replyCount > 0 || row.fromTrebol || row.lastInboundAt) && (
             <span className="flex flex-wrap gap-2 pt-1 text-xs text-ops-text-muted">
+              {row.followUpPending && row.status !== "ARCHIVED" && (
+                <span className="inline-flex items-center gap-1 font-medium text-ops-bamboo-strong">
+                  <Reply className="size-3" aria-hidden /> Contestó
+                </span>
+              )}
               {row.cvFilename && (
                 <span className="inline-flex items-center gap-1">
                   <Paperclip className="size-3" aria-hidden /> CV
@@ -118,7 +144,13 @@ export function WebFormList({
   return (
     <ul className="divide-y divide-ops-border overflow-hidden rounded-xl border border-ops-border bg-ops-surface lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto">
       {rows.map((row) => (
-        <WebFormRow key={row.id} row={row} selected={row.id === selectedId} onSelect={() => onSelect(row.id)} />
+        <WebFormRow
+          key={row.id}
+          row={row}
+          selected={row.id === selectedId}
+          followUp={filters.kind === "FOLLOW_UP"}
+          onSelect={() => onSelect(row.id)}
+        />
       ))}
     </ul>
   );

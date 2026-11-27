@@ -35,7 +35,8 @@ export const webFormIdSchema = z.string().cuid();
 
 export const webFormStatusSchema = z.enum(["NEW", "REPLIED", "ARCHIVED"]);
 
-export const webFormKindFilterSchema = z.enum(["ALL", "CONTACT", "JOB_APPLICATION"]);
+// FOLLOW_UP: la pestaña Seguimiento (feature 76), de los dos tipos.
+export const webFormKindFilterSchema = z.enum(["ALL", "CONTACT", "JOB_APPLICATION", "FOLLOW_UP"]);
 
 export const listWebFormsSchema = z.object({
   status: z.enum(["NEW", "REPLIED", "ARCHIVED", "ALL"]).default("NEW"),
@@ -51,6 +52,19 @@ export const setWebFormStatusSchema = z.object({
 });
 
 export type SetWebFormStatusInput = z.infer<typeof setWebFormStatusSchema>;
+
+// Seguimiento: "Marcar respondido" (pending false) o "Volver a por responder".
+export const setWebFormFollowUpSchema = z.object({
+  id: webFormIdSchema,
+  pending: z.boolean(),
+});
+
+export type SetWebFormFollowUpInput = z.infer<typeof setWebFormFollowUpSchema>;
+
+// El botón de refrescar fuerza la lectura del buzón; lo automático respeta la espera.
+export const syncWebFormFollowUpsSchema = z.object({ force: z.boolean().default(false) });
+
+export type SyncWebFormFollowUpsInput = z.input<typeof syncWebFormFollowUpsSchema>;
 
 export const replyWebFormSchema = z.object({
   id: webFormIdSchema,

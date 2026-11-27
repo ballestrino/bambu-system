@@ -5,6 +5,7 @@ import { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { resolveSmtpAccount, WEB_FORMS_SENDER_NAME } from "@/lib/mailbox/smtp-account";
 import { sendSmtpMail } from "@/lib/mailbox/smtp-send";
+import { loadReplyThread } from "@/lib/web-forms/follow-up-thread";
 import { replyDocToText, type ReplyDoc } from "@/lib/web-forms/reply-doc";
 import { buildReplyHtml, buildReplyText } from "@/lib/web-forms/reply-text";
 
@@ -77,9 +78,15 @@ export const sendWebFormReply = async (input: ReplyInput, actorId: string): Prom
     throw error;
   }
 
-  const quote = input.quoteOriginal
-    ? { name: submission.name, sentAt: submission.createdAt, message: submission.message }
-    : null;
+  // Si el cliente ya contestó, la respuesta sigue su hilo y cita su último
+  // correo en vez del formulario (feature 76).
+  const thread = await loadReplyThread(input.id);
+  const last = thread.lastInbound;
+  const quote = !input.quoteOriginal
+    ? null
+    : last
+      ? { name: last.fromName ?? submission.name, sentAt: last.receivedAt, message: last.body, fromEmail: true }
+      : { name: submission.name, sentAt: submission.createdAt, message: submission.message };
 
   let sent;
   try {
@@ -89,6 +96,7 @@ export const sendWebFormReply = async (input: ReplyInput, actorId: string): Prom
       subject: input.subject,
       text: buildReplyText(body, quote, input.includeClosing),
       html: buildReplyHtml(input.content, quote, input.includeClosing),
+      ...(thread.headers ?? {}),
     });
   } catch (error) {
     console.error("Error al responder un formulario web:", error);
@@ -104,7 +112,7 @@ export const sendWebFormReply = async (input: ReplyInput, actorId: string): Prom
     }),
     db.webFormSubmission.update({
       where: { id: input.id },
-      data: { status: "REPLIED", handledById: actorId, handledAt: now },
+      data: { status: "REPLIED", handledById: actorId, handledAt: now, followUpPending: false },
     }),
   ]);
 

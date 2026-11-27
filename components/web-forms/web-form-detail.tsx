@@ -83,7 +83,13 @@ export function WebFormDetailPanel({ id, onClose }: { id: string | null; onClose
               </p>
             )}
           </div>
-          <WebFormStatusActions id={form.id} kind={form.kind} status={form.status} hasReplies={form.replies.some((reply) => reply.sentAt)} />
+          <WebFormStatusActions
+            id={form.id}
+            kind={form.kind}
+            status={form.status}
+            hasReplies={form.replies.some((reply) => reply.sentAt)}
+            followUp={form.lastInboundAt ? { pending: form.followUpPending } : null}
+          />
         </header>
 
         <div className="flex flex-wrap gap-2">
@@ -127,8 +133,12 @@ export function WebFormDetailPanel({ id, onClose }: { id: string | null; onClose
         )}
       </div>
 
-      <WebFormReplies replies={form.replies} />
-      <WebFormComposer key={`${form.id}-${form.kind}`} form={form} />
+      <WebFormReplies replies={form.replies} inbound={form.inboundMessages} />
+      <WebFormComposer
+        key={`${form.id}-${form.kind}`}
+        form={form}
+        lastInbound={form.inboundMessages.at(-1) ?? null}
+      />
     </article>
   );
 }

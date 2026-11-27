@@ -12,6 +12,7 @@ import { OpsPageHeader, OpsPageShell } from "@/components/ops/shared/ops-page-sh
 import { OpsRefreshButton } from "@/components/ops/shared/ops-refresh-button";
 import { OpsViewTabs } from "@/components/ops/shared/ops-view-tabs";
 import { useOpsDebouncedValue } from "@/components/ops/shared/use-ops-debounced-value";
+import { useForceFollowUpSync, useWebFormFollowUpSync } from "@/components/web-forms/hooks/use-web-form-follow-ups";
 import { useWebFormReplyFills } from "@/components/web-forms/hooks/use-web-form-reply-fills";
 import { useWebFormDetail, useWebFormList } from "@/components/web-forms/hooks/use-web-forms";
 import { pushReplyFill, type ReplyFill } from "@/components/web-forms/reply-fill-store";
@@ -41,10 +42,12 @@ const REPLY_PROMPTS: AgentQuickPrompt[] = [
 const KIND_TABS: { id: WebFormKindTab; label: string }[] = [
   { id: "CONTACT", label: "Pedidos de servicio" },
   { id: "JOB_APPLICATION", label: "Currículums" },
+  { id: "FOLLOW_UP", label: "Seguimiento" },
 ];
 
-// Formularios de la web pública: dos pestañas (Pedidos de servicio y
-// Currículums), la lista a la izquierda y el elegido (?id=) a la derecha,
+// Formularios de la web pública: tres pestañas (Pedidos de servicio,
+// Currículums y Seguimiento, donde están los que el cliente contestó por
+// correo), la lista a la izquierda y el elegido (?id=) a la derecha,
 // pegado arriba al bajar. En el teléfono, uno u otro. El agente es el de
 // Panda (todas las tools y todo el historial) con el formulario como contexto:
 // flota encima de la página, que no cambia al abrirlo.
@@ -57,6 +60,8 @@ export function WebFormsPage() {
   const search = useOpsDebouncedValue(filters.search, 400);
   const list = useWebFormList({ status: filters.status, kind: filters.kind, search });
   const selected = useWebFormDetail(selectedId);
+  const followUpSync = useWebFormFollowUpSync();
+  const forceSync = useForceFollowUpSync();
 
   const select = (id: string | null) => {
     const next = new URLSearchParams(params);
@@ -67,12 +72,14 @@ export function WebFormsPage() {
   };
 
   // Un enlace (el aviso por correo) o "Es un currículum" pueden dejar elegido
-  // uno de la otra pestaña: se muestra la suya.
+  // uno de la otra pestaña: se muestra la suya. En Seguimiento se queda si el
+  // cliente contestó.
   const selectedKind = selected.data?.kind;
   const [followedKind, setFollowedKind] = useState(selectedKind);
   if (selectedKind && selectedKind !== followedKind) {
     setFollowedKind(selectedKind);
-    if (filters.kind !== selectedKind) setFilters({ ...filters, kind: selectedKind });
+    const staysInFollowUp = filters.kind === "FOLLOW_UP" && Boolean(selected.data?.lastInboundAt);
+    if (filters.kind !== selectedKind && !staysInFollowUp) setFilters({ ...filters, kind: selectedKind });
   }
 
   const changeKind = (kind: WebFormKindTab) => {
@@ -97,7 +104,7 @@ export function WebFormsPage() {
         description="Lo que llega desde bambu-servicios.com. Respondé desde acá: sale de contacto@ y queda en Enviados."
         actions={
           <div className="flex items-center gap-2">
-            <OpsRefreshButton isRefreshing={list.isFetching} onRefresh={() => list.refetch()} />
+            <OpsRefreshButton isRefreshing={list.isFetching || forceSync.isPending} onRefresh={() => forceSync.mutate()} />
             <AgentFloatingPanel
               scope={ALL_AGENT_CONVERSATIONS}
               resumeLatest={false}
@@ -131,7 +138,15 @@ export function WebFormsPage() {
             isSearching={list.isFetching && search !== ""}
             onChange={setFilters}
           />
-          <WebFormsBulkActions kind={filters.kind} />
+          {filters.kind === "FOLLOW_UP" ? (
+            <p className="text-xs text-ops-text-muted" role={followUpSync.isError ? "alert" : undefined}>
+              {followUpSync.isError
+                ? `${followUpSync.error.message}. Lo que ya llegó se ve igual; refrescá para reintentar.`
+                : "Las respuestas de los clientes a nuestros correos se leen de contacto@ cada pocos minutos. Refrescá para buscarlas ya."}
+            </p>
+          ) : (
+            <WebFormsBulkActions kind={filters.kind} />
+          )}
           <WebFormList query={list} selectedId={selectedId} onSelect={select} filters={filters} />
         </section>
 

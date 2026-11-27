@@ -13,10 +13,10 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useWebFormMutations } from "@/components/web-forms/hooks/use-web-forms";
-import type { WebFormKindTab } from "@/components/web-forms/web-forms-toolbar";
 import { WEB_FORM_MAIL_FOLDERS } from "@/lib/web-forms/mail-sorting";
+import type { WebFormKindValue } from "@/lib/web-forms/reply-text";
 
-const KIND_NOUN: Record<WebFormKindTab, string> = {
+const KIND_NOUN: Record<WebFormKindValue, string> = {
   CONTACT: "pedidos de servicio",
   JOB_APPLICATION: "currículums",
 };
@@ -26,7 +26,7 @@ const BUTTON = "min-h-11 sm:min-h-9";
 // Ordenar de a muchos: en Pedidos de servicio, Detectar currículums (Haiku) y
 // mover sus avisos a Solicitudes de presupuesto; en Currículums, moverlos a
 // Trabaja con nosotros. Mover pide confirmación: cambia el buzón real.
-export function WebFormsBulkActions({ kind }: { kind: WebFormKindTab }) {
+export function WebFormsBulkActions({ kind }: { kind: WebFormKindValue }) {
   const { detectCurriculums, moveMail } = useWebFormMutations();
   const [confirming, setConfirming] = useState(false);
   const folder = WEB_FORM_MAIL_FOLDERS[kind];
