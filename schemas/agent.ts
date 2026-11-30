@@ -87,6 +87,12 @@ export const agentChatRequestSchema = z.object({
 
 export type AgentChatRequest = z.infer<typeof agentChatRequestSchema>;
 
+// El navegador que espera un turno pasó a segundo plano o volvió (sendBeacon).
+export const agentPresenceSchema = z.object({
+  conversationId: agentClientIdSchema,
+  away: z.boolean(),
+});
+
 // Campos del dictado (multipart, junto al audio). La duración la mide el
 // navegador: se usa para el costo si OpenAI no la informa.
 export const agentTranscriptionFieldsSchema = z.object({

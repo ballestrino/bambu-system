@@ -1214,6 +1214,9 @@ model AgentConversation {
   activeTurnStartedAt DateTime?
   // Stop pedido desde el navegador: la ruta del chat lo mira mientras corre.
   stopRequestedAt     DateTime?
+  // El navegador que esperaba el turno pasó a segundo plano (el teléfono
+  // cambió de app): al terminar se avisa por push. Lo limpia volver.
+  viewerAwayAt        DateTime?
   messages            AgentMessage[]
   usageEvents         AgentUsageEvent[]
   proposals           AgentProposal[]

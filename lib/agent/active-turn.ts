@@ -32,7 +32,7 @@ const tryBegin = async (conversationId: string, turnId: string) => {
         { activeTurnStartedAt: { lt: staleBefore() } },
       ],
     },
-    data: { activeTurnId: turnId, activeTurnStartedAt: new Date(), stopRequestedAt: null },
+    data: { activeTurnId: turnId, activeTurnStartedAt: new Date(), stopRequestedAt: null, viewerAwayAt: null },
   });
   return count > 0;
 };
@@ -62,8 +62,27 @@ export const beginActiveTurn = async (conversationId: string, turnId: string) =>
 export const endActiveTurn = (conversationId: string, turnId: string) =>
   db.agentConversation.updateMany({
     where: { id: conversationId, activeTurnId: turnId },
-    data: { activeTurnId: null, activeTurnStartedAt: null, stopRequestedAt: null },
+    data: { activeTurnId: null, activeTurnStartedAt: null, stopRequestedAt: null, viewerAwayAt: null },
   });
+
+// El navegador que espera el turno pasó a segundo plano (away) o volvió. Solo
+// cuenta mientras corre un turno: es para avisar al terminar.
+export const setViewerAway = async (conversationId: string, userId: string, away: boolean) => {
+  const { count } = await db.agentConversation.updateMany({
+    where: { id: conversationId, userId, activeTurnId: { not: null } },
+    data: { viewerAwayAt: away ? new Date() : null },
+  });
+  return count > 0;
+};
+
+// Antes de liberar la conversación: ¿el que esperaba este turno se fue?
+export const isViewerAway = async (conversationId: string, turnId: string) => {
+  const row = await db.agentConversation.findFirst({
+    where: { id: conversationId, activeTurnId: turnId },
+    select: { viewerAwayAt: true },
+  });
+  return Boolean(row?.viewerAwayAt);
+};
 
 // El Stop del navegador, para el turno de ese mensaje (sin turnId, el que
 // esté corriendo). false si no corre: puede no haber arrancado todavía.
