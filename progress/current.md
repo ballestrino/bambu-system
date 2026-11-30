@@ -4,15 +4,15 @@ Status: active
 
 ## Active Feature
 
-- 77 `agent_background_turns` (2026-11-30), `blocked` hasta que el usuario
-  apruebe mergear y aplicar la migración en producción: el turno del agente
+- 77 `agent_background_turns` (2026-11-30), `blocked` hasta probarlo en el
+  iPhone real (cambiar de app a mitad de un turno): el turno del agente
   sigue en el servidor aunque el navegador se desconecte (teléfono en otra
   app, pestaña cerrada). `docs/agent.md`, "Turnos en segundo plano". Rama
   `feature/77-agent-background-turns`. `blocked` y no `in_progress` porque
   `budget_bse` ya lo está.
   - Hecho: `activeTurnId`, `activeTurnStartedAt` y `stopRequestedAt` en
     `AgentConversation` (migración aditiva
-    `20261130120000_agent_background_turns`, sin aplicar en producción);
+    `20261130120000_agent_background_turns`);
     `lib/agent/active-turn.ts`; la ruta usa su propio `AbortController`,
     `consumeSseStream` + `after()`; Stop por `stopAgentTurn` (mira la base
     cada 1 s); 409 si ya corre un turno; `useBackgroundTurn` en el cliente.
@@ -33,9 +33,14 @@ Status: active
     conexión ya cortada; Stop y otro mensaje enseguida → espera y sale.
     Una prueba fue a Haiku de verdad (modo por defecto del navegador nuevo):
     US$ 0,004.
-  - Falta: probarlo en el iPhone real (cambiar de app a mitad de un turno)
-    después del deploy, y la decisión del usuario sobre merge, migración en
-    producción y push.
+  - 2026-11-30, con autorización del usuario: mergeada a `main` (rama
+    borrada), migración aplicada en producción (rama de Neon `production`,
+    `br-sparkling-night-acqea90i`, host verificado contra `.env`) en una
+    transacción y registrada en `_prisma_migrations` con la checksum CRLF.
+    Verificado: 3 columnas nulas, ninguna marcada; 166 conversaciones y 1420
+    mensajes sin cambios; `prisma migrate status` al día. Push a
+    `origin/main`.
+  - Falta: probarlo en el iPhone real (cambiar de app a mitad de un turno).
 - 76 `web_forms_follow_up` (2026-11-27), `blocked` hasta la salida a
   producción: las respuestas de los clientes a nuestros correos entran al
   hilo del formulario y a la pestaña Seguimiento (`docs/web-forms.md`,
