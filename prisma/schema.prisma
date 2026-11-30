@@ -69,6 +69,7 @@ model User {
   publishedOfficialBudgetVersions  OfficialBudgetVersion[]    @relation("OfficialBudgetVersionPublishedBy")
   officialBudgetAuditEvents        OfficialBudgetAuditEvent[] @relation("OfficialBudgetAuditActor")
   agentConversations               AgentConversation[]
+  pushSubscriptions                PushSubscription[]
   agentAuditEvents                 AgentAuditEvent[]
   agentProposals                   AgentProposal[]
   agentAttachments                 AgentAttachment[]
@@ -1224,6 +1225,24 @@ model AgentConversation {
 
   @@index([userId, updatedAt])
   @@index([budgetId])
+}
+
+// Un aparato (navegador o app instalada) que aceptó los avisos: lo que hace
+// falta para mandarle un Web Push. El endpoint es del servicio de avisos de
+// Apple o Google y es único por aparato.
+model PushSubscription {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  endpoint   String    @unique
+  p256dh     String
+  auth       String
+  userAgent  String?   @db.VarChar(300)
+  lastSentAt DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@index([userId])
 }
 
 // UIMessage persistido con sus partes (texto, razonamiento y tools). El id es
