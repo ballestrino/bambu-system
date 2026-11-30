@@ -8,6 +8,7 @@ import type { AgentUIMessage } from "@/lib/agent/messages";
 import { runAgentTurn } from "@/lib/agent/run";
 import { prepareAgentTurn } from "@/lib/agent/turn";
 import { finishAgentTurn } from "@/lib/agent/turn-finish";
+import { notifyTurnFinished, watchClientDisconnect } from "@/lib/agent/turn-notify";
 import { createUsageCollector, summarizeUsage } from "@/lib/agent/usage-collector";
 import { requireAdminSession } from "@/lib/require-admin-session";
 import { agentChatRequestSchema } from "@/schemas/agent";
@@ -80,6 +81,7 @@ export async function POST(request: Request) {
     // Un turno puede tener varios tramos si sigue solo (lib/agent/run.ts):
     // todos van en un mismo mensaje, y el finish con el consumo sale al final.
     let autoContinues = 0;
+    let finalMessage: AgentUIMessage | null = null;
     const stream = createUIMessageStream<AgentUIMessage>({
       originalMessages: turn.messages,
       generateId: generateMessageId,
@@ -95,8 +97,9 @@ export async function POST(request: Request) {
           },
         });
       },
-      onEnd: ({ responseMessage, isAborted }) =>
-        finishAgentTurn({
+      onEnd: ({ responseMessage, isAborted }) => {
+        finalMessage = responseMessage;
+        return finishAgentTurn({
           conversationId: body.id,
           responseMessage,
           mode: body.mode,
@@ -105,7 +108,8 @@ export async function POST(request: Request) {
           autoContinues,
           // El stream puede cerrarse antes de ver el abort.
           stopped: isAborted || controller.signal.aborted,
-        }),
+        });
+      },
       onError: toAgentErrorMessage,
     });
 
@@ -113,17 +117,22 @@ export async function POST(request: Request) {
     // corte la suya: así llega onEnd y la respuesta se guarda. after() mantiene
     // viva la función hasta entonces y recién ahí libera la conversación.
     let drained: Promise<void> = Promise.resolve();
-    const response = createUIMessageStreamResponse({
+    const { response, clientLeft } = watchClientDisconnect(createUIMessageStreamResponse({
       stream,
       consumeSseStream: ({ stream: copy }) => {
         drained = consumeStream({ stream: copy, onError: (error) => console.error("Agent stream failed:", error) });
       },
-    });
+    }));
     const finishedTurnId = turn.turnId;
     after(async () => {
       await drained;
       stopWatch.cancel();
       await endActiveTurn(body.id, finishedTurnId);
+      // Si el navegador se fue antes del final, un aviso al teléfono. Uno que
+      // se detuvo con Stop no: lo cortó el usuario.
+      if ((clientLeft() || request.signal.aborted) && !controller.signal.aborted) {
+        await notifyTurnFinished({ userId: actor.id, conversationId: body.id, message: finalMessage });
+      }
     });
     return response;
   } catch (error) {

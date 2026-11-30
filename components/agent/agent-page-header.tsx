@@ -15,6 +15,7 @@ import Link from "next/link";
 import { AgentConversationMenu, type ConversationActionHandler } from "@/components/agent/agent-conversation-menu";
 import { AgentCostBadge } from "@/components/agent/agent-cost-badge";
 import { AgentFoldProposalsItem } from "@/components/agent/agent-fold-proposals-item";
+import { AgentPushItem } from "@/components/agent/agent-push-item";
 import type { AgentSession } from "@/components/agent/hooks/use-agent-session";
 import { getBudgetUrl } from "@/lib/agent/proposals";
 
@@ -28,7 +29,8 @@ const iconButton =
 // suma Nueva conversación y Costos de IA a Fijar, Renombrar y Borrar, y al
 // pie "Plegar las propuestas". En escritorio, un botón fijo a la izquierda
 // oculta y muestra la columna de conversaciones; oculta, al lado aparece
-// Nueva conversación (en el teléfono no hay columna: no cambia nada).
+// Nueva conversación (en el teléfono no hay columna: no cambia nada). Al pie
+// del menú, también "Avisarme cuando responda" (avisos al teléfono).
 export function AgentPageHeader({
   session,
   onBack,
@@ -106,7 +108,12 @@ export function AgentPageHeader({
             { label: "Nueva conversación", icon: <SquarePen aria-hidden />, onSelect: onNew },
             { label: "Costos de IA", icon: <CircleDollarSign aria-hidden />, onSelect: onOpenCosts },
           ]}
-          footer={<AgentFoldProposalsItem />}
+          footer={
+            <>
+              <AgentFoldProposalsItem />
+              <AgentPushItem />
+            </>
+          }
         >
           <button
             type="button"

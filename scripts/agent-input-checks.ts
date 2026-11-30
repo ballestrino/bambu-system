@@ -81,11 +81,16 @@ assert.match(read("lib/agent/turn.ts"), /needsTitle: needsModelTitle\(messages, 
 // the database), a copy of the stream is drained server-side so onEnd saves
 // the answer, and the conversation is taken before its messages are touched.
 const chatRoute = read("app/api/agent/chat/route.ts");
-assert.doesNotMatch(chatRoute, /request\.signal/);
+assert.doesNotMatch(chatRoute, /abortSignal: request\.signal/);
 assert.match(chatRoute, /abortSignal: controller\.signal/);
 assert.match(chatRoute, /consumeSseStream:/);
 assert.match(chatRoute, /after\(async \(\) => \{\s*await drained;/);
 assert.match(chatRoute, /endActiveTurn\(body\.id, finishedTurnId\)/);
+// Push (feature 78): only when the browser left before the end, never after
+// a Stop, and after the conversation is released (tapping opens it ready).
+assert.match(chatRoute, /watchClientDisconnect\(createUIMessageStreamResponse\(/);
+assert.match(chatRoute, /\(clientLeft\(\) \|\| request\.signal\.aborted\) && !controller\.signal\.aborted/);
+assert.ok(chatRoute.indexOf("endActiveTurn(body.id, finishedTurnId)") < chatRoute.indexOf("notifyTurnFinished("));
 const preparedTurn = read("lib/agent/turn.ts");
 assert.ok(preparedTurn.indexOf("beginActiveTurn(") < preparedTurn.indexOf("saveUserMessage("));
 assert.ok(preparedTurn.indexOf("beginActiveTurn(") < preparedTurn.indexOf("discardMessagesAfter("));

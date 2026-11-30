@@ -171,6 +171,24 @@ este documento describe lo que ya existe y se actualiza con cada feature.
     está pensando, bloquea el composer y la relee cada 2,5 s; si terminó,
     toma los mensajes guardados. El texto no sigue escribiéndose en vivo al
     volver: aparece completo al terminar.
+- Avisos push (feature 78, 2026-11-30): si el navegador se fue antes de que
+  terminara el turno, un Web Push a los aparatos del usuario ("Panda ·
+  título", el comienzo de la respuesta; tocarlo abre la conversación).
+  - Se activa por aparato en el "…" de la página del agente, "Avisarme
+    cuando responda" (`agent-push-item.tsx`, `use-push-notifications.ts`).
+    En el iPhone solo en la app agregada a la pantalla de inicio (iOS 16.4
+    o más); en Safari dice que la instales. Al activarlo llega uno de prueba.
+  - `PushSubscription` (endpoint único, claves, usuario) guarda cada
+    aparato; `lib/push/send.ts` manda con `web-push` y borra las que el
+    servicio da por vencidas (404/410). Sin claves VAPID no manda nada.
+  - Cuándo: en el `after()` de la ruta, después de liberar la conversación,
+    si el navegador cortó la respuesta (`watchClientDisconnect` o
+    `request.signal`) y no fue un Stop. Con la conexión viva, nada.
+  - `public/sw.js` solo muestra el aviso y abre la conversación al tocarlo:
+    no intercepta pedidos ni guarda caché. iOS pide mostrar un aviso por
+    cada push, por eso el servidor decide cuándo mandar.
+  - Variables: `NEXT_PUBLIC_VAPID_PUBLIC_KEY` (va en el build),
+    `VAPID_PRIVATE_KEY` y `VAPID_SUBJECT` (ver `.env.template`).
 - El top 10 del informe del mes ordena por uso con precio; el uso sin precio
   lo cuenta `unpricedEvents`.
 

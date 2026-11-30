@@ -107,7 +107,7 @@ const card = read("components/agent/cards/agent-proposal-card.tsx");
 assert.match(card, /id=\{proposalCardId\(data\.proposalId\)\}/);
 assert.match(card, /<FoldMarker clashes=\{countClashes\(summary, visits\.checked\)\} warnings=\{summary\.warnings\.length\} onUnfold=\{fold\.unfold\} \/>/);
 assert.match(card, /confirmProposal\(data\.proposalId, visits\.visitIndexes\)/);
-assert.match(read("components/agent/agent-page-header.tsx"), /footer=\{<AgentFoldProposalsItem \/>\}/);
+assert.match(read("components/agent/agent-page-header.tsx"), /footer=\{\s*<>\s*<AgentFoldProposalsItem \/>/);
 // The pending bar counts only live PENDING proposals and confirms with the
 // confirm-all flow, each batch with the visits checked in its card.
 const bar = read("components/agent/agent-pending-bar.tsx");
