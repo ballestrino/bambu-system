@@ -2,7 +2,10 @@
 
 import { useChat, type Chat } from "@ai-sdk/react";
 import type { FileUIPart } from "ai";
+import { toast } from "sonner";
 
+import { stopTurnAction } from "@/components/agent/actions/agent-writes.action";
+import { useBackgroundTurn } from "@/components/agent/hooks/use-background-turn";
 import type { AgentUIMessage } from "@/components/agent/types";
 import type { AgentRequestOptions } from "@/lib/agent/chat-request";
 import { DEFAULT_AGENT_SKILL, type AgentSkillId } from "@/lib/agent/skills";
@@ -10,6 +13,17 @@ import type { AgentMode } from "@/lib/ai/modes";
 import type { AgentBudgetContextInput } from "@/schemas/agent";
 
 const STREAM_THROTTLE_MS = 50;
+const STOP_RETRY_MS = 1000;
+const STOP_ATTEMPTS = 8;
+
+// Con el pedido recién enviado, el servidor puede no haber tomado el turno
+// todavía (lee el historial, la memoria): se reintenta unos segundos.
+const requestTurnStop = async (conversationId: string, turnId: string | undefined) => {
+  for (let attempt = 1; attempt <= STOP_ATTEMPTS; attempt += 1) {
+    if (await stopTurnAction({ conversationId, turnId })) return;
+    await new Promise((resolve) => setTimeout(resolve, STOP_RETRY_MS));
+  }
+};
 
 // La vista de una conversación sobre su instancia Chat (que vive en el host).
 // El modo y el contexto se leen al enviar: el formulario cambia en cada tecla.
@@ -24,9 +38,11 @@ export const useAgentChat = ({
 }) => {
   // Un render cada 50 ms como mucho: con varias tarjetas en pantalla, uno por
   // token se nota.
-  const { messages, status, error, sendMessage, regenerate, stop, clearError } =
+  const { messages, status, error, sendMessage, regenerate, stop, clearError, setMessages } =
     useChat<AgentUIMessage>({ chat, throttle: STREAM_THROTTLE_MS });
-  const busy = status === "submitted" || status === "streaming";
+  // Un turno que sigue en el servidor sin este navegador cuenta como en curso.
+  const { waiting } = useBackgroundTurn({ chat, status, setMessages, clearError });
+  const busy = status === "submitted" || status === "streaming" || waiting;
 
   const requestOptions = (skill: AgentSkillId): AgentRequestOptions => ({
     mode,
@@ -56,15 +72,28 @@ export const useAgentChat = ({
     void regenerate({ body: requestOptions(lastUserMessage.metadata?.skill ?? DEFAULT_AGENT_SKILL) });
   };
 
+  // Cortar la conexión ya no corta el turno: el Stop se pide al servidor, para
+  // el turno de ese mensaje. Si el stream es de este navegador, se corta
+  // también acá para no esperar.
+  const stopTurn = () => {
+    const turnId = messages.findLast((message) => message.role === "user")?.id;
+    requestTurnStop(chat.id, turnId).catch((error: unknown) =>
+      toast.error(error instanceof Error ? error.message : "No se pudo detener la respuesta")
+    );
+    if (!waiting) void stop();
+  };
+
   return {
     messages,
-    status,
+    // Esperando al servidor se ve como recién enviado: el indicador de que
+    // está pensando.
+    status: waiting ? ("submitted" as const) : status,
     error,
     busy,
     canRetry: Boolean(lastUserMessage) && !busy,
     send,
     retry,
-    stop: () => void stop(),
+    stop: stopTurn,
     clearError,
   };
 };

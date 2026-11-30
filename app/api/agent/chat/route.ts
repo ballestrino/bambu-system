@@ -1,11 +1,13 @@
-import { createIdGenerator, createUIMessageStream, createUIMessageStreamResponse } from "ai";
+import { consumeStream, createIdGenerator, createUIMessageStream, createUIMessageStreamResponse } from "ai";
 import { after } from "next/server";
 
+import { endActiveTurn, watchTurnStop } from "@/lib/agent/active-turn";
 import { generateConversationTitle } from "@/lib/agent/conversation-title";
 import { toAgentErrorMessage } from "@/lib/agent/errors";
 import type { AgentUIMessage } from "@/lib/agent/messages";
 import { runAgentTurn } from "@/lib/agent/run";
-import { finishAgentTurn, prepareAgentTurn } from "@/lib/agent/turn";
+import { prepareAgentTurn } from "@/lib/agent/turn";
+import { finishAgentTurn } from "@/lib/agent/turn-finish";
 import { createUsageCollector, summarizeUsage } from "@/lib/agent/usage-collector";
 import { requireAdminSession } from "@/lib/require-admin-session";
 import { agentChatRequestSchema } from "@/schemas/agent";
@@ -15,7 +17,8 @@ import { agentChatRequestSchema } from "@/schemas/agent";
 export const runtime = "nodejs";
 // El máximo de Vercel Hobby con Fluid compute (activo en el proyecto). Con 60
 // se cortaba un tercio de los turnos de Medio (xhigh); mientras espera a
-// OpenAI la función no consume Active CPU, y Stop corta el turno.
+// OpenAI la función no consume Active CPU, y Stop corta el turno. Si cambia,
+// revisar ACTIVE_TURN_STALE_MS (lib/agent/active-turn.ts).
 export const maxDuration = 300;
 
 const generateMessageId = createIdGenerator({ prefix: "msg", size: 16 });
@@ -35,10 +38,17 @@ export async function POST(request: Request) {
   const body = parsed.data;
   const actor = { id: session.user.id, name: session.user.name ?? null };
 
+  let turnId: string | null = null;
   try {
     const turn = await prepareAgentTurn(actor, body);
     if (!turn.ok) return jsonError(turn.error, turn.status);
+    turnId = turn.turnId;
 
+    // El turno no depende de la conexión: si el navegador se va (el teléfono
+    // cambia de app), sigue y se guarda. Lo corta el Stop, que llega por la
+    // base (lib/agent/active-turn.ts).
+    const controller = new AbortController();
+    const stopWatch = watchTurnStop(body.id, turn.turnId, controller);
     const usage = createUsageCollector();
     const { execute } = await runAgentTurn({
       actorId: actor.id,
@@ -52,7 +62,7 @@ export async function POST(request: Request) {
       teamContext: turn.teamContext,
       usage,
       startMetadata: { mode: body.mode, skill: body.skill, createdAt: new Date().toISOString() },
-      abortSignal: request.signal,
+      abortSignal: controller.signal,
     });
 
     if (turn.needsTitle) {
@@ -93,15 +103,32 @@ export async function POST(request: Request) {
           skill: body.skill,
           entries: usage.entries(),
           autoContinues,
-          // Si el cliente cortó, el stream puede cerrarse antes de ver el abort.
-          stopped: isAborted || request.signal.aborted,
+          // El stream puede cerrarse antes de ver el abort.
+          stopped: isAborted || controller.signal.aborted,
         }),
       onError: toAgentErrorMessage,
     });
 
-    return createUIMessageStreamResponse({ stream });
+    // Una copia del stream se lee acá hasta el final aunque el navegador
+    // corte la suya: así llega onEnd y la respuesta se guarda. after() mantiene
+    // viva la función hasta entonces y recién ahí libera la conversación.
+    let drained: Promise<void> = Promise.resolve();
+    const response = createUIMessageStreamResponse({
+      stream,
+      consumeSseStream: ({ stream: copy }) => {
+        drained = consumeStream({ stream: copy, onError: (error) => console.error("Agent stream failed:", error) });
+      },
+    });
+    const finishedTurnId = turn.turnId;
+    after(async () => {
+      await drained;
+      stopWatch.cancel();
+      await endActiveTurn(body.id, finishedTurnId);
+    });
+    return response;
   } catch (error) {
     console.error("Agent chat failed:", error);
+    if (turnId) await endActiveTurn(body.id, turnId).catch(() => undefined);
     return jsonError(toAgentErrorMessage(error), 500);
   }
 }

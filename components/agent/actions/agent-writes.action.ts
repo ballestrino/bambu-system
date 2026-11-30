@@ -7,6 +7,7 @@ import {
 } from "@/actions/agent/conversations";
 import { rejectAgentProposal } from "@/actions/agent/reject-proposal";
 import { saveAgentBudget } from "@/actions/agent/save-budget";
+import { stopAgentTurn } from "@/actions/agent/turns";
 import ValidationError from "@/instances/validation-error";
 import { readConfirmResponse } from "@/lib/agent/proposal-outcome";
 import type { AgentMode } from "@/lib/ai/modes";
@@ -78,4 +79,12 @@ export const saveBudgetAction = async (input: {
   const outcome = readConfirmResponse(response);
   if (!outcome.ok) throw new ValidationError(outcome.error);
   return outcome;
+};
+
+// El Stop del chat: el turno sigue en el servidor hasta que ve la marca.
+// false si el turno todavía no arrancó (o ya terminó).
+export const stopTurnAction = async (input: { conversationId: string; turnId?: string }) => {
+  const result = await stopAgentTurn(input);
+  if (!result.success) throw new ValidationError(result.error ?? WRITE_ERROR);
+  return result.requested;
 };

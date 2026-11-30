@@ -4,6 +4,38 @@ Status: active
 
 ## Active Feature
 
+- 77 `agent_background_turns` (2026-11-30), `blocked` hasta que el usuario
+  apruebe mergear y aplicar la migración en producción: el turno del agente
+  sigue en el servidor aunque el navegador se desconecte (teléfono en otra
+  app, pestaña cerrada). `docs/agent.md`, "Turnos en segundo plano". Rama
+  `feature/77-agent-background-turns`. `blocked` y no `in_progress` porque
+  `budget_bse` ya lo está.
+  - Hecho: `activeTurnId`, `activeTurnStartedAt` y `stopRequestedAt` en
+    `AgentConversation` (migración aditiva
+    `20261130120000_agent_background_turns`, sin aplicar en producción);
+    `lib/agent/active-turn.ts`; la ruta usa su propio `AbortController`,
+    `consumeSseStream` + `after()`; Stop por `stopAgentTurn` (mira la base
+    cada 1 s); 409 si ya corre un turno; `useBackgroundTurn` en el cliente.
+    `finishAgentTurn` pasó a `lib/agent/turn-finish.ts` (turn.ts > 200).
+  - Verificado: tsc, ESLint, `pnpm build`, `init.ps1`, `check:agent-tools`
+    (con asserts nuevos en `agent-input-checks.ts`), `agent-page`,
+    `agent-proposals`, `agent-attachments`, `agent-memory`,
+    `agent-instructions`, `agent-budget-editor`. `agent-visits` y
+    `agent-sheet` fallan igual en `main` (ver abajo). Postgres 16 +
+    pgvector en Docker (descartado) y un OpenAI falso local que responde de
+    a una palabra (las claves locales de OpenAI y Anthropic no sirven para
+    Luna): corte a los 2,5 s y la respuesta se guardó completa con consumo;
+    Stop por la base cortó en ~1 s y quedó `stopped`; segundo mensaje y
+    reintento del mismo mientras corre → 409 sin borrar nada; abrir la
+    conversación en la página mientras corre → indicador y Detener, y la
+    respuesta apareció sola; corte simulado en la página (fetch que falla a
+    los 2 s) → sin error y con la respuesta guardada; Detener con la
+    conexión ya cortada; Stop y otro mensaje enseguida → espera y sale.
+    Una prueba fue a Haiku de verdad (modo por defecto del navegador nuevo):
+    US$ 0,004.
+  - Falta: probarlo en el iPhone real (cambiar de app a mitad de un turno)
+    después del deploy, y la decisión del usuario sobre merge, migración en
+    producción y push.
 - 76 `web_forms_follow_up` (2026-11-27), `blocked` hasta la salida a
   producción: las respuestas de los clientes a nuestros correos entran al
   hilo del formulario y a la pestaña Seguimiento (`docs/web-forms.md`,

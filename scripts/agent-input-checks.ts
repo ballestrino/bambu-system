@@ -74,7 +74,24 @@ const opening = [{ id: "m1", role: "user" as const, parts: [{ type: "text" as co
 assert.equal(needsModelTitle(opening, fallbackConversationTitle(firstText)), true);
 assert.equal(needsModelTitle(opening, "Oficina de Ana"), false);
 assert.equal(needsModelTitle([...opening, { id: "a1", role: "assistant", parts: [] }], fallbackConversationTitle(firstText)), false);
-assert.match(read("lib/agent/turn.ts"), /needsTitle: needsModelTitle\(messages, conversation\.title\)/);
+assert.match(read("lib/agent/turn.ts"), /needsTitle: needsModelTitle\(messages, conversationTitle\)/);
+
+// --- Background turns (feature 77): the turn does not depend on the browser
+// connection. The model gets the route's own controller (Stop arrives through
+// the database), a copy of the stream is drained server-side so onEnd saves
+// the answer, and the conversation is taken before its messages are touched.
+const chatRoute = read("app/api/agent/chat/route.ts");
+assert.doesNotMatch(chatRoute, /request\.signal/);
+assert.match(chatRoute, /abortSignal: controller\.signal/);
+assert.match(chatRoute, /consumeSseStream:/);
+assert.match(chatRoute, /after\(async \(\) => \{\s*await drained;/);
+assert.match(chatRoute, /endActiveTurn\(body\.id, finishedTurnId\)/);
+const preparedTurn = read("lib/agent/turn.ts");
+assert.ok(preparedTurn.indexOf("beginActiveTurn(") < preparedTurn.indexOf("saveUserMessage("));
+assert.ok(preparedTurn.indexOf("beginActiveTurn(") < preparedTurn.indexOf("discardMessagesAfter("));
+const agentChatHook = read("components/agent/hooks/use-agent-chat.ts");
+assert.match(agentChatHook, /useBackgroundTurn\(/);
+assert.match(agentChatHook, /stopTurnAction\(\{ conversationId, turnId \}\)/);
 
 // --- The other fixes, at their call sites: the draft card lists only quoted
 // sources, and the Sheet reads check the admin session first.

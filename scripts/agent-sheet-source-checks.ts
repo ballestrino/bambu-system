@@ -81,8 +81,8 @@ assert.match(session, /if \(request !== requestRef\.current\) return;/);
 
 // --- A stopped answer stays marked after a reload: the cut step reports no
 // usage, so the line says so instead of showing nothing.
-assert.match(read("app/api/agent/chat/route.ts"), /stopped: isAborted \|\| request\.signal\.aborted/);
-assert.match(read("lib/agent/turn.ts"), /input\.stopped \? \{ stopped: true \}/);
+assert.match(read("app/api/agent/chat/route.ts"), /stopped: isAborted \|\| controller\.signal\.aborted/);
+assert.match(read("lib/agent/turn-finish.ts"), /input\.stopped \? \{ stopped: true \}/);
 assert.match(read("components/agent/agent-message.tsx"), /notice === "stopped" \|\| message\.metadata\?\.stopped/);
 
 // --- Composer: Enter sends; Shift+Enter and IME composition do not; Stop
