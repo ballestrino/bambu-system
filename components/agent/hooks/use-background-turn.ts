@@ -39,6 +39,11 @@ export const useBackgroundTurn = ({
   const [waiting, setWaiting] = useState(false);
   const waitingRef = useRef(false);
   const checkingRef = useRef(false);
+  const againRef = useRef(false);
+  const checkRef = useRef<() => Promise<void>>(async () => undefined);
+  // El último error que se miró contra la base: hasta entonces no se muestra
+  // (al volver al teléfono, el stream cortado da error aunque el turno siga).
+  const [checkedError, setCheckedError] = useState<Error | undefined>(undefined);
 
   const setWaitingBoth = (value: boolean) => {
     waitingRef.current = value;
@@ -46,7 +51,11 @@ export const useBackgroundTurn = ({
   };
 
   const check = useCallback(async () => {
-    if (checkingRef.current) return;
+    // Si ya se está leyendo, se vuelve a leer al terminar: pudo cambiar algo.
+    if (checkingRef.current) {
+      againRef.current = true;
+      return;
+    }
     checkingRef.current = true;
     try {
       const data = await queryClient.fetchQuery(conversationQuery(chat.id));
@@ -71,11 +80,15 @@ export const useBackgroundTurn = ({
       // Sin conexión todavía: lo intenta el próximo ciclo o al volver.
     } finally {
       checkingRef.current = false;
+      setCheckedError(chat.error);
+      if (againRef.current) {
+        againRef.current = false;
+        void checkRef.current();
+      }
     }
   }, [chat, queryClient, setMessages, clearError]);
 
   // Los efectos llaman a la última versión sin volver a correr por ella.
-  const checkRef = useRef(check);
   useEffect(() => {
     checkRef.current = check;
   });
@@ -125,5 +138,5 @@ export const useBackgroundTurn = ({
     return () => window.clearInterval(timer);
   }, [waiting]);
 
-  return { waiting };
+  return { waiting, checkedError };
 };

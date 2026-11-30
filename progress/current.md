@@ -40,7 +40,13 @@ Status: active
     Verificado: 3 columnas nulas, ninguna marcada; 166 conversaciones y 1420
     mensajes sin cambios; `prisma migrate status` al día. Push a
     `origin/main`.
-  - Falta: probarlo en el iPhone real (cambiar de app a mitad de un turno).
+  - 2026-11-30 (2): en el iPhone el turno siguió, pero al volver se veía un
+    instante el cartel de error (el stream cortado da error antes de mirar
+    la base). Ahora un error se muestra recién después de mirar la base y,
+    mientras tanto, sigue el indicador de que está pensando. Probado con el
+    OpenAI falso: corte a los 2 s sin cartel ni parpadeo (muestreo cada
+    50 ms); un 500 real muestra el cartel con Reintentar a los ~300 ms.
+  - Falta: volver a probarlo en el iPhone real.
 - 76 `web_forms_follow_up` (2026-11-27), `blocked` hasta la salida a
   producción: las respuestas de los clientes a nuestros correos entran al
   hilo del formulario y a la pestaña Seguimiento (`docs/web-forms.md`,
