@@ -41,8 +41,11 @@ export const useAgentChat = ({
   const { messages, status, error, sendMessage, regenerate, stop, clearError, setMessages } =
     useChat<AgentUIMessage>({ chat, throttle: STREAM_THROTTLE_MS });
   // Un turno que sigue en el servidor sin este navegador cuenta como en curso.
-  const { waiting } = useBackgroundTurn({ chat, status, setMessages, clearError });
-  const busy = status === "submitted" || status === "streaming" || waiting;
+  const { waiting, checkedError } = useBackgroundTurn({ chat, status, setMessages, clearError });
+  // Un stream que se cortó con error, mientras se mira la base: sigue como
+  // en curso, sin parpadeo del indicador ni del composer.
+  const verifying = status === "error" && error !== checkedError;
+  const busy = status === "submitted" || status === "streaming" || waiting || verifying;
 
   const requestOptions = (skill: AgentSkillId): AgentRequestOptions => ({
     mode,
@@ -87,8 +90,10 @@ export const useAgentChat = ({
     messages,
     // Esperando al servidor se ve como recién enviado: el indicador de que
     // está pensando.
-    status: waiting ? ("submitted" as const) : status,
-    error,
+    status: waiting || verifying ? ("submitted" as const) : status,
+    // Un error se muestra recién después de mirar la base: si el turno sigue
+    // o ya terminó, no era un error para el usuario.
+    error: error && error === checkedError ? error : undefined,
     busy,
     canRetry: Boolean(lastUserMessage) && !busy,
     send,
