@@ -33,8 +33,14 @@ Status: active
   - `pnpm build` completo no corrió: `prisma generate` no puede reemplazar el
     DLL del motor mientras el servidor del 3000 está abierto (el cliente sí
     quedó generado). `next build` pasa.
-  - Falta (decisión del usuario): migración en producción, deploy y una
-    prueba real contestando desde un correo propio.
+  - 2026-11-30, con autorización del usuario: mergeada a `main` (rama
+    borrada), migración aplicada en producción (rama de Neon `production`,
+    `br-sparkling-night-acqea90i`, host verificado contra `.env`) en una
+    transacción y registrada en `_prisma_migrations` con la checksum CRLF.
+    Verificado: tabla, 3 índices y clave foránea; 15 formularios y 3
+    respuestas sin cambios. Push a `origin/main`.
+  - Falta: una prueba real contestando desde un correo propio una respuesta
+    de la app.
 - 75 `web_forms_workspace` (2026-11-27), `blocked` hasta probarla con datos
   reales: ajustes a Formularios pedidos por el usuario (`docs/web-forms.md`,
   "Pantalla", "Ordenar" y "Agente"). Rama `feature/75-web-forms-workspace`,
