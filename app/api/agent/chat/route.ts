@@ -1,7 +1,7 @@
 import { consumeStream, createIdGenerator, createUIMessageStream, createUIMessageStreamResponse } from "ai";
 import { after } from "next/server";
 
-import { endActiveTurn, watchTurnStop } from "@/lib/agent/active-turn";
+import { endActiveTurn, isViewerAway, watchTurnStop } from "@/lib/agent/active-turn";
 import { generateConversationTitle } from "@/lib/agent/conversation-title";
 import { toAgentErrorMessage } from "@/lib/agent/errors";
 import type { AgentUIMessage } from "@/lib/agent/messages";
@@ -127,10 +127,13 @@ export async function POST(request: Request) {
     after(async () => {
       await drained;
       stopWatch.cancel();
+      // El teléfono que cambia de app no siempre corta la conexión: lo avisa
+      // el navegador al pasar a segundo plano (/api/agent/presence).
+      const viewerAway = await isViewerAway(body.id, finishedTurnId).catch(() => false);
       await endActiveTurn(body.id, finishedTurnId);
-      // Si el navegador se fue antes del final, un aviso al teléfono. Uno que
-      // se detuvo con Stop no: lo cortó el usuario.
-      if ((clientLeft() || request.signal.aborted) && !controller.signal.aborted) {
+      // Si no estaba mirando al terminar, un aviso al teléfono. Uno que se
+      // detuvo con Stop no: lo cortó el usuario.
+      if ((viewerAway || clientLeft() || request.signal.aborted) && !controller.signal.aborted) {
         await notifyTurnFinished({ userId: actor.id, conversationId: body.id, message: finalMessage });
       }
     });

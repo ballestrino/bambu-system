@@ -89,7 +89,11 @@ assert.match(chatRoute, /endActiveTurn\(body\.id, finishedTurnId\)/);
 // Push (feature 78): only when the browser left before the end, never after
 // a Stop, and after the conversation is released (tapping opens it ready).
 assert.match(chatRoute, /watchClientDisconnect\(createUIMessageStreamResponse\(/);
-assert.match(chatRoute, /\(clientLeft\(\) \|\| request\.signal\.aborted\) && !controller\.signal\.aborted/);
+assert.match(chatRoute, /\(viewerAway \|\| clientLeft\(\) \|\| request\.signal\.aborted\) && !controller\.signal\.aborted/);
+// The phone that switches apps does not always close the connection: the
+// page reports it with sendBeacon, read before the conversation is released.
+assert.ok(chatRoute.indexOf("isViewerAway(") < chatRoute.indexOf("endActiveTurn(body.id, finishedTurnId)"));
+assert.match(read("components/agent/hooks/use-agent-chat.ts"), /useTurnPresence\(chat\.id, busy\)/);
 assert.ok(chatRoute.indexOf("endActiveTurn(body.id, finishedTurnId)") < chatRoute.indexOf("notifyTurnFinished("));
 const preparedTurn = read("lib/agent/turn.ts");
 assert.ok(preparedTurn.indexOf("beginActiveTurn(") < preparedTurn.indexOf("saveUserMessage("));

@@ -182,8 +182,15 @@ este documento describe lo que ya existe y se actualiza con cada feature.
     aparato; `lib/push/send.ts` manda con `web-push` y borra las que el
     servicio da por vencidas (404/410). Sin claves VAPID no manda nada.
   - Cuándo: en el `after()` de la ruta, después de liberar la conversación,
-    si el navegador cortó la respuesta (`watchClientDisconnect` o
-    `request.signal`) y no fue un Stop. Con la conexión viva, nada.
+    si al terminar el navegador no estaba mirando y no fue un Stop. El
+    iPhone que cambia de app congela la página pero no siempre corta la
+    conexión (probado en producción el 2026-11-30: Vercel siguió mandando
+    la respuesta), así que la señal principal es `viewerAwayAt`: mientras
+    responde, `useTurnPresence` manda un `sendBeacon` a
+    `/api/agent/presence` al pasar a segundo plano (`away: true`) y al
+    volver (`false`). También cuenta la conexión cortada
+    (`watchClientDisconnect` o `request.signal`). Cambiar de pestaña en la
+    computadora mientras responde también avisa.
   - `public/sw.js` solo muestra el aviso y abre la conversación al tocarlo:
     no intercepta pedidos ni guarda caché. iOS pide mostrar un aviso por
     cada push, por eso el servidor decide cuándo mandar.

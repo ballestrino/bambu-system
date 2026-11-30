@@ -6,6 +6,7 @@ import { toast } from "sonner";
 
 import { stopTurnAction } from "@/components/agent/actions/agent-writes.action";
 import { useBackgroundTurn } from "@/components/agent/hooks/use-background-turn";
+import { useTurnPresence } from "@/components/agent/hooks/use-turn-presence";
 import type { AgentUIMessage } from "@/components/agent/types";
 import type { AgentRequestOptions } from "@/lib/agent/chat-request";
 import { DEFAULT_AGENT_SKILL, type AgentSkillId } from "@/lib/agent/skills";
@@ -46,6 +47,8 @@ export const useAgentChat = ({
   // en curso, sin parpadeo del indicador ni del composer.
   const verifying = status === "error" && error !== checkedError;
   const busy = status === "submitted" || status === "streaming" || waiting || verifying;
+  // Si te vas mientras responde, el servidor avisa al terminar (push).
+  useTurnPresence(chat.id, busy);
 
   const requestOptions = (skill: AgentSkillId): AgentRequestOptions => ({
     mode,
