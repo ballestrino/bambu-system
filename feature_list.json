@@ -1250,6 +1250,21 @@
         "check:agent-tools y demás checks del agente, tsc, lint, build y prueba en el navegador"
       ],
       "status": "blocked"
+    },
+    {
+      "id": 78,
+      "name": "agent_push_notifications",
+      "title": "Agente: aviso al teléfono cuando termina una respuesta y no estabas mirando",
+      "area": "agent",
+      "description": "Pedido del usuario (2026-11-30), sigue a la 77: si el navegador se fue antes de que terminara el turno (el teléfono cambió de app), un Web Push a los aparatos del usuario con el comienzo de la respuesta; tocarlo abre la conversación. Se activa por aparato desde el '…' de la página del agente. Ver docs/agent.md, 'Avisos push'.",
+      "acceptance": [
+        "Un turno cortado por el navegador manda un aviso con título, comienzo de la respuesta y link a la conversación",
+        "Con la conexión viva o con Stop no se manda nada",
+        "'Avisarme cuando responda' activa y desactiva por aparato, con estados claros (instalar la app, bloqueado, sin configurar)",
+        "Las suscripciones vencidas se borran solas",
+        "check:agent-tools, check:agent-proposals y demás checks del agente, tsc, lint, build, prueba local y prueba en el iPhone"
+      ],
+      "status": "blocked"
     }
   ]
 }

@@ -4,6 +4,28 @@ Status: active
 
 ## Active Feature
 
+- 78 `agent_push_notifications` (2026-11-30), `blocked` hasta las claves
+  VAPID en Vercel, la migración en producción y la prueba en el iPhone:
+  aviso push cuando termina un turno que el navegador dejó a mitad
+  (`docs/agent.md`, "Avisos push"). Rama `feature/78-agent-push`.
+  - Hecho: `PushSubscription` (migración aditiva
+    `20261130130000_push_subscriptions`, sin aplicar en producción),
+    `web-push` 4, `lib/push/send.ts`, `actions/push/subscriptions.ts` (al
+    activar manda uno de prueba), `public/sw.js`, "Avisarme cuando responda"
+    en el "…" de la página del agente, `notifyTurnFinished` en el `after()`
+    de la ruta. Claves VAPID generadas en `.env` local (líneas 40-42).
+  - Verificado: tsc, ESLint, `pnpm build`, `check:agent-tools` (asserts
+    nuevos), `agent-proposals`, `agent-page`, `agent-attachments`,
+    `agent-memory`, `agent-instructions`, `agent-budget-editor`. Postgres en
+    Docker (descartado), OpenAI falso y un servicio de avisos falso por
+    https que descifra el push con las claves del "aparato": turno con la
+    conexión viva → sin aviso; cortado a los 2 s → un aviso (título
+    "Panda · …", comienzo de la respuesta, URL de la conversación, TTL 3600,
+    urgencia alta, firma VAPID); cortado y detenido → sin aviso. El
+    service worker se sirve sin login y se activa; el interruptor del menú
+    muestra "Bloqueados" en el navegador interno (avisos negados de fábrica).
+  - Sin probar: activar desde el interruptor (el navegador interno no deja
+    pedir permiso) y un aviso real en el iPhone.
 - 77 `agent_background_turns` (2026-11-30), `blocked` hasta probarlo en el
   iPhone real (cambiar de app a mitad de un turno): el turno del agente
   sigue en el servidor aunque el navegador se desconecte (teléfono en otra
