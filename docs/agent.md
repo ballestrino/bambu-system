@@ -142,10 +142,35 @@ este documento describe lo que ya existe y se actualiza con cada feature.
   unos 2,8 s de Active CPU (P75): el resto es esperar a OpenAI, que Fluid no
   cobra como CPU. El consumo se guarda en `onEnd`: si Vercel corta la función
   a los 300 s, el de ese turno se pierde.
-- Una respuesta detenida (Stop o pedido cortado) se guarda con lo que llegó y
-  la marca `stopped`. Si se corta a mitad de un paso, ese paso no informa
-  consumo (OpenAI lo manda al terminar la respuesta) y no se registra: se
-  cuentan solo los pasos que terminaron.
+- Una respuesta detenida con Stop se guarda con lo que llegó y la marca
+  `stopped`. Si se corta a mitad de un paso, ese paso no informa consumo
+  (OpenAI lo manda al terminar la respuesta) y no se registra: se cuentan
+  solo los pasos que terminaron.
+- Turnos en segundo plano (feature 77, 2026-11-30): el turno no depende de la
+  conexión del navegador. Si el teléfono cambia de app, se cierra la pestaña
+  o se cambia de conversación, sigue en el servidor hasta terminar (o hasta
+  los 300 s) y se guarda igual.
+  - `AgentConversation.activeTurnId` (el id del mensaje del usuario) y
+    `activeTurnStartedAt` marcan el turno que corre; `prepareAgentTurn` la
+    toma antes de guardar o descartar mensajes (`beginActiveTurn`) y otro
+    pedido mientras corre recibe 409. Pasados 6 min la marca se ignora (la
+    función ya no existe aunque no haya limpiado).
+  - La ruta no le pasa `request.signal` al modelo sino su propio
+    `AbortController`; `consumeSseStream` lee una copia del stream hasta el
+    final aunque el navegador corte la suya, así llega `onEnd`, y `after()`
+    mantiene viva la función hasta entonces y recién ahí limpia la marca.
+  - Stop: `stopAgentTurn` (`actions/agent/turns.ts`) pone `stopRequestedAt`
+    para el turno de ese mensaje; la ruta la mira cada 1 s
+    (`watchTurnStop`) y corta. Si el turno todavía no arrancó, el cliente
+    reintenta unos segundos. Un mensaje nuevo justo después de un Stop
+    espera hasta 8 s a que el anterior termine de cortarse.
+  - Cliente (`use-background-turn.ts`): al abrir una conversación que
+    termina en un pedido sin respuesta, cuando el stream se corta con error,
+    y al volver a la pestaña (`visibilitychange`, `online`, `pageshow`) lee
+    la conversación (`turnRunning`). Si sigue, muestra el indicador de que
+    está pensando, bloquea el composer y la relee cada 2,5 s; si terminó,
+    toma los mensajes guardados. El texto no sigue escribiéndose en vivo al
+    volver: aparece completo al terminar.
 - El top 10 del informe del mes ordena por uso con precio; el uso sin precio
   lo cuenta `unpricedEvents`.
 

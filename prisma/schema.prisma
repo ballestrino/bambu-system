@@ -1207,6 +1207,12 @@ model AgentConversation {
   lastMessageAt       DateTime?
   // Fijada arriba del historial; null = sin fijar.
   pinnedAt            DateTime?
+  // El turno que corre en el servidor (id del mensaje del usuario) y desde
+  // cuándo; null = ninguno. Sigue aunque el navegador se desconecte.
+  activeTurnId        String?
+  activeTurnStartedAt DateTime?
+  // Stop pedido desde el navegador: la ruta del chat lo mira mientras corre.
+  stopRequestedAt     DateTime?
   messages            AgentMessage[]
   usageEvents         AgentUsageEvent[]
   proposals           AgentProposal[]

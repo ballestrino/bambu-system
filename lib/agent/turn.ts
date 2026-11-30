@@ -2,15 +2,15 @@ import "server-only";
 
 import { getCurrentInstructions } from "@/data/agent/instructions";
 import { getPromptMemories } from "@/data/agent/memories";
+import { beginActiveTurn, BUSY_TURN_ERROR, endActiveTurn } from "@/lib/agent/active-turn";
 import { getAttachmentIds } from "@/lib/agent/attachment-rules";
 import { checkMessageAttachments, linkMessageAttachments } from "@/lib/agent/attachment-store";
-import { resolveBudgetContext } from "@/lib/agent/context";
+import { resolveBudgetContext, type ResolvedBudgetContext } from "@/lib/agent/context";
 import {
   claimAgentConversation,
   discardMessagesAfter,
   getMessageConversationId,
   loadConversationMessages,
-  saveAssistantMessage,
   saveUserMessage,
 } from "@/lib/agent/conversation-store";
 import {
@@ -29,11 +29,8 @@ import {
   listConversationProposals,
 } from "@/lib/agent/proposal-store";
 import { serializeProposal } from "@/lib/agent/proposals";
-import { getAgentSkill, type AgentSkillId } from "@/lib/agent/skills";
+import { getAgentSkill } from "@/lib/agent/skills";
 import { buildAgentInstructionParts } from "@/lib/agent/system-prompt";
-import { summarizeUsage, type UsageEntry } from "@/lib/agent/usage-collector";
-import { persistUsageEntries } from "@/lib/agent/usage-store";
-import type { AgentMode } from "@/lib/ai/modes";
 import type { AgentChatRequest } from "@/schemas/agent";
 
 export type AgentActor = { id: string; name: string | null };
@@ -48,7 +45,6 @@ export const prepareAgentTurn = async (actor: AgentActor, request: AgentChatRequ
     parts: request.message.parts,
     metadata: { mode: request.mode, skill: request.skill, createdAt: new Date().toISOString() },
   };
-  const userText = getMessageText(userMessage);
   const attachmentIds = getAttachmentIds(userMessage.parts);
   const messageOwner = await getMessageConversationId(userMessage.id);
   if (messageOwner && messageOwner !== request.id) {
@@ -61,7 +57,6 @@ export const prepareAgentTurn = async (actor: AgentActor, request: AgentChatRequ
   });
   if (attachmentError) return { ok: false, error: attachmentError, status: 409 } as const;
   const budgetContext = await resolveBudgetContext(request.context);
-  const pageContext = budgetContext.kind === "billing" || budgetContext.kind === "web-form";
 
   const conversation = await claimAgentConversation({
     id: request.id,
@@ -72,13 +67,53 @@ export const prepareAgentTurn = async (actor: AgentActor, request: AgentChatRequ
     contextKind: budgetContext.kind,
   });
   if (!conversation) return { ok: false, error: "Conversación no encontrada", status: 404 } as const;
+  // Antes de tocar los mensajes: un reintento mientras sigue el turno anterior
+  // no puede borrar su respuesta.
+  if (!(await beginActiveTurn(request.id, userMessage.id))) {
+    return { ok: false, error: BUSY_TURN_ERROR, status: 409 } as const;
+  }
+  try {
+    return await prepareStartedTurn({
+      actor,
+      request,
+      userMessage,
+      attachmentIds,
+      budgetContext,
+      conversationTitle: conversation.title,
+    });
+  } catch (error) {
+    await endActiveTurn(request.id, userMessage.id);
+    throw error;
+  }
+};
 
+// Con el turno tomado: guarda el mensaje y arma lo que ve el modelo.
+const prepareStartedTurn = async ({
+  actor,
+  request,
+  userMessage,
+  attachmentIds,
+  budgetContext,
+  conversationTitle,
+}: {
+  actor: AgentActor;
+  request: AgentChatRequest;
+  userMessage: AgentUIMessage;
+  attachmentIds: string[];
+  budgetContext: ResolvedBudgetContext;
+  conversationTitle: string;
+}) => {
+  const userText = getMessageText(userMessage);
+  const pageContext = budgetContext.kind === "billing" || budgetContext.kind === "web-form";
   const saved = await saveUserMessage({
     conversationId: request.id,
     message: userMessage,
     skill: request.skill,
   });
-  if ("error" in saved) return { ok: false, error: saved.error, status: 409 } as const;
+  if ("error" in saved) {
+    await endActiveTurn(request.id, userMessage.id);
+    return { ok: false, error: saved.error, status: 409 } as const;
+  }
   await linkMessageAttachments({ userId: actor.id, messageId: userMessage.id, ids: attachmentIds });
   await discardMessagesAfter(request.id, saved.createdAt);
   await expireDiscardedProposals(request.id, saved.createdAt);
@@ -101,8 +136,9 @@ export const prepareAgentTurn = async (actor: AgentActor, request: AgentChatRequ
 
   return {
     ok: true as const,
-    needsTitle: needsModelTitle(messages, conversation.title),
-    conversationTitle: conversation.title,
+    turnId: userMessage.id,
+    needsTitle: needsModelTitle(messages, conversationTitle),
+    conversationTitle,
     userText,
     messages,
     grounding,
@@ -120,49 +156,4 @@ export const prepareAgentTurn = async (actor: AgentActor, request: AgentChatRequ
       proposals,
     }),
   };
-};
-
-// Al terminar el stream, incluso si se cortó: el consumo se registra siempre
-// (se pagó) y la respuesta se guarda con lo que alcanzó a llegar.
-export const finishAgentTurn = async (input: {
-  conversationId: string;
-  responseMessage: AgentUIMessage;
-  mode: AgentMode;
-  skill: AgentSkillId;
-  entries: UsageEntry[];
-  autoContinues: number;
-  stopped: boolean;
-}) => {
-  try {
-    await persistUsageEntries({
-      conversationId: input.conversationId,
-      messageId: input.responseMessage.id,
-      mode: input.mode,
-      entries: input.entries,
-    });
-  } catch (error) {
-    console.error("Agent usage persistence failed:", error);
-  }
-  // Un turno cortado no llega al finish que trae la línea de uso: se arma con
-  // lo que alcanzó a correr. Si se detuvo, queda marcado: el paso cortado no
-  // informa consumo (OpenAI lo manda al terminar la respuesta).
-  const metadata = input.responseMessage.metadata;
-  const message = {
-    ...input.responseMessage,
-    metadata: {
-      ...metadata,
-      ...(!metadata?.usage && input.entries.length ? { usage: summarizeUsage(input.entries) } : {}),
-      ...(input.autoContinues ? { autoContinues: input.autoContinues } : {}),
-      ...(input.stopped ? { stopped: true } : {}),
-    },
-  };
-  try {
-    await saveAssistantMessage({
-      conversationId: input.conversationId,
-      message,
-      skill: input.skill,
-    });
-  } catch (error) {
-    console.error("Agent message persistence failed:", error);
-  }
 };

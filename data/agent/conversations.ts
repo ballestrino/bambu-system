@@ -1,5 +1,6 @@
 import "server-only";
 
+import { isTurnRunning } from "@/lib/agent/active-turn";
 import { fromDbAgentMode } from "@/lib/agent/conversation-mode";
 import { BILLING_CONTEXT_KIND, conversationListLimit } from "@/lib/agent/conversation-scope";
 import { rowToAgentMessage } from "@/lib/agent/messages";
@@ -83,14 +84,16 @@ export const getAgentConversations = async ({
   return rows.map(serializeConversation);
 };
 
-// La conversación completa para reabrirla: todos sus mensajes con sus partes.
+// La conversación completa para reabrirla: todos sus mensajes con sus partes
+// y si hay un turno corriendo.
 export const getAgentConversation = async (conversationId: string) => {
   const session = await requireAdminSession();
-  const conversation = await db.agentConversation.findFirst({
+  const row = await db.agentConversation.findFirst({
     where: { id: conversationId, userId: session.user.id },
-    select: conversationSelect,
+    select: { ...conversationSelect, activeTurnStartedAt: true },
   });
-  if (!conversation) return null;
+  if (!row) return null;
+  const { activeTurnStartedAt, ...conversation } = row;
 
   const messages = await db.agentMessage.findMany({
     where: { conversationId },
@@ -100,5 +103,8 @@ export const getAgentConversation = async (conversationId: string) => {
   return {
     conversation: serializeConversation(conversation),
     messages: messages.map(rowToAgentMessage),
+    // Un turno que sigue en el servidor (el navegador se desconectó o se
+    // abrió la conversación en otra pantalla): su respuesta todavía no está.
+    turnRunning: isTurnRunning(activeTurnStartedAt),
   };
 };
