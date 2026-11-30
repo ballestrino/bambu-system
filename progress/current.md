@@ -31,8 +31,16 @@ Status: active
     verificado) en una transacción y registrada con la checksum CRLF.
     Verificado: tabla, 3 índices, clave foránea, 4 usuarios sin cambios,
     `prisma migrate status` al día. Push a `origin/main`.
-  - Sin probar: activar desde el interruptor (el navegador interno no deja
-    pedir permiso) y un aviso real en el iPhone.
+  - 2026-11-30 (2): en el iPhone no llegó el aviso de un turno. La
+    suscripción quedó guardada y Apple aceptó el de prueba (`lastSentAt`),
+    pero el servidor nunca vio la desconexión: iOS congela la app sin cerrar
+    la conexión y Vercel siguió mandando la respuesta. Ahora la página
+    avisa con `sendBeacon` a `/api/agent/presence` al pasar a segundo plano
+    y al volver (`AgentConversation.viewerAwayAt`, migración aditiva
+    `20261130140000_agent_viewer_away`, sin aplicar en producción). Probado
+    con la conexión abierta y la página oculta: llegó el aviso; oculta y de
+    vuelta antes del final: ninguno. tsc, ESLint, checks del agente, build.
+  - Sin probar: un aviso real de un turno en el iPhone.
 - 77 `agent_background_turns` (2026-11-30), `blocked` hasta probarlo en el
   iPhone real (cambiar de app a mitad de un turno): el turno del agente
   sigue en el servidor aunque el navegador se desconecte (teléfono en otra
