@@ -37,9 +37,12 @@ Status: active
     la conexión y Vercel siguió mandando la respuesta. Ahora la página
     avisa con `sendBeacon` a `/api/agent/presence` al pasar a segundo plano
     y al volver (`AgentConversation.viewerAwayAt`, migración aditiva
-    `20261130140000_agent_viewer_away`, sin aplicar en producción). Probado
+    `20261130140000_agent_viewer_away`). Probado
     con la conexión abierta y la página oculta: llegó el aviso; oculta y de
     vuelta antes del final: ninguno. tsc, ESLint, checks del agente, build.
+    Migración aplicada en producción (host verificado, una transacción,
+    checksum CRLF, `prisma migrate status` al día), mergeada a `main` y
+    pusheada.
   - Sin probar: un aviso real de un turno en el iPhone.
 - 77 `agent_background_turns` (2026-11-30), `blocked` hasta probarlo en el
   iPhone real (cambiar de app a mitad de un turno): el turno del agente
