@@ -37,12 +37,26 @@ export const getWebFormDetail = async (formId: unknown) => {
     if (!id.success) return NOT_FOUND;
     const form = await getWebForm(id.data);
     if (!form) return NOT_FOUND;
-    if (!form.readAt) {
-      const readAt = new Date();
-      await db.webFormSubmission.updateMany({ where: { id: id.data, readAt: null }, data: { readAt } });
-      return { form: { ...form, readAt } };
+    const now = new Date();
+    // Las respuestas del cliente (feature 76) también quedan leídas.
+    const unreadInbound = form.inboundMessages.some((message) => !message.readAt);
+    if (unreadInbound) {
+      await db.webFormInboundMessage.updateMany({ where: { submissionId: id.data, readAt: null }, data: { readAt: now } });
     }
-    return { form };
+    if (!form.readAt) {
+      await db.webFormSubmission.updateMany({ where: { id: id.data, readAt: null }, data: { readAt: now } });
+    }
+    if (!form.readAt || unreadInbound) {
+      return {
+        form: {
+          ...form,
+          readAt: form.readAt ?? now,
+          inboundMessages: form.inboundMessages.map((message) => ({ ...message, readAt: message.readAt ?? now })),
+          markedReadAt: now,
+        },
+      };
+    }
+    return { form: { ...form, markedReadAt: null } };
   } catch (error) {
     return toError(error, "No se pudo leer el formulario");
   }

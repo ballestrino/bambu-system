@@ -41,10 +41,11 @@ const formatDate = (date: Date) =>
     timeZone: "America/Montevideo",
   }).format(date);
 
-export type ReplyQuote = { name: string; sentAt: Date; message: string };
+// fromEmail: se cita un correo del cliente (feature 76), no el formulario.
+export type ReplyQuote = { name: string; sentAt: Date; message: string; fromEmail?: boolean };
 
 const quoteHeader = (quote: ReplyQuote) =>
-  `El ${formatDate(quote.sentAt)}, ${quote.name} escribió en el formulario de la web:`;
+  `El ${formatDate(quote.sentAt)}, ${quote.name} escribió${quote.fromEmail ? "" : " en el formulario de la web"}:`;
 
 export const buildReplyText = (body: string, quote: ReplyQuote | null, includeClosing = true) => {
   const parts = [body.trim(), replySignature(includeClosing)];

@@ -5,14 +5,17 @@ import {
   replyWebForm,
   setWebFormStatus,
 } from "@/actions/web-forms/web-forms";
+import { setWebFormFollowUp, syncWebFormFollowUps } from "@/actions/web-forms/web-forms-follow-up";
 import { detectCurriculums, moveWebFormMail, setWebFormKind } from "@/actions/web-forms/web-forms-sorting";
 import ValidationError from "@/instances/validation-error";
 import type {
   ListWebFormsInput,
   ReplyWebFormInput,
+  SetWebFormFollowUpInput,
   SetWebFormKindInput,
   SetWebFormStatusInput,
   SortWebFormMailInput,
+  SyncWebFormFollowUpsInput,
 } from "@/schemas/web-forms";
 
 // Formularios web con TanStack Query: un { error } se lanza como
@@ -40,3 +43,9 @@ export const setWebFormKindAction = async (input: SetWebFormKindInput) => unwrap
 export const detectCurriculumsAction = async () => unwrap(await detectCurriculums());
 
 export const moveWebFormMailAction = async (input: SortWebFormMailInput) => unwrap(await moveWebFormMail(input));
+
+export const syncWebFormFollowUpsAction = async (input: SyncWebFormFollowUpsInput) =>
+  unwrap(await syncWebFormFollowUps(input));
+
+export const setWebFormFollowUpAction = async (input: SetWebFormFollowUpInput) =>
+  unwrap(await setWebFormFollowUp(input)).success;

@@ -1217,6 +1217,23 @@
         "check:web-forms, tsc, lint, prueba en el navegador y una prueba real de Haiku e IMAP"
       ],
       "status": "blocked"
+    },
+    {
+      "id": 76,
+      "name": "web_forms_follow_up",
+      "title": "Formularios web: respuestas de los clientes en el hilo y pestaña Seguimiento",
+      "area": "web-forms",
+      "description": "Pedido del usuario (2026-11-27): cuando un cliente contesta el correo que le mandamos desde Formularios, la respuesta se suma al hilo del formulario y aparece en una pestaña nueva, Seguimiento. Se leen del IMAP de contacto@ (solo lectura) las respuestas a nuestros Message-ID, se guardan en la base y se pueden contestar de nuevo en el mismo hilo de correo. Ver docs/web-forms.md.",
+      "acceptance": [
+        "Una respuesta del cliente a nuestro correo queda en el hilo del formulario, con fecha y texto sin la cita",
+        "Leer el buzón no duplica, no marca nada como leído y no mueve correos",
+        "Pestaña Seguimiento con Por responder, Respondidos y Archivados, y su número de pendientes",
+        "Contestar desde el formulario sale en el mismo hilo (In-Reply-To y References) y lo saca de Por responder",
+        "El agente ve las respuestas del cliente en el contexto del formulario",
+        "Funciona a 1440 y 375 px",
+        "check:web-forms, tsc, lint, build y prueba en el navegador"
+      ],
+      "status": "blocked"
     }
   ]
 }

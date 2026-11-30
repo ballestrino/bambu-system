@@ -1,4 +1,4 @@
-# Formularios web (feature 74)
+# Formularios web (features 74–76)
 
 Los dos formularios de la web pública (bambu-servicios.com, repositorio
 `bambu-servicios`) llegan a Bambú Gestión y se responden desde
@@ -46,7 +46,8 @@ Admin en /dashboard/web-forms
 - Barra lateral, grupo "Web" → "Formularios", con el número de nuevos (cada
   minuto). También en "Más" de la app instalada.
 - Dos pestañas (feature 75): Pedidos de servicio y Currículums, cada una
-  con sus nuevos. Adentro, Nuevos · Respondidos · Archivados con su cuenta y
+  con sus nuevos; y Seguimiento (feature 76, ver abajo). En el teléfono la
+  tira de pestañas se desplaza de costado. Adentro, Nuevos · Respondidos · Archivados con su cuenta y
   búsqueda por nombre, correo, teléfono o mensaje. Abrir uno lo marca leído;
   un enlace a uno de la otra pestaña la cambia.
 - Escritorio: la lista a la izquierda tiene su propio scroll (alto de la
@@ -113,6 +114,48 @@ Admin en /dashboard/web-forms
   la página (arriba a la derecha, como en Facturación): abrirlo no mueve
   nada.
 
+## Seguimiento (feature 76)
+
+Cuando un cliente contesta un correo que le mandamos desde Formularios, su
+respuesta se suma al hilo del formulario y el formulario aparece en la
+pestaña Seguimiento.
+
+- Lectura: `lib/web-forms/follow-up-sync.ts` abre contacto@ por IMAP en solo
+  lectura (EXAMINE, BODY.PEEK: nada queda leído ni se mueve) y mira la
+  Bandeja de entrada y las carpetas Solicitudes de presupuesto y Trabaja con
+  nosotros (`follow-up-mail.ts`). Busca desde el día antes de nuestra
+  respuesta más vieja de los últimos 120 días.
+- A qué formulario va (`follow-up-match.ts`, puro, con check): primero por
+  encabezados (In-Reply-To y References contra el Message-ID de nuestras
+  respuestas y de los correos del cliente ya guardados), así entra aunque
+  conteste desde otra dirección. Si no trae encabezados, por remitente: el
+  formulario de ese correo al que le respondimos por última vez antes de que
+  escribiera, dentro de los 120 días. No entran respuestas automáticas
+  (`Auto-Submitted`, `X-Autoreply`), rebotes ni lo que sale de contacto@.
+- Se guarda en `WebFormInboundMessage` una vez por Message-ID: el texto sin
+  la cita de abajo (hasta 20.000 caracteres), el asunto y los nombres de los
+  adjuntos (los archivos quedan en el buzón).
+- Cuándo se lee: la barra lateral y la pantalla piden cada 3 minutos con la
+  app abierta, y el servidor espera 2 minutos entre lecturas (por instancia);
+  "Refrescar" en Formularios lee ya. Si el buzón no responde, Seguimiento lo
+  avisa y lo ya guardado se ve igual. No hay cron: con la app cerrada no se
+  lee, y lo que llegó entra en la próxima lectura.
+- Estado: `followUpPending` en el formulario. Queda en Por responder si el
+  cliente escribió después de nuestra última respuesta; si estaba archivado,
+  vuelve a Respondidos. Lo apagan contestar desde la app o "Marcar
+  respondido"; "Volver a por responder" lo prende a mano.
+- Pestaña Seguimiento: de los dos tipos, con Por responder · Respondidos ·
+  Archivados, ordenada por el último correo del cliente y con el número de
+  por responder. Las filas muestran su último correo. El número de la barra
+  lateral suma nuevos y por responder.
+- Detalle: "Conversación" con lo que mandamos y lo que contestó, por fecha.
+  Abrirlo marca leídos sus correos.
+- Volver a contestar: el asunto por defecto es "Re: " + el suyo, la cita es
+  su último correo ("El …, Ana escribió:") y el correo sale con In-Reply-To y
+  References, así le llega en el mismo hilo.
+- El agente ve la conversación completa en el contexto del formulario y si
+  espera respuesta.
+
 ## Respuesta por correo
 
 - `lib/mailbox/smtp-account.ts` arma el SMTP con las variables que ya tenía
@@ -146,6 +189,9 @@ Admin en /dashboard/web-forms
 3. Deploy de Bambú Gestión antes que el de la web: la web sin el sistema
    sigue mandando el correo, así que el orden no pierde formularios.
 4. Probar un formulario real y una respuesta a un correo propio.
+5. Seguimiento (76): migración aditiva `20261127120000_web_form_follow_up`
+   (una tabla, dos columnas con default) antes del deploy; después, contestar
+   desde un correo propio una respuesta de la app y ver que entra al hilo.
 
 ## Checks
 
@@ -153,4 +199,8 @@ Admin en /dashboard/web-forms
   texto y HTML de la respuesta, WhatsApp y la ruta del CV,
   y desde la 75 el formato del mensaje (HTML escapado, tamaños permitidos),
   el asunto con el servicio, Detectar currículums (referencias) y qué
-  avisos se mueven a cada carpeta.
+  avisos se mueven a cada carpeta; desde la 76, a qué formulario va una
+  respuesta del cliente, automáticos, pendiente, asunto "Re:" y encabezados
+  de hilo (`scripts/web-forms-follow-up-checks.ts`).
+- `scripts/smoke-web-forms-follow-up.ts` (Postgres local, después del seed):
+  correos armados con MailComposer pasan por el parser y el guardado reales.

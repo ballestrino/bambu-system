@@ -14,6 +14,7 @@ import { useWebFormMutations } from "@/components/web-forms/hooks/use-web-forms"
 import { saveIncludeClosing, useIncludeClosing } from "@/components/web-forms/reply-closing-preference";
 import { editorText, ReplyEditor, resetEditor, setEditorMarkdown } from "@/components/web-forms/reply-editor";
 import { useReplyFill, type ReplyFill } from "@/components/web-forms/reply-fill-store";
+import { followUpSubject } from "@/lib/web-forms/follow-up-match";
 import type { ReplyDoc } from "@/lib/web-forms/reply-doc";
 import { defaultReplyBody, defaultReplySubject, replySignature, type WebFormKindValue } from "@/lib/web-forms/reply-text";
 import { cn } from "@/lib/utils";
@@ -32,9 +33,13 @@ const newRequestId = () => crypto.randomUUID();
 // Responder por correo desde contacto@, con formato (reply-editor.tsx). La
 // firma y la cita del mensaje se agregan al mandar. Un id por respuesta: doble
 // clic no la manda dos veces.
-export function WebFormComposer({ form }: { form: ComposerForm }) {
+// Si el cliente ya contestó (feature 76), el asunto sigue el suyo ("Re: …") y
+// la cita es su último correo; el servidor manda en el mismo hilo.
+export function WebFormComposer({ form, lastInbound }: { form: ComposerForm; lastInbound: { subject: string } | null }) {
   const { reply } = useWebFormMutations();
-  const [subject, setSubject] = useState(() => defaultReplySubject(form.kind, form.service));
+  const [subject, setSubject] = useState(() =>
+    lastInbound ? followUpSubject(lastInbound.subject) : defaultReplySubject(form.kind, form.service)
+  );
   const [body, setBody] = useState(() => defaultReplyBody(form.name));
   const [editor, setEditor] = useState<Editor | null>(null);
   const sectionRef = useRef<HTMLElement>(null);
@@ -94,11 +99,11 @@ export function WebFormComposer({ form }: { form: ComposerForm }) {
       </div>
 
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-        {form.message.trim() && (
+        {(lastInbound || form.message.trim()) && (
           <div className="flex items-center gap-2">
             <Checkbox id="web-form-quote" checked={quoteOriginal} onCheckedChange={(value) => setQuoteOriginal(value === true)} />
             <Label htmlFor="web-form-quote" className="font-normal text-ops-text-muted">
-              Incluir su mensaje al final
+              {lastInbound ? "Incluir su último correo al final" : "Incluir su mensaje al final"}
             </Label>
           </div>
         )}

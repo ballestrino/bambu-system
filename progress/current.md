@@ -4,6 +4,37 @@ Status: active
 
 ## Active Feature
 
+- 76 `web_forms_follow_up` (2026-11-27), `blocked` hasta la salida a
+  producción: las respuestas de los clientes a nuestros correos entran al
+  hilo del formulario y a la pestaña Seguimiento (`docs/web-forms.md`,
+  "Seguimiento"). Rama `feature/76-web-forms-follow-up`. `blocked` y no
+  `in_progress` porque `budget_bse` ya lo está.
+  - Hecho: `WebFormInboundMessage` + `followUpPending`/`lastInboundAt`
+    (migración aditiva `20261127120000_web_form_follow_up`, sin aplicar en
+    producción); lectura IMAP de solo lectura de contacto@ (Bandeja de
+    entrada y las dos carpetas de la web), por encabezados de hilo y, sin
+    ellos, por remitente; pestaña Seguimiento (Por responder · Respondidos ·
+    Archivados); "Conversación" en el detalle; volver a contestar con
+    "Re:", cita de su último correo e In-Reply-To/References; el agente ve
+    la conversación; número de la barra = nuevos + por responder. La tira de
+    `OpsViewTabs` ahora se desplaza de costado si no entra (antes, con tres
+    pestañas, ensanchaba la página en el teléfono).
+  - Verificado: tsc, ESLint, `check:web-forms` (con
+    `web-forms-follow-up-checks.ts`), `init.ps1`, `next build`. Postgres 16 +
+    pgvector en Docker: `smoke-web-forms-seed.ts` y
+    `smoke-web-forms-follow-up.ts` (correo con hilo y adjunto, correo sin
+    encabezados de un archivado, automático y ajeno descartados, repetir no
+    duplica). Navegador con `next start` en el 3006 y SMTP falso: pestaña y
+    contadores, hilo, contestar (In-Reply-To al correo del cliente y
+    References con los dos), Marcar respondido / Volver a por responder,
+    aviso cuando el buzón no responde, 1440 y 375 px. IMAP real de
+    Hostinger en solo lectura con filtro vacío: conecta, encuentra las
+    carpetas, busca y trae sobres (~6 s), sin bajar contenido.
+  - `pnpm build` completo no corrió: `prisma generate` no puede reemplazar el
+    DLL del motor mientras el servidor del 3000 está abierto (el cliente sí
+    quedó generado). `next build` pasa.
+  - Falta (decisión del usuario): migración en producción, deploy y una
+    prueba real contestando desde un correo propio.
 - 75 `web_forms_workspace` (2026-11-27), `blocked` hasta probarla con datos
   reales: ajustes a Formularios pedidos por el usuario (`docs/web-forms.md`,
   "Pantalla", "Ordenar" y "Agente"). Rama `feature/75-web-forms-workspace`,

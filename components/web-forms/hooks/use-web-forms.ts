@@ -39,8 +39,9 @@ export const useWebFormDetail = (id: string | null) => {
     queryKey: webFormKeys.detail(id ?? ""),
     queryFn: async () => {
       const form = await webFormDetailAction(id ?? "");
-      // Recién marcado como leído: la lista cambia (el punto de no leído).
-      if (form.readAt && Date.now() - new Date(form.readAt).getTime() < 10_000) {
+      // Recién marcado como leído (el formulario o una respuesta del cliente):
+      // la lista cambia (el punto de no leído).
+      if (form.markedReadAt) {
         queryClient.invalidateQueries({ queryKey: [...webFormKeys.all, "list"] });
       }
       return form;

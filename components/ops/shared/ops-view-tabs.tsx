@@ -12,7 +12,8 @@ export type OpsViewTab<Id extends string> = {
 
 // Segmented switch between the views of one section. Built on Radix Tabs, so
 // arrow keys, roving focus and the tab/tabpanel wiring come for free; the
-// children are the matching `TabsContent` panels.
+// children are the matching `TabsContent` panels. If the views don't fit (three
+// on a phone), the list scrolls sideways instead of widening the page.
 export const OpsViewTabs = <Id extends string>({
   children,
   label,
@@ -33,7 +34,7 @@ export const OpsViewTabs = <Id extends string>({
   >
     <TabsList
       aria-label={label}
-      className="flex h-auto w-full gap-1 rounded-[var(--ops-radius-row)] bg-ops-surface-muted p-1 sm:w-fit"
+      className="flex h-auto w-full max-w-full justify-start gap-1 overflow-x-auto [scrollbar-width:none] rounded-[var(--ops-radius-row)] bg-ops-surface-muted p-1 sm:w-fit"
     >
       {views.map((view) => (
         <TabsTrigger

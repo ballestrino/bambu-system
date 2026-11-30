@@ -10,6 +10,7 @@ import { findFolderPath, noticeKindFromSubject, planMailSort, WEB_FORM_MAIL_FOLD
 import { replyDocSchema, replyDocToHtml, replyDocToText, textToReplyDoc } from "../lib/web-forms/reply-doc";
 import { agentBudgetContextSchema } from "../schemas/agent";
 import "./web-forms-format-checks";
+import "./web-forms-follow-up-checks";
 import { buildReplyHtml, buildReplyText, defaultReplyBody, defaultReplySubject } from "../lib/web-forms/reply-text";
 import { publicRoutes } from "../routes";
 import { replyWebFormSchema, webFormInboundSchema } from "../schemas/web-forms";

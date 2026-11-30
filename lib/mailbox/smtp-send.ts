@@ -20,6 +20,9 @@ export type OutgoingMail = {
   subject: string;
   text: string;
   html: string;
+  // Para seguir un hilo: el correo que se contesta y los anteriores.
+  inReplyTo?: string;
+  references?: string[];
 };
 
 const buildRaw = async (account: SmtpAccount, mail: OutgoingMail, messageId: string) =>
@@ -30,6 +33,8 @@ const buildRaw = async (account: SmtpAccount, mail: OutgoingMail, messageId: str
     subject: mail.subject,
     text: mail.text,
     html: mail.html,
+    inReplyTo: mail.inReplyTo,
+    references: mail.references,
     messageId,
     date: new Date(),
   })

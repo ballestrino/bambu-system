@@ -4,7 +4,8 @@ import { OpsSearchInput } from "@/components/ops/shared/ops-search-input";
 import { cn } from "@/lib/utils";
 
 export type WebFormStatusFilter = "NEW" | "REPLIED" | "ARCHIVED" | "ALL";
-export type WebFormKindTab = "CONTACT" | "JOB_APPLICATION";
+// FOLLOW_UP: Seguimiento (feature 76), los dos tipos con respuesta del cliente.
+export type WebFormKindTab = "CONTACT" | "JOB_APPLICATION" | "FOLLOW_UP";
 export type WebFormFilters = { status: WebFormStatusFilter; kind: WebFormKindTab; search: string };
 
 type Counts = Record<WebFormStatusFilter, number>;
@@ -33,6 +34,8 @@ export function WebFormsToolbar({
       <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 lg:mx-0 lg:flex-wrap lg:px-0" role="group" aria-label="Estado de los formularios">
         {STATUS_CHIPS.map((chip) => {
           const active = filters.status === chip.id;
+          // En Seguimiento, "Nuevos" son los que el cliente contestó y esperan respuesta.
+          const label = filters.kind === "FOLLOW_UP" && chip.id === "NEW" ? "Por responder" : chip.label;
           const count = counts?.[chip.id];
           return (
             <button
@@ -47,7 +50,7 @@ export function WebFormsToolbar({
                   : "border-ops-border text-ops-text-muted hover:bg-ops-surface-muted"
               )}
             >
-              {chip.label}
+              {label}
               {count === undefined ? null : <span className="text-xs tabular-nums opacity-80">{count}</span>}
             </button>
           );
