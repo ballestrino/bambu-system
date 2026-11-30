@@ -4,12 +4,12 @@ Status: active
 
 ## Active Feature
 
-- 78 `agent_push_notifications` (2026-11-30), `blocked` hasta las claves
-  VAPID en Vercel, la migración en producción y la prueba en el iPhone:
+- 78 `agent_push_notifications` (2026-11-30), `blocked` hasta la prueba en
+  el iPhone:
   aviso push cuando termina un turno que el navegador dejó a mitad
   (`docs/agent.md`, "Avisos push"). Rama `feature/78-agent-push`.
   - Hecho: `PushSubscription` (migración aditiva
-    `20261130130000_push_subscriptions`, sin aplicar en producción),
+    `20261130130000_push_subscriptions`),
     `web-push` 4, `lib/push/send.ts`, `actions/push/subscriptions.ts` (al
     activar manda uno de prueba), `public/sw.js`, "Avisarme cuando responda"
     en el "…" de la página del agente, `notifyTurnFinished` en el `after()`
@@ -24,6 +24,13 @@ Status: active
     urgencia alta, firma VAPID); cortado y detenido → sin aviso. El
     service worker se sirve sin login y se activa; el interruptor del menú
     muestra "Bloqueados" en el navegador interno (avisos negados de fábrica).
+  - 2026-11-30, con autorización del usuario: las 3 variables VAPID
+    cargadas en Vercel (Production) con la CLI (la pública verificada contra
+    `.env`; las secretas no se pueden leer); mergeada a `main` (rama
+    borrada); migración aplicada en producción (rama `production`, host
+    verificado) en una transacción y registrada con la checksum CRLF.
+    Verificado: tabla, 3 índices, clave foránea, 4 usuarios sin cambios,
+    `prisma migrate status` al día. Push a `origin/main`.
   - Sin probar: activar desde el interruptor (el navegador interno no deja
     pedir permiso) y un aviso real en el iPhone.
 - 77 `agent_background_turns` (2026-11-30), `blocked` hasta probarlo en el
