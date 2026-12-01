@@ -24,6 +24,7 @@ export const AGENT_TOOL_CATALOG = {
   getFinancialTrend: { label: "Tendencia financiera", kind: "read" },
   getJobProfitability: { label: "Rentabilidad de trabajos", kind: "read" },
   getPayrollSummary: { label: "Sueldos del mes", kind: "read" },
+  compareHoursSheet: { label: "Compara una planilla de horas", kind: "read" },
   queryOperations: { label: "Consulta operaciones", kind: "read" },
   listEmails: { label: "Lee la casilla de correo", kind: "read" },
   readEmail: { label: "Abre un correo", kind: "read" },

@@ -37,6 +37,8 @@ export type ProfitabilityCardData = AgentToolData<"getJobProfitability">;
 
 export type PayrollCardData = AgentToolData<"getPayrollSummary">;
 
+export type HoursCardData = AgentToolData<"compareHoursSheet">;
+
 export type OfficialSearchCardData = AgentToolData<"searchOfficialBudgets">;
 
 export type OfficialBudgetCardData = AgentToolData<"getOfficialBudget">;

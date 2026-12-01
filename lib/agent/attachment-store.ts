@@ -2,7 +2,7 @@ import "server-only";
 
 import { db } from "@/lib/db";
 
-// Imágenes del composer. Se suben antes de enviar (messageId null), se
+// Imágenes y planillas (79) del composer. Se suben antes de enviar (messageId null), se
 // vinculan al guardar el mensaje y se borran con él. Toda lectura filtra por
 // userId: una conversación es de un usuario y sus imágenes también.
 
@@ -34,24 +34,27 @@ export const createAgentAttachment = async (input: {
 export const getOwnedAttachment = (id: string, userId: string) =>
   db.agentAttachment.findFirst({
     where: { id, userId },
-    select: { mediaType: true, data: true },
+    select: { filename: true, mediaType: true, data: true },
   });
 
-// Antes de tocar la conversación: cada imagen tiene que ser de quien envía y
-// estar libre, o ya ser de este mensaje (un reintento). null = todo bien.
+// Antes de tocar la conversación: cada adjunto tiene que ser de quien envía y
+// estar libre, o ya ser de este mensaje (un reintento), y ser lo que dice el
+// mensaje (una planilla no pasa por imagen, 79). null = todo bien.
 export const checkMessageAttachments = async (input: {
   userId: string;
   messageId: string;
   ids: string[];
+  mediaTypes: ReadonlyMap<string, string>;
 }) => {
   if (!input.ids.length) return null;
   const rows = await db.agentAttachment.findMany({
     where: { id: { in: input.ids }, userId: input.userId },
-    select: { messageId: true },
+    select: { id: true, mediaType: true, messageId: true },
   });
-  if (rows.length !== input.ids.length) return "Una imagen ya no está disponible: volvé a adjuntarla.";
+  if (rows.length !== input.ids.length) return "Un adjunto ya no está disponible: volvé a adjuntarlo.";
+  if (rows.some((row) => input.mediaTypes.get(row.id) !== row.mediaType)) return "Un adjunto no coincide con el archivo subido: volvé a adjuntarlo.";
   if (rows.some((row) => row.messageId !== null && row.messageId !== input.messageId)) {
-    return "Una imagen ya se envió en otro mensaje: volvé a adjuntarla.";
+    return "Un adjunto ya se envió en otro mensaje: volvé a adjuntarlo.";
   }
   return null;
 };

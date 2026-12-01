@@ -2045,3 +2045,26 @@
   con `BILLER_CAE_ESPECIAL` borrada de Vercel. Quedan: los 2 borradores de
   noviembre con el 16 en producción, la primera e-Factura real y borrar la
   rama de Neon `feature-56-regime`.
+
+## 2026-12-01 - Planillas de horas en el agente (79)
+
+- Pedido del usuario: subir el Excel de horas al agente para facilitar el
+  registro. Eligió que el agente lo lea y, con una habilidad, lo compare con
+  el sistema. Ejemplo real: una hoja por empleada con Semana, Fecha, Día,
+  Lugar / cliente, Entrada, Salida, Horas y Extra.
+- "Subir Excel" en el "+" del composer (.xlsx, 2 por mensaje, 3 MB), por la
+  misma ruta de adjuntos (valida ZIP y que exceljs la abra), chip en el
+  composer y en el mensaje con descarga solo para su dueño, y el tipo de cada
+  adjunto contra el guardado. El modelo recibe las 2 planillas más nuevas
+  como tabla de texto (las viejas, un aviso con su id).
+- `compareHoursSheet` (solo lee, en General): cada hoja contra las visitas de
+  su empleada en el mes; horas del sistema como sueldos (realizadas con
+  horario real); lista de lo que no cierra y la tarjeta "Horas de <mes>".
+  Las correcciones se proponen con las tarjetas de visitas. Sin migración.
+- Verificado: tsc, ESLint, `check:agent-hours` (nuevo) y los del agente,
+  `init.ps1` con build. Smoke de solo lectura con la planilla real contra una
+  copia de producción y un turno real con Sonnet 5.5 en el Chrome del usuario
+  (US$ 0,16) que llamó a la tool solo; tarjeta a 1440 y 390 px. En la prueba
+  se ajustó el apareo (nombre parecido o la misma entrada, no solo horarios
+  que se pisan) y la tabla de la tarjeta para el teléfono.
+- Mergeada a `main` y pusheada con autorización del usuario (2026-12-01).

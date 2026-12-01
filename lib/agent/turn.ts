@@ -3,7 +3,7 @@ import "server-only";
 import { getCurrentInstructions } from "@/data/agent/instructions";
 import { getPromptMemories } from "@/data/agent/memories";
 import { beginActiveTurn, BUSY_TURN_ERROR, endActiveTurn } from "@/lib/agent/active-turn";
-import { getAttachmentIds } from "@/lib/agent/attachment-rules";
+import { getAttachmentIds, getAttachmentMediaTypes } from "@/lib/agent/attachment-rules";
 import { checkMessageAttachments, linkMessageAttachments } from "@/lib/agent/attachment-store";
 import { resolveBudgetContext, type ResolvedBudgetContext } from "@/lib/agent/context";
 import {
@@ -54,6 +54,7 @@ export const prepareAgentTurn = async (actor: AgentActor, request: AgentChatRequ
     userId: actor.id,
     messageId: userMessage.id,
     ids: attachmentIds,
+    mediaTypes: getAttachmentMediaTypes(userMessage.parts),
   });
   if (attachmentError) return { ok: false, error: attachmentError, status: 409 } as const;
   const budgetContext = await resolveBudgetContext(request.context);

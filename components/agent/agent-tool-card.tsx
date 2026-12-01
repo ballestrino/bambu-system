@@ -6,6 +6,7 @@ import { AgentComparisonCard } from "@/components/agent/cards/agent-comparison-c
 import { AgentEmailCard } from "@/components/agent/cards/agent-email-card";
 import { AgentEmailMessageCard } from "@/components/agent/cards/agent-email-message-card";
 import { AgentFinanceCard, AgentFinanceTrendCard } from "@/components/agent/cards/agent-finance-card";
+import { AgentHoursCard } from "@/components/agent/cards/agent-hours-card";
 import { AgentInvoiceFormCard } from "@/components/agent/cards/agent-invoice-form-card";
 import { AgentListCard } from "@/components/agent/cards/agent-list-card";
 import { AgentOfficialBudgetCard, AgentOfficialSearchCard } from "@/components/agent/cards/agent-official-card";
@@ -39,6 +40,8 @@ export function AgentToolCard({ data, toolCallId }: { data: AgentToolData<AgentT
       return <AgentFinanceTrendCard data={data} />;
     case "payroll":
       return <AgentPayrollCard data={data} />;
+    case "hours-comparison":
+      return <AgentHoursCard data={data} />;
     case "profitability":
       return <AgentProfitabilityCard data={data} />;
     case "official-search":

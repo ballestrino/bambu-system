@@ -7,8 +7,10 @@ import { toast } from "sonner";
 
 import { AgentAttachMenu } from "@/components/agent/agent-attach-menu";
 import { AgentComposerImages } from "@/components/agent/agent-composer-images";
+import { AgentComposerSheets } from "@/components/agent/agent-composer-sheets";
 import { AgentMicButton, AgentRecordingBar } from "@/components/agent/agent-voice-controls";
 import { useComposerImages } from "@/components/agent/hooks/use-composer-images";
+import { useComposerSheets } from "@/components/agent/hooks/use-composer-sheets";
 import { useVoiceRecorder } from "@/components/agent/hooks/use-voice-recorder";
 import { Textarea } from "@/components/ui/textarea";
 import type { AgentMode } from "@/lib/ai/modes";
@@ -29,7 +31,7 @@ const appendText = (current: string, addition: string) =>
 // El texto arriba y abajo la barra: "+", el modo (tools), el micrófono y
 // enviar. Enter envía y Shift+Enter hace un salto de línea (salvo mientras un
 // IME compone). Mientras responde, el botón detiene el stream. El "+" adjunta
-// hasta 7 imágenes (se suben al elegirlas) y el micrófono dicta como en
+// hasta 7 imágenes y 2 planillas .xlsx (se suben al elegirlas) y el micrófono dicta como en
 // ChatGPT: mientras graba, el "+" desaparece, ■ deja el texto para revisar y
 // ➤ lo envía con lo que ya estaba escrito y las imágenes.
 export function AgentComposer({
@@ -48,30 +50,37 @@ export function AgentComposer({
   const [text, setText] = useState("");
   const textarea = useRef<HTMLTextAreaElement>(null);
   const images = useComposerImages();
+  const sheets = useComposerSheets();
+  const files = [...images.parts, ...sheets.parts];
+  const uploading = images.uploading || sheets.uploading;
+  const clearFiles = () => {
+    images.clear();
+    sheets.clear();
+  };
   const voice = useVoiceRecorder({
     getRequest: voiceRequest,
     onText: (transcript, intent) => {
       const next = appendText(text, transcript);
       if (intent === "send") {
-        if (!busy && !images.uploading && onSend({ text: next, files: images.parts })) {
+        if (!busy && !uploading && onSend({ text: next, files })) {
           setText("");
-          images.clear();
+          clearFiles();
           return;
         }
-        toast.info(busy ? "El asistente está respondiendo: el texto quedó para enviar." : "Esperá a que suban las imágenes y envialo.");
+        toast.info(busy ? "El asistente está respondiendo: el texto quedó para enviar." : "Esperá a que suban los adjuntos y envialo.");
       }
       setText(next);
       textarea.current?.focus();
     },
   });
   const voiceActive = voice.status !== "idle";
-  const canSend = (text.trim() !== "" || images.parts.length > 0) && !images.uploading && !voiceActive;
+  const canSend = (text.trim() !== "" || files.length > 0) && !uploading && !voiceActive;
 
   const submit = () => {
     if (!canSend) return;
-    if (onSend({ text, files: images.parts })) {
+    if (onSend({ text, files })) {
       setText("");
-      images.clear();
+      clearFiles();
     }
   };
 
@@ -84,6 +93,7 @@ export function AgentComposer({
       className="rounded-[20px] border border-ops-border bg-ops-surface shadow-[0_1px_2px_rgb(24_37_29/0.04),0_10px_28px_rgb(24_37_29/0.07)] transition-shadow focus-within:border-ops-bamboo/45 sm:rounded-2xl"
     >
       <AgentComposerImages images={images.images} onRemove={images.remove} />
+      <AgentComposerSheets sheets={sheets.sheets} onRemove={sheets.remove} />
       {voiceActive ? (
         <div className="flex items-center p-1.5">
           <AgentRecordingBar
@@ -111,7 +121,7 @@ export function AgentComposer({
             className="max-h-40 min-h-10 resize-none rounded-none border-0 bg-transparent px-3.5 pt-3 pb-1 text-base leading-6 shadow-none placeholder:text-ops-text-muted focus-visible:ring-0 sm:px-4 sm:text-[14.5px] dark:bg-transparent"
           />
           <div className="flex items-center gap-1 px-1.5 pb-1.5 sm:gap-1.5">
-            <AgentAttachMenu full={images.full} onFiles={images.add} />
+            <AgentAttachMenu full={images.full} onFiles={images.add} sheetsFull={sheets.full} onSheets={sheets.add} />
             {tools}
             <span className="flex-1" />
             <AgentMicButton onStart={() => void voice.start()} />

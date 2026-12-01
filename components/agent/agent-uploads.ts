@@ -45,6 +45,19 @@ export const uploadAgentImage = async (image: CompressedImage, filename: string)
   };
 };
 
+// Una planilla .xlsx tal cual (79). Devuelve la parte que viaja en el mensaje.
+export const uploadAgentSpreadsheet = async (file: File): Promise<FileUIPart> => {
+  const form = new FormData();
+  form.append("spreadsheet", file, "planilla.xlsx");
+  form.append("filename", file.name.slice(0, 200));
+  const body = (await postForm(AGENT_ATTACHMENTS_API, form, "No se pudo subir la planilla.")) as {
+    url: string;
+    mediaType: string;
+    filename: string | null;
+  };
+  return { type: "file", mediaType: body.mediaType, url: body.url, ...(body.filename ? { filename: body.filename } : {}) };
+};
+
 export const transcribeRecording = async (input: {
   audio: Blob;
   durationSeconds: number;

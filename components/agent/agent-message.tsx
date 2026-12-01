@@ -4,13 +4,14 @@ import { RotateCcw } from "lucide-react";
 import { AgentMarkdown } from "@/components/agent/agent-markdown";
 import { AgentLogoTile } from "@/components/agent/agent-logo-tile";
 import { AgentMessageImages } from "@/components/agent/agent-message-images";
+import { AgentMessageSheets } from "@/components/agent/agent-message-sheets";
 import { AgentToolRun, type AgentToolUIPart } from "@/components/agent/agent-tool-part";
 import { AgentConfirmAllCard } from "@/components/agent/cards/agent-confirm-all-card";
 import type { TurnNotice } from "@/components/agent/hooks/use-agent-session";
 import type { AgentUIMessage } from "@/components/agent/types";
 import { Button } from "@/components/ui/button";
 import { formatAutoContinues } from "@/lib/agent/auto-continue";
-import { getMessageImages, getMessageText } from "@/lib/agent/messages";
+import { getMessageImages, getMessageSpreadsheets, getMessageText } from "@/lib/agent/messages";
 import { AGENT_SKILLS } from "@/lib/agent/skills";
 import { formatUsageDetail, formatUsageLine } from "@/lib/agent/usage-format";
 import { cn } from "@/lib/utils";
@@ -104,6 +105,7 @@ export function AgentMessage({
             </span>
           )}
           <AgentMessageImages images={images} />
+          <AgentMessageSheets sheets={getMessageSpreadsheets(message)} />
           {text && <p className="whitespace-pre-wrap break-words text-pretty">{text}</p>}
         </div>
       </div>

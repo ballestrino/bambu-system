@@ -13,6 +13,7 @@ import { createComparisonTools } from "@/lib/agent/tools/comparison";
 import type { AgentToolContext } from "@/lib/agent/tools/context";
 import { createEmailTools } from "@/lib/agent/tools/email";
 import { createFinanceTools } from "@/lib/agent/tools/finance";
+import { createHoursTools } from "@/lib/agent/tools/hours";
 import { createInstructionTools } from "@/lib/agent/tools/instructions";
 import { createMailboxTools } from "@/lib/agent/tools/mailbox";
 import { createMemoryTools } from "@/lib/agent/tools/memory";
@@ -38,6 +39,7 @@ export const createAgentTools = (ctx: AgentToolContext) => compactToolSchemas({
   ...createComparisonTools(ctx),
   ...createFinanceTools(),
   ...createPayrollTools(),
+  ...createHoursTools(ctx),
   ...createOperationsTools(),
   ...createMailboxTools(),
   ...createBudgetRequestTools(ctx),

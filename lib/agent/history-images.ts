@@ -12,13 +12,16 @@ export const MAX_HISTORY_IMAGES = 14;
 export const OLDER_IMAGE_TEXT = "[Imagen de un mensaje anterior: ya no se adjunta]";
 export const MISSING_IMAGE_TEXT = "[Imagen que ya no está disponible]";
 
+// Una parte que es una imagen adjunta (las planillas van aparte, 79).
+const isImagePart = (part: AgentUIMessage["parts"][number]) => part.type === "file" && part.mediaType.startsWith("image/");
+
 // Los ids a mandar, de la más nueva a la más vieja.
 export const selectHistoryImageIds = (messages: AgentUIMessage[], max = MAX_HISTORY_IMAGES) => {
   const ids: string[] = [];
   for (const message of [...messages].reverse()) {
     if (message.role !== "user") continue;
     for (const part of [...message.parts].reverse()) {
-      const id = part.type === "file" ? parseAgentAttachmentId(part.url) : null;
+      const id = isImagePart(part) && part.type === "file" ? parseAgentAttachmentId(part.url) : null;
       if (id && !ids.includes(id) && ids.length < max) ids.push(id);
     }
   }
@@ -39,11 +42,11 @@ export const withInlineImages = (
   images: ReadonlyMap<string, ImageData>
 ): AgentUIMessage[] =>
   messages.map((message) => {
-    if (message.role !== "user" || !message.parts.some((part) => part.type === "file")) return message;
+    if (message.role !== "user" || !message.parts.some(isImagePart)) return message;
     return {
       ...message,
       parts: message.parts.map((part) => {
-        if (part.type !== "file") return part;
+        if (part.type !== "file" || !isImagePart(part)) return part;
         const id = parseAgentAttachmentId(part.url);
         if (!id || !selected.includes(id)) return { type: "text" as const, text: OLDER_IMAGE_TEXT };
         const image = images.get(id);
