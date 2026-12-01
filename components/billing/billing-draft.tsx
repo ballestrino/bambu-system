@@ -9,6 +9,7 @@ import { BillingDraftRow } from "@/components/billing/billing-draft-row";
 import { getMonthName } from "@/components/billing/billing-format";
 import { BillingIssueBar, BillingIssueNotice } from "@/components/billing/billing-issue-bar";
 import { BillingNoMatches } from "@/components/billing/billing-no-matches";
+import { BillingRegimeNotice } from "@/components/billing/billing-regime-notice";
 import { BillingRepeatNotice } from "@/components/billing/billing-repeat-notice";
 import { BillingDraftEditor } from "@/components/billing/draft-editor/billing-draft-editor";
 import { useDraftRowMutation } from "@/components/billing/hooks/use-billing-draft-mutations";
@@ -50,6 +51,7 @@ export const BillingDraft = ({
     <div className="flex flex-col gap-3.5">
       <BillingIssueNotice draft={draft} periodKey={view.period} />
       <BillingRepeatNotice draft={draft} view={view} />
+      {draft.status === "DRAFT" ? <BillingRegimeNotice rows={draft.rows} /> : null}
       {draft.status === "DRAFT" ? (
         <div className="flex justify-end">
           <BillingDraftReview disabled={!draft.rows.some((row) => row.status === "DRAFT")} periodKey={view.period} />

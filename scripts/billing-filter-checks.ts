@@ -61,12 +61,12 @@ assert.equal(filterIssuedRows(rows, f({ mark: "checked" })).length, rows.length,
 
 // --- Borrador: marcadas o no, y "Emitir N" cuenta todo lo marcado aunque se filtre.
 const draftRow = (name: string, cfeType: number, selected: boolean, total: number) =>
-  ({ cfeType, document: null, name, selected, status: "DRAFT", total }) as unknown as DraftRow;
+  ({ cfeType, document: null, name, selected, status: "DRAFT", subtotal: total, total }) as unknown as DraftRow;
 const draft = [draftRow("A", 111, true, 100), draftRow("B", 101, true, 50), draftRow("C", 111, false, 70)];
 assert.deepEqual(filterDraftRows(draft, f({ mark: "unchecked" })).map((row) => row.name), ["C"]);
 assert.deepEqual(filterDraftRows(draft, f({ mark: "checked", type: "eticket" })).map((row) => row.name), ["B"]);
 assert.equal(filterDraftRows(draft, f({ dgi: "accepted" })).length, 0, "lo que no se emitió no tiene estado DGI");
-assert.deepEqual(getDraftTotals(draft), { amount: 150, count: 2, eFactura: 1, eTicket: 1 });
+assert.deepEqual(getDraftTotals(draft), { amount: 150, count: 2, eFactura: 1, eTicket: 1, subtotal: 150 });
 
 // --- Fuente: la barra recibe el borrador entero; lo archivado solo va a Archivadas.
 const draftView = read("components/billing/billing-draft.tsx");

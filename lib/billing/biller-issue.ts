@@ -40,7 +40,8 @@ export const createBillerIssuer = (config: BillerConfig, deps: HttpDeps = defaul
             Authorization: `Bearer ${config.token}`,
             "Content-Type": "application/json",
           },
-          body: JSON.stringify({ ...payload, sucursal: config.sucursal, ...(config.cae ? { cae: config.cae } : {}) }),
+          // Régimen general: sin `cae` (sin CAE especial), Biller usa los CAE comunes.
+          body: JSON.stringify({ ...payload, sucursal: config.sucursal }),
           signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
           cache: "no-store",
         });

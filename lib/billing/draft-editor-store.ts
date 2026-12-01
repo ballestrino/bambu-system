@@ -58,7 +58,8 @@ const json = (value: unknown) => (value === null ? Prisma.DbNull : (value as Pri
 // (el de "Emitir N") y compare-and-set sobre el updatedAt de la factura.
 // Mueve el updatedAt del lote, así un "Emitir" abierto en otra pestaña ve el
 // cambio; la página toma el nuevo y el suyo no se rechaza. Se audita quién
-// cambió qué (lo muestra el editor). Sin cambios no toca nada.
+// cambió qué (lo muestra el editor). Sin cambios no toca nada. Guardar borra
+// el error de un intento anterior ("No salió: …"): hablaba de la versión vieja.
 export const saveDraftInvoiceForm = (db: PrismaClient, request: DraftInvoiceFormRequest, actorId: string, today: Date) =>
   db.$transaction<DraftFormSaveResult>(async (tx) => {
     const seen = await tx.invoice.findUnique({ where: { id: request.invoiceId }, select: { batch: { select: { id: true, period: true } } } });
@@ -83,7 +84,7 @@ export const saveDraftInvoiceForm = (db: PrismaClient, request: DraftInvoiceForm
     const { count } = await tx.invoice.updateMany({
       where: { id: row.id, status: "DRAFT", updatedAt: row.updatedAt },
       // dueDays (45) ya no cuenta: el vencimiento es el elegido o el del 10.
-      data: { ...data, dueDate: dates.dueDate, dueDays: null, issueDate: dates.issueDate, items: json(data.items), receiver: json(data.receiver), updatedAt },
+      data: { ...data, dueDate: dates.dueDate, dueDays: null, error: null, issueDate: dates.issueDate, items: json(data.items), receiver: json(data.receiver), updatedAt },
     });
     if (!count) return { error: "stale" };
     await tx.invoiceBatch.update({ where: { id: row.batch.id }, data: { updatedAt } });

@@ -204,7 +204,8 @@ Status: active
   `in_progress`.
 - 54 `budget_bse` (2026-11-12): mergeada a `main` y pusheada con autorización
   del usuario el 2026-11-12. Sigue en progreso hasta el smoke en la app
-  (estuvo en `blocked` mientras se hicieron la 55 y de la 57 a la 60).
+  (estuvo en `blocked` mientras se hicieron la 55, de la 57 a la 60 y la
+  56).
 - 58, 59 y 60 mergeadas a `main` y pusheadas el 2026-11-17 con autorización
   del usuario (ver history). Pendiente de la 60: probar la hoja "Más" en el
   iPhone. La 57 (sin Literal E) también, el mismo día (ver history).
@@ -280,8 +281,8 @@ Status: active
 
 - 2026-11-16: Bambú pasó de IVA mínimo a régimen general. Plan en
   `docs/billing-general-regime.md`, features 56 (facturación, antes del lote
-  del 1 al 10 de diciembre) y 57 (nota de Literal E del agente), pendientes.
-  Sin código todavía. Decidido por el usuario el 2026-11-16: vale desde el
+  del 1 al 10 de diciembre; hecha el 2026-12-01) y 57
+  (nota de Literal E del agente, hecha el 2026-11-17). Decidido por el usuario el 2026-11-16: vale desde el
   16/11 inclusive; se suma el 22 % al precio actual (Bambú no absorbe el IVA); la app
   queda con un solo régimen y lo demás (la nota de crédito de una factura de
   IVA mínimo) se hace en el panel de Biller; los CAE nuevos los sube el
@@ -321,6 +322,14 @@ Status: active
   equivalencias con los ids viejos está en `progress/history.md`.
 
 ## Last Closed Work
+
+- 2026-12-01: facturación en régimen general (56), mergeada y pusheada con
+  autorización del usuario; `BILLER_CAE_ESPECIAL` borrada de Vercel. Ver
+  history. Quedan: pasar a 22 % los 2 borradores de noviembre con el 16
+  (e-Tickets a consumidor final, $ 13.905 y $ 5.915) en el editor lateral,
+  la primera e-Factura real desde Nueva factura antes del lote, y borrar la
+  rama de Neon `feature-56-regime` (`br-autumn-cake-acz8xvsm`). La 54 vuelve
+  a `in_progress`.
 
 - 2026-11-26: vista de reglas de calendario de todos los servicios (73),
   verificada con PostgreSQL local en Docker y datos ficticios. Ver history.

@@ -18,7 +18,7 @@ export const getBillingMonthSummary = async (periodKey: unknown) => {
   const previous = addBillingMonths(period, -1);
   const invoices = await db.invoice.findMany({
     where: { issueDate: { gte: previous, lt: addBillingMonths(period, 1) } },
-    select: { cfeType: true, currency: true, issueDate: true, status: true, total: true },
+    select: { cfeType: true, currency: true, issueDate: true, items: true, status: true, total: true },
   });
   const inPeriod = (start: Date) =>
     invoices.filter((invoice) => invoice.issueDate && invoice.issueDate >= start && invoice.issueDate < addBillingMonths(start, 1));

@@ -79,11 +79,14 @@ export function AgentBillingSummaryCard({ data }: { data: BillingSummaryCardData
       aside={<OpenBilling monthKey={data.month}>Abrir</OpenBilling>}
     >
       <div className="rounded-md bg-muted/40 px-2.5 py-2">
-        <p className="text-[11px] text-ops-text-muted">Facturado neto</p>
+        <p className="text-[11px] text-ops-text-muted">Facturado sin IVA</p>
         <p className="text-base font-semibold tabular-nums">{formatMoney(current.net)}</p>
         <p className="text-[11px] text-ops-text-muted tabular-nums">
           {delta >= 0 ? "+" : "−"}
           {formatMoney(Math.abs(delta))} contra el mes anterior
+        </p>
+        <p className="text-[11px] text-ops-text-muted tabular-nums">
+          IVA {formatMoney(current.tax)} · Total {formatMoney(current.total)}
         </p>
       </div>
       <div className="space-y-0.5 text-xs">

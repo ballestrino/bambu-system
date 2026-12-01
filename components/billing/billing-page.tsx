@@ -66,7 +66,7 @@ export const BillingPage = () => {
         )
       ) : (
         <>
-          <BillingSummary draftAmount={getDraftTotals(pending).amount} view={view} />
+          <BillingSummary draftAmount={getDraftTotals(pending).subtotal} view={view} />
           <div className="flex flex-col gap-3">
             <BillingViews counts={list.counts} onChange={list.setView} value={list.view} />
             <BillingToolbar list={list} />

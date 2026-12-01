@@ -9,8 +9,9 @@ import { ISSUE_SPACING_MS, runBatchIssue, type IssueCandidate, type IssueOutcome
 import { eFacturaRow } from "./billing-fixtures";
 
 // Feature 41: emitir lo marcado de un borrador, de a uno y sin duplicar.
-const day = getIssueDay(new Date("2026-10-31T02:00:00Z"));
-assert.equal(day.toISOString(), "2026-10-30T00:00:00.000Z", "Montevideo sigue en el 30 a las 23:00");
+// Después del 16/11 (régimen general, 56): antes la app ya no emite.
+const day = getIssueDay(new Date("2026-12-01T02:00:00Z"));
+assert.equal(day.toISOString(), "2026-11-30T00:00:00.000Z", "Montevideo sigue en el 30 a las 23:00");
 
 const rut = { tipo_documento: 2, documento: "219667740019", razon_social: "DGI RUC PRUEBA CEDE", nombre_fantasia: null,
   sucursal: { direccion: "Daniel Fernández Crespo 1534", ciudad: "Montevideo", departamento: null, pais: "UY" } };
@@ -28,7 +29,7 @@ assert.deepEqual(plan.payload, {
   adenda: "Servicio de noviembre",
   cliente: { tipo_documento: 2, documento: "219667740019", razon_social: "DGI RUC PRUEBA CEDE",
     sucursal: { direccion: "Daniel Fernández Crespo 1534", ciudad: "Montevideo", pais: "UY" } },
-  fecha_emision: "30/10/2026", fecha_vencimiento: "30/11/2026", forma_pago: 2,
+  fecha_emision: "30/11/2026", fecha_vencimiento: "31/12/2026", forma_pago: 2,
   items: [{ cantidad: 1, concepto: "Limpieza - noviembre 2026", precio: 12000, indicador_facturacion: 3 }],
   moneda: "UYU", montos_brutos: 0, numero_interno: "BAMBU-a", tipo_comprobante: 111,
 });
@@ -69,19 +70,8 @@ const issuerChecks = (async () => {
   assert.equal(calls[0].url, "https://test.biller.uy/v3/comprobantes/emitir");
   assert.equal(calls[0].init?.method, "POST");
   assert.equal(JSON.parse(String(calls[0].init?.body)).sucursal, 928);
+  // Régimen general (56): ningún pedido lleva `cae` (CAE especial).
   assert.equal(JSON.parse(String(calls[0].init?.body)).cae, undefined, "régimen general: sin cae");
-
-  // Con CAE de IVA mínimo (BILLER_CAE_ESPECIAL=2) el pedido lleva cae.especial.
-  const minimumCalls: string[] = [];
-  const minimum = createBillerIssuer({ ...config, cae: { especial: 2 } }, {
-    fetch: async (_url, init) => {
-      minimumCalls.push(String(init?.body));
-      return new Response(JSON.stringify({ id: 1, serie: "A", numero: "198" }), { status: 201 });
-    },
-    sleep: async () => undefined,
-  });
-  await minimum.issue(plan.ok ? plan.payload : (null as never));
-  assert.deepEqual(JSON.parse(minimumCalls[0]).cae, { especial: 2 });
 
   const failing = createBillerIssuer(config, { fetch: async () => { throw new TypeError("timeout"); }, sleep: async () => undefined });
   await assert.rejects(failing.issue({} as never), (error: BillerError) => error.kind === "network");
@@ -95,7 +85,7 @@ const issuerChecks = (async () => {
 // --- El emisor de lotes con un Biller y una base falsos.
 type Script = ((payload: { numero_interno: string }) => unknown)[];
 const run = async (candidates: IssueCandidate[], script: Script, found: Record<string, BillerInvoice> = {}) => {
-  let clock = Date.parse("2026-10-30T15:00:00Z");
+  let clock = Date.parse("2026-12-01T15:00:00Z");
   const sends: { at: number; internal: string }[] = [];
   const saved = new Map<string, IssueOutcome>();
   const queue = [...candidates];
@@ -134,7 +124,7 @@ const candidate = (id: string, patch: Partial<IssueInput> = {}): IssueCandidate 
   batchId: "batch",
   id,
   issueDate: null,
-  period: new Date(Date.UTC(2026, 10, 1)),
+  period: new Date(Date.UTC(2026, 11, 1)),
 });
 const ok = (number: number) => () => ({ billerId: 900 + number, number, series: "MF" });
 const timeout = () => new BillerError("network", "timeout");

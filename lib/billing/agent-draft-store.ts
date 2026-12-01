@@ -12,7 +12,6 @@ import {
 import type { BillerRutData } from "@/lib/billing/biller-read";
 import { getBillingMonthName } from "@/lib/billing/billing-month-text";
 import { createRepeatDraft, lockBillingPeriod } from "@/lib/billing/draft-store";
-import { getLastIndicator } from "@/lib/billing/invoice-defaults";
 import { readStoredItems, readStoredReceiver } from "@/lib/billing/invoice-json";
 import { getItemsTotal } from "@/lib/billing/invoice-totals";
 import { lockBatch } from "@/lib/billing/issue-claim";
@@ -95,10 +94,9 @@ export const applyAgentDraft = async (db: PrismaClient, input: AgentDraftInput):
       if (!plan.ok) return { error: plan.error, ok: false };
 
       const added: PlannedAddition[] = [];
-      const indicator = input.additions.length ? await getLastIndicator(tx) : null;
       for (const { addition, rutData } of input.additions) {
         const existing = [...invoices, ...added.map((row) => ({ ...row, id: "", selected: true, status: "DRAFT" }))];
-        const planned = planDraftAddition(addition, rutData, existing, indicator);
+        const planned = planDraftAddition(addition, rutData, existing);
         if ("error" in planned) return { error: planned.error, ok: false };
         added.push(planned);
       }

@@ -64,8 +64,11 @@ lleva el ID de la sucursal.
 - No hay webhooks. El estado ante DGI se consulta con `detalle` hasta que sea
   definitivo: al abrir la página, mientras haya pendientes, y con un cron
   diario de Vercel (`/api/cron/billing-sync`).
-- Literal E: el indicador de cada ítem se copia de la factura de origen (el
-  de IVA mínimo es 16). Una factura nueva toma el de la última emitida.
+- Régimen general desde el 16/11/2026 (feature 56,
+  `docs/billing-general-regime.md`): toda factura nueva va con el indicador
+  3 (22 %), ningún pedido manda `cae` y la app no emite con fecha anterior al
+  16/11 ni una línea con el 16 (IVA mínimo). Repetir pasa el 16 de la factura
+  de origen a 3 con el mismo precio sin IVA.
 
 ### Probado en test (2026-10-30)
 
@@ -105,8 +108,9 @@ En la empresa de prueba PEPITO 12, con emisiones por la API:
   mínimo, 3 Monotributo, 4 Monotributo Social MIDES; con 2, 3 o 4 el CFE va
   con montos brutos 3 y solo así se acepta el indicador 16. Biller lo recibe
   como `"cae": { "especial": 2 }` (su ejemplo `especial: 1, causal_especial:
-  1` es el de una exonerada). Se configura con `BILLER_CAE_ESPECIAL` y lo
-  agrega el emisor, como la sucursal.
+  1` es el de una exonerada). Se usó hasta el 15/11/2026 con
+  `BILLER_CAE_ESPECIAL=2`; desde la 56 la app no lo manda (Bambú es régimen
+  general, con CAE comunes) y la variable no existe más.
 - **Vacíos:** llegan como `[]` (por ejemplo `descripcion: []`): se pasan a
   null antes de validar.
 - **`datos-entidad`:** en test devuelve siempre la misma entidad de prueba,
@@ -164,7 +168,9 @@ En la empresa de prueba PEPITO 12, con emisiones por la API:
     la fila sin ítems para la próxima vez.
 - `getBillingMonthSummary(AAAA-MM)` (`data/billing/summary.ts`): resumen del
   mes contra el anterior, por fecha de emisión:
-  - neto (facturas y notas de débito menos notas de crédito);
+  - neto sin IVA (facturas y notas de débito menos notas de crédito),
+    sumado desde las líneas; el IVA y el total con IVA (56). Una sin líneas
+    cuenta con su total y se avisa;
   - cantidad de facturas, por e-Factura y e-Ticket;
   - notas de crédito;
   - pendientes y rechazadas.
@@ -180,7 +186,9 @@ En la empresa de prueba PEPITO 12, con emisiones por la API:
 `/dashboard/billing`, con el selector de mes de operaciones.
 
 - **Resumen del mes:**
-  - facturado neto (facturas menos notas de crédito);
+  - facturado sin IVA (facturas menos notas de crédito), que es la cifra que
+    se compara con el mes anterior, y debajo el IVA y el total con IVA (56).
+    En los meses de IVA mínimo las tres coinciden;
   - facturas emitidas en el mes, en total y por tipo;
   - notas de crédito;
   - pendientes y rechazadas ante DGI;
@@ -243,8 +251,12 @@ En la empresa de prueba PEPITO 12, con emisiones por la API:
 - Montos: cada fila muestra el subtotal sin IVA (cantidad por precio, con
   descuento y recargo) del mes pasado y del nuevo, que es lo que se edita. El
   total con IVA (`lib/billing/invoice-totals.ts`: indicador 2 al 10 %, 3 al
-  22 %, el resto sin IVA, como el 16 de Literal E) va debajo de la forma de
+  22 %, el resto sin IVA, como el 16 de IVA mínimo) va debajo de la forma de
   pago y es lo que suma la barra. Con el indicador 16 los dos coinciden.
+- Primer mes con IVA (56): al repetir un mes de IVA mínimo el borrador avisa
+  "Primer mes con IVA: N facturas pasan a 22 % · + $ X de IVA". Una factura
+  del borrador que todavía tiene el 16 lleva el chip "IVA mínimo" y no sale
+  hasta pasar sus líneas a "3 · Básica 22%" en el editor lateral.
 - El detalle es el concepto de cada línea: en una factura de una línea se
   edita en la fila; en una de varias, al abrir sus líneas.
 - La forma de pago y los días de crédito salen de la factura de origen.
@@ -332,7 +344,11 @@ En la empresa de prueba PEPITO 12, con emisiones por la API:
     con el concepto y el indicador de la línea, sin pasar su subtotal ni lo
     que queda de la factura (con IVA, un peso de tolerancia por el redondeo
     de Biller). Las rechazadas no cuentan; una en curso o sin confirmar
-    frena; con una parcial ya no va "por el total".
+    frena; con una parcial ya no va "por el total". Una factura con alguna
+    línea del 16 (emitida con IVA mínimo, antes del 16/11) no la admite: "Se
+    emitió con IVA mínimo: la nota de crédito se hace desde el panel de
+    Biller" (56). La que se hace ahí entra con la sincronización y marca la
+    factura como siempre.
   - `issueCreditNote` (solo admin, `BILLER_ISSUE_ENABLED`) toma la factura
     con `pg_advisory_xact_lock` por su `billerId`, recalcula y compara el
     total y lo ya acreditado que vio la página (regla 2), y crea la nota
@@ -403,8 +419,8 @@ En la empresa de prueba PEPITO 12, con emisiones por la API:
   departamento, país y emails, que Biller suma a los del cliente), ítems
   (concepto, cantidad, unidad, precio, indicador de IVA y en "Más campos"
   descripción, código, descuento y recargo), adenda e información adicional.
-  El indicador por defecto es el de la última factura emitida (16 si Bambú
-  factura con IVA mínimo: no suma IVA).
+  El indicador es siempre 3 (22 %, régimen general desde la 56); el 16 no se
+  ofrece y una línea que lo trae no se guarda ni se emite.
 - **Emitir ahora:** diálogo con cliente, total y ambiente; se emite en el
   momento con `emitir`. Arranca a crédito, con emisión hoy (o el 1 del mes
   elegido si no empezó) y vencimiento el 10 o a 5 días (50). La página genera un `requestId` al abrir: la factura
@@ -901,7 +917,7 @@ referencia. Los colores, radios y la letra son los de Operaciones
 
 - **Escritorio, Facturación del mes:** barra lateral de íconos; cabecera con
   el mes, el distintivo Test o Producción, "Nueva factura" y "Agente".
-  - Resumen en un panel: el neto grande con la diferencia contra el mes
+  - Resumen en un panel: el neto sin IVA grande, el IVA y el total debajo, con la diferencia contra el mes
     anterior y una barra de lo emitido contra lo que está en el borrador; al
     costado, facturas emitidas por tipo, notas de crédito y pendientes ante
     DGI.
@@ -938,8 +954,6 @@ referencia. Los colores, radios y la letra son los de Operaciones
 | `BILLER_SUCURSAL` | ID de la sucursal emisora (panel › Ajustes › Sucursales) |
 | `BILLER_ISSUE_ENABLED` | `false` apaga la emisión sin tocar la lectura |
 | `BILLER_ALLOW_LOCAL_PRODUCTION` | `1` permite la URL de producción en local |
-| `BILLER_CAE_ESPECIAL` | CAE especial de DGI al emitir: `2` IVA mínimo (Bambú, en producción); vacío en test (PEPITO 12 es régimen general) |
-| `BILLER_CAE_CAUSAL` | Solo con `BILLER_CAE_ESPECIAL=1` (exonerado): la causal de la exoneración |
 | `CRON_SECRET` | Protege `/api/cron/billing-sync`; Vercel lo manda como `Bearer` en su cron |
 
 ## Pendiente del usuario
