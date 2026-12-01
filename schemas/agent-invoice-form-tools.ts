@@ -19,9 +19,9 @@ const itemSchema = z.object({
     .number()
     .int()
     .min(1)
-    .max(16)
+    .max(3)
     .nullable()
-    .describe("Indicador de IVA (2: 10 %, 3: 22 %, 16: IVA mínimo); null usa el del formulario"),
+    .describe("Indicador de IVA (3: 22 %, el de todas las de Bambú; 2: 10 %; 1: exento); null usa el del formulario"),
   descripcion: text(500, "Descripción larga de la línea; null sin descripción"),
 });
 

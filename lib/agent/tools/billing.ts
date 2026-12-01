@@ -56,7 +56,7 @@ const draftTotals = (view: BillingMonthView) => {
 export const createBillingTools = (ctx: AgentToolContext) => ({
   getBillingSummary: tool({
     description:
-      "Resumen de facturación de un mes, como la página Facturación: facturado neto (facturas menos notas de crédito), facturas emitidas por tipo, notas de crédito, pendientes y rechazadas ante DGI, contra el mes anterior, y el estado del borrador del mes.",
+      "Resumen de facturación de un mes, como la página Facturación: facturado sin IVA (net: facturas menos notas de crédito, la cifra que se compara contra el mes anterior), el IVA (tax) y el total con IVA (total), facturas emitidas por tipo, notas de crédito, pendientes y rechazadas ante DGI, y el estado del borrador del mes (subtotal sin IVA y total con IVA).",
     inputSchema: billingMonthInputSchema,
     execute: (input) =>
       runTool("getBillingSummary", async () => {
@@ -78,7 +78,7 @@ export const createBillingTools = (ctx: AgentToolContext) => ({
           repeatPreview: month.view.repeatPreview,
           warning: month.warning,
           grounding: {
-            amounts: [current.net, current.invoicesTotal, current.creditNotesTotal, previous.net, current.net - previous.net, totals.subtotal, totals.total],
+            amounts: [current.net, current.tax, current.total, current.invoicesTotal, current.creditNotesTotal, previous.net, current.net - previous.net, totals.subtotal, totals.total],
           },
         });
       }),

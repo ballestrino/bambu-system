@@ -2014,3 +2014,34 @@
   martes), eliminar el horario y Deshacer; a 1440, 1700 y 375 px, sin
   errores de consola ni desborde. Mergeada a `main` y pusheada con
   autorización del usuario (2026-11-26). Sin prueba con datos reales.
+
+## 2026-12-01 - Facturación en régimen general (56)
+
+- Bambú es régimen general desde el 16/11/2026. Decidido por el usuario el
+  2026-12-01: los CAE comunes ya están en Biller (los cargó él) y "siempre
+  22 % para todas las facturas". Plan y estado en
+  `docs/billing-general-regime.md`.
+- Ningún pedido a Biller manda `cae`; `BILLER_CAE_ESPECIAL` y
+  `BILLER_CAE_CAUSAL` salieron del código y de Vercel. El indicador es fijo
+  en 3 (`lib/billing/invoice-defaults.ts`) en Nueva factura, el agente y
+  los borradores; el 16 no se ofrece ni lo acepta el esquema del agente.
+- Repetir pasa el 16 a 3 con el mismo precio sin IVA y el borrador avisa
+  "Primer mes con IVA: N facturas pasan a 22 % · + $ X de IVA"; "Contra el
+  mes pasado" no lo cuenta como cambio. Freno en `buildIssuePlan` y en el
+  formulario: una línea del 16 o una fecha anterior al 16/11 no salen. Una
+  factura con el 16 no admite nota de crédito (panel de Biller). Un
+  borrador viejo con el 16 lleva el chip "IVA mínimo" y se pasa a 22 % en el
+  editor lateral (sin botón "Pasar a 22 %"); guardar ahí borra el error del
+  intento anterior. Resumen del mes sin IVA (lo que se compara), IVA y total,
+  en la página, el agente y su tarjeta. Sin migración.
+- Verificado: tsc, ESLint, `check:billing` (con
+  `scripts/billing-regime-checks.ts`), checks del agente, `init.ps1` con
+  build. Rama de Neon `feature-56-regime` (copia de producción) y Biller
+  test con `scripts/smoke-billing-regime.ts`: 45 facturas del 16 al 3,
+  freno sin llamar a Biller, e-Ticket MT 1036769 y e-Factura MF 720999
+  ("Aceptado DGI") sin `cae`, PDF con IVA 22 %, NC A 223544 y la de
+  noviembre bloqueada. Smoke en el Chrome del usuario a 1440 y 390 px.
+- Mergeada a `main` y pusheada con autorización del usuario (2026-12-01),
+  con `BILLER_CAE_ESPECIAL` borrada de Vercel. Quedan: los 2 borradores de
+  noviembre con el 16 en producción, la primera e-Factura real y borrar la
+  rama de Neon `feature-56-regime`.

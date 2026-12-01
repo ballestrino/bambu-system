@@ -9,7 +9,9 @@ import { getLineSubtotal } from "@/lib/billing/invoice-totals";
 import { emptyNewInvoiceItem, getNewInvoiceItems, type NewInvoiceForm, type NewInvoiceItem } from "@/lib/billing/new-invoice";
 import { cn } from "@/lib/utils";
 
-export const INDICATORS = [[16, "16 · IVA mínimo"], [3, "3 · Básica 22%"], [2, "2 · Mínima 10%"], [1, "1 · Exento"]] as const;
+// Régimen general (56): el 16 (IVA mínimo) ya no se ofrece. Una línea vieja
+// que lo trae lo muestra aparte, para poder pasarla a 22 %.
+export const INDICATORS = [[3, "3 · Básica 22%"], [2, "2 · Mínima 10%"], [1, "1 · Exento"]] as const;
 const MAX_ITEMS = 40;
 const cell = "md:[&>span]:sr-only";
 const small = cn(inputClass, "h-10 text-sm");
@@ -64,7 +66,7 @@ export const NewInvoiceItems = ({ defaultIndicator, disabled, form, onChange }: 
                 <span>IVA</span>
                 <select aria-label={`Indicador de IVA del ítem ${index + 1}`} className={small} disabled={disabled}
                   onChange={(event) => setItem(index, { indicador: Number(event.target.value) })} value={item.indicador}>
-                  {INDICATORS.some(([value]) => value === item.indicador) ? null : <option value={item.indicador}>{item.indicador}</option>}
+                  {INDICATORS.some(([value]) => value === item.indicador) ? null : <option value={item.indicador}>{item.indicador === 16 ? "16 · IVA mínimo" : item.indicador}</option>}
                   {INDICATORS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                 </select>
               </label>

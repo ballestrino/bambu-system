@@ -3,6 +3,7 @@ import type { InvoiceStatus } from "@prisma/client";
 import type { DraftJobInfo } from "@/lib/billing/receiver-job-store";
 import { getPaymentForm, getRepeatSkip, PAYMENT_FORM, type RepeatContext, type RepeatSkip, type RepeatSource } from "@/lib/billing/draft-repeat";
 import { resolveDraftDates } from "@/lib/billing/invoice-dates";
+import { hasIvaMinimoItems } from "@/lib/billing/invoice-defaults";
 import { readStoredItems, readStoredReceiver } from "@/lib/billing/invoice-json";
 import { getReceiverDisplay } from "@/lib/billing/invoice-label";
 import { getCfeLabel } from "@/lib/billing/invoice-mapping";
@@ -33,6 +34,10 @@ export type DraftRow = {
   error: string | null;
   hasPdf: boolean;
   id: string;
+  // Régimen general (56): todavía tiene una línea de IVA mínimo (no sale), o
+  // la tenía la del mes pasado y Repetir la pasó a 22 %.
+  ivaMinimo: boolean;
+  regimeChange: boolean;
   // El trabajo vinculado al receptor con sus avisos, o el que se le parece
   // (feature 43). Lo completa getBillingMonthView.
   jobLink: DraftJobInfo | null;
@@ -103,6 +108,8 @@ export const toDraftRow = (
     error: invoice.error,
     hasPdf: invoice.billerId !== null,
     id: invoice.id,
+    ivaMinimo: hasIvaMinimoItems(items),
+    regimeChange: hasIvaMinimoItems(prevItems) && !hasIvaMinimoItems(items),
     jobLink: null,
     lines,
     number: invoice.number,

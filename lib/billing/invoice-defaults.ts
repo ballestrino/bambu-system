@@ -1,18 +1,21 @@
-import { Prisma } from "@prisma/client";
+import type { InvoiceItemPayload } from "@/lib/billing/invoice-mapping";
 
-import { readStoredItems } from "@/lib/billing/invoice-json";
+// Régimen general desde el 16/11/2026 (docs/billing-general-regime.md): toda
+// línea nueva va con la tasa básica (indicador 3, 22 %). El 16 (IVA mínimo,
+// Literal E) queda solo en lo emitido hasta el 15/11, que se sigue leyendo.
+export const DEFAULT_INDICATOR = 3;
+export const IVA_MINIMO_INDICATOR = 16;
+export const GENERAL_REGIME_START = new Date(Date.UTC(2026, 10, 16));
 
-type Reader = Pick<Prisma.TransactionClient, "invoice">;
+export const IVA_MINIMO_LINE_ERROR = "Esta línea es de IVA mínimo: pasala a 22 %";
+export const BEFORE_GENERAL_REGIME_ERROR = "Antes del 16/11 Bambú era IVA mínimo: emitila desde el panel de Biller";
 
-const ISSUED = ["ISSUED", "ACCEPTED", "UNKNOWN"] as const;
+export const hasIvaMinimoItems = (items: Pick<InvoiceItemPayload, "indicador_facturacion">[] | null | undefined) =>
+  Boolean(items?.some((item) => item.indicador_facturacion === IVA_MINIMO_INDICATOR));
 
-// El indicador de IVA de la última factura emitida: el de una factura nueva
-// (16 si la empresa es de IVA mínimo, 3 si cobra la tasa básica).
-export const getLastIndicator = async (db: Reader) => {
-  const last = await db.invoice.findFirst({
-    where: { cfeType: { in: [101, 111] }, items: { not: Prisma.DbNull }, status: { in: [...ISSUED] } },
-    orderBy: [{ issueDate: "desc" }, { number: "desc" }],
-    select: { items: true },
-  });
-  return readStoredItems(last?.items)?.[0]?.indicador_facturacion ?? null;
-};
+// Una línea de IVA mínimo pasa a 22 % con el mismo precio sin IVA: el total
+// sube el IVA (decisión del usuario, Bambú no lo absorbe).
+export const toGeneralRegimeItems = <T extends Pick<InvoiceItemPayload, "indicador_facturacion">>(items: T[]) =>
+  items.map((item) =>
+    item.indicador_facturacion === IVA_MINIMO_INDICATOR ? { ...item, indicador_facturacion: DEFAULT_INDICATOR } : item
+  );

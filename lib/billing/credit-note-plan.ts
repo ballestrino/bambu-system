@@ -1,5 +1,6 @@
 import type { InvoiceStatus } from "@prisma/client";
 
+import { hasIvaMinimoItems } from "@/lib/billing/invoice-defaults";
 import { classifyCfe, type InvoiceItemPayload } from "@/lib/billing/invoice-mapping";
 import { getItemsSubtotal, getItemsTotal, getLineSubtotal } from "@/lib/billing/invoice-totals";
 
@@ -55,12 +56,15 @@ export type CreditNotePlan =
 const fail = (error: string): CreditNotePlan => ({ error, ok: false });
 
 // Por qué una factura no admite una nota de crédito ahora (null: la admite).
+// Una emitida con IVA mínimo (antes del 16/11) se corrige desde el panel de
+// Biller: la app factura solo en régimen general (56).
 export const getCreditBlocker = (invoice: CreditableInvoice, notes: ExistingNote[]) => {
   if (!CREDIT_NOTE_TYPE[invoice.cfeType]) return "Solo una e-Factura o un e-Ticket llevan nota de crédito";
   if (!ISSUED.has(invoice.status) || invoice.billerId === null || invoice.number === null) {
     return "La factura todavía no está emitida en Biller";
   }
   if (!invoice.items?.length) return "Faltan las líneas de la factura: actualizá el mes para leerlas de Biller";
+  if (hasIvaMinimoItems(invoice.items)) return "Se emitió con IVA mínimo: la nota de crédito se hace desde el panel de Biller";
   const state = getCreditState(invoice, notes);
   if (state.inFlight) return "Hay una nota de crédito de esta factura sin confirmar";
   if (state.fully) return "La factura ya está anulada";

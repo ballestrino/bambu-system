@@ -21,6 +21,20 @@ Fecha que manda: el próximo lote se factura del 1 al 10 de diciembre (o el
    una factura emitida con IVA mínimo, que la app no emite.
 4. **CAE nuevos:** los sube el contador.
 
+## Estado (2026-12-01)
+
+- La 57 está hecha (2026-11-17). La 56 está implementada en la rama
+  `feature/56-billing-general-regime`.
+- Los CAE comunes los cargó el usuario en Biller (2026-12-01), no el
+  contador (decisión 4).
+- Decidido por el usuario el 2026-12-01: "siempre 22 % para todas las
+  facturas". En producción había 2 borradores de noviembre sin emitir con
+  el 16 (dos e-Tickets a consumidor final, $ 13.905 y $ 5.915). No se hizo
+  el botón "Pasar a 22 %": llevan el chip "IVA mínimo", el aviso del
+  borrador lo dice, y en el editor lateral el desplegable muestra "16 · IVA
+  mínimo" para poder elegir "3 · Básica 22%". El freno de emisión los
+  rechaza mientras tanto.
+
 ## Qué cambia ante DGI y Biller
 
 - **CAE.** DGI (Preguntas frecuentes de CFE v28, 3.2): "si deja de tributar

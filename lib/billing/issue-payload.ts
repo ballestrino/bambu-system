@@ -1,5 +1,11 @@
 import { BILLING_TIME_ZONE } from "@/lib/billing/billing-month";
 import { PAYMENT_FORM } from "@/lib/billing/draft-repeat";
+import {
+  BEFORE_GENERAL_REGIME_ERROR,
+  GENERAL_REGIME_START,
+  hasIvaMinimoItems,
+  IVA_MINIMO_LINE_ERROR,
+} from "@/lib/billing/invoice-defaults";
 import { classifyCfe, type InvoiceItemPayload, type InvoiceReceiverPayload } from "@/lib/billing/invoice-mapping";
 import { getLocalDateTime } from "@/lib/ops/timezone";
 
@@ -78,7 +84,8 @@ export type IssuePlan =
 // Lo que falta se dice antes de llamar a Biller, como en el formulario: una
 // e-Factura solo con RUT de 12 dígitos y al menos un ítem con precio. Una
 // nota repetida del mes pasado no sale del borrador: necesita la factura que
-// corrige, y eso se hace desde la nota de crédito (43).
+// corrige, y eso se hace desde la nota de crédito (43). Régimen general (56):
+// la app no emite con fecha anterior al 16/11 ni una línea de IVA mínimo.
 export const buildIssuePlan = (input: IssueInput, issueDate: Date): IssuePlan => {
   if (classifyCfe(input.cfeType) !== "invoice") {
     return { error: "Las notas de crédito y débito no se emiten desde el borrador", ok: false };
@@ -87,6 +94,8 @@ export const buildIssuePlan = (input: IssueInput, issueDate: Date): IssuePlan =>
   const items = input.items ?? [];
   if (!items.length) return { error: "La factura no tiene ítems", ok: false };
   if (!items.some((item) => item.cantidad * item.precio > 0)) return { error: "La factura no tiene montos", ok: false };
+  if (issueDate < GENERAL_REGIME_START) return { error: BEFORE_GENERAL_REGIME_ERROR, ok: false };
+  if (hasIvaMinimoItems(items)) return { error: IVA_MINIMO_LINE_ERROR, ok: false };
 
   const receiver = input.receiver;
   const document = receiver?.documento?.replace(/\D/g, "") ?? "";

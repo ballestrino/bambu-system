@@ -1,5 +1,6 @@
 import { PAYMENT_FORM } from "@/lib/billing/draft-repeat";
 import { getDefaultDueDay } from "@/lib/billing/invoice-dates";
+import { BEFORE_GENERAL_REGIME_ERROR, GENERAL_REGIME_START, IVA_MINIMO_INDICATOR } from "@/lib/billing/invoice-defaults";
 import type { InvoiceItemPayload, InvoiceReceiverPayload } from "@/lib/billing/invoice-mapping";
 import { getItemsSubtotal, getItemsTotal, getLineSubtotal, getTaxRate } from "@/lib/billing/invoice-totals";
 
@@ -148,6 +149,7 @@ export const getNewInvoiceProblems = (form: NewInvoiceForm, today: string) => {
   const now = toDay(today);
   if (!issue) problems.push("Falta la fecha de emisión.");
   else if (now && issue.getTime() > now.getTime() + MAX_FUTURE_DAYS * DAY_MS) problems.push("La fecha de emisión va hasta dos meses a futuro.");
+  else if (issue < GENERAL_REGIME_START) problems.push(`${BEFORE_GENERAL_REGIME_ERROR}.`);
   if (form.paymentForm === PAYMENT_FORM.CREDIT) {
     const due = toDay(form.dueDate);
     if (!due) problems.push("A crédito necesita vencimiento.");
@@ -164,6 +166,8 @@ export const getNewInvoiceProblems = (form: NewInvoiceForm, today: string) => {
   if (items.some((item) => !((parseDecimal(item.cantidad) ?? 0) > 0) || (parseDecimal(item.precio) ?? -1) < 0)) {
     problems.push("Hay un ítem sin cantidad o con un precio que no se entiende.");
   }
+  // Régimen general (56): una línea de IVA mínimo que quedó de antes no sale.
+  if (items.some((item) => item.indicador === IVA_MINIMO_INDICATOR)) problems.push("Hay un ítem de IVA mínimo: pasalo a 22 %.");
   if (!getNewInvoiceItems(form).some((item) => item.concepto && getLineSubtotal(item) > 0)) {
     problems.push("Falta al menos un ítem con concepto y precio.");
   }

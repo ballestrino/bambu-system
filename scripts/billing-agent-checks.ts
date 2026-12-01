@@ -48,18 +48,16 @@ assert.equal(planDraftChanges(invoices, [{ invoiceId: "a", selected: null, lines
 
 // --- Sumar un cliente nuevo por RUT: e-Factura al contado con la razón social de DGI.
 const rutData = { address: "Av. Siempre Viva 123", city: "Montevideo", department: "Montevideo", name: "Nueva SA", rut: "219999990019" };
-const added = planDraftAddition({ rut: "21.999.999.0019", concepto: "Limpieza noviembre", precio: 7000, cantidad: null }, rutData, invoices, 16);
+// Régimen general (56): siempre al 22 %, aunque lo último emitido fuera de IVA mínimo.
+const added = planDraftAddition({ rut: "21.999.999.0019", concepto: "Limpieza noviembre", precio: 7000, cantidad: null }, rutData, invoices);
 assert.ok(!("error" in added));
 assert.equal(added.receiver.documento, "219999990019");
 assert.equal(added.receiver.razon_social, "Nueva SA");
-assert.equal(added.items[0].indicador_facturacion, 16);
-assert.equal(added.total, 7000);
-// Sin una emitida de la que tomar el indicador, tasa básica (22 %).
-const basic = planDraftAddition({ rut: "21.999.999.0019", concepto: "X", precio: 1000, cantidad: 1 }, rutData, invoices, null);
-assert.equal("error" in basic ? null : basic.total, 1220);
-assert.ok("error" in planDraftAddition({ rut: "211111110011", concepto: "X", precio: 1, cantidad: 1 }, rutData, invoices, 3));
-assert.ok("error" in planDraftAddition({ rut: "1234", concepto: "X", precio: 1, cantidad: 1 }, rutData, invoices, 3));
-assert.ok("error" in planDraftAddition({ rut: "219999990019", concepto: "X", precio: 1, cantidad: 1 }, { ...rutData, name: null }, invoices, 3));
+assert.equal(added.items[0].indicador_facturacion, 3);
+assert.equal(added.total, 8540);
+assert.ok("error" in planDraftAddition({ rut: "211111110011", concepto: "X", precio: 1, cantidad: 1 }, rutData, invoices));
+assert.ok("error" in planDraftAddition({ rut: "1234", concepto: "X", precio: 1, cantidad: 1 }, rutData, invoices));
+assert.ok("error" in planDraftAddition({ rut: "219999990019", concepto: "X", precio: 1, cantidad: 1 }, { ...rutData, name: null }, invoices));
 
 // --- Ninguna tool emite: el catálogo de Facturación no tiene emitir, la
 // escritura es un borrador y la regla va en el prompt de las habilidades que la tienen.

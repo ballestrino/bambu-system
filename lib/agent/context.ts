@@ -9,7 +9,7 @@ import {
   withEffectiveIva,
 } from "@/lib/agent/budget-calculation";
 import { formatMonthLabel } from "@/lib/agent/month";
-import { getLastIndicator } from "@/lib/billing/invoice-defaults";
+import { DEFAULT_INDICATOR } from "@/lib/billing/invoice-defaults";
 import { getIssueDay } from "@/lib/billing/issue-payload";
 import type { NewInvoiceForm } from "@/lib/billing/new-invoice";
 import {
@@ -17,7 +17,6 @@ import {
   getNewInvoiceFormAmounts,
   sanitizeNewInvoiceForm,
 } from "@/lib/billing/new-invoice-agent-context";
-import { db } from "@/lib/db";
 import { formatBudgetForAI } from "@/lib/format-budget";
 import { formatWebFormContext } from "@/lib/web-forms/agent-context";
 import type { AgentBudgetContextInput } from "@/schemas/agent";
@@ -27,9 +26,6 @@ import { defaultBudgetValues, type BudgetFormValues } from "@/schemas/BudgetSche
 // actualiza fillInvoiceForm después de cada llamada: dos llamadas en un mismo
 // turno parten de lo que dejó la anterior, como la página.
 export type InvoiceFormContext = { current: NewInvoiceForm; today: string };
-
-// Tasa básica si todavía no hay ninguna factura emitida (como la página).
-const FALLBACK_INDICATOR = 3;
 
 // El presupuesto que el usuario está mirando. Guardado: lectura fresca en cada
 // turno. Formulario: los valores sin guardar que manda el cliente. Los
@@ -77,7 +73,7 @@ export const resolveBudgetContext = async (
   // formulario sin emitir como contexto.
   if (input.kind === "new-invoice") {
     const today = getIssueDay(new Date()).toISOString().slice(0, 10);
-    const form = sanitizeNewInvoiceForm(input.form, today, (await getLastIndicator(db)) ?? FALLBACK_INDICATOR);
+    const form = sanitizeNewInvoiceForm(input.form, today, DEFAULT_INDICATOR);
     return {
       ...NO_CONTEXT,
       kind: "billing",

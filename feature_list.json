@@ -931,7 +931,7 @@
         "The summary shows without IVA, IVA and total and compares months without IVA",
         "check:billing with the new regime checks, tsc, lint, a Biller test smoke (repeat, issue, Aceptado DGI, PDF) and a browser smoke at 1440 and 390 px"
       ],
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": 57,

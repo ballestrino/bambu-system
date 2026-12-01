@@ -6,6 +6,7 @@ import {
   type InvoiceItemPayload,
   type InvoiceReceiverPayload,
 } from "@/lib/billing/invoice-mapping";
+import { toGeneralRegimeItems } from "@/lib/billing/invoice-defaults";
 import { getItemsTotal } from "@/lib/billing/invoice-totals";
 
 // Una factura del mes anterior (copia local) que se puede repetir.
@@ -98,11 +99,12 @@ export type RepeatDraftInvoice = {
 };
 
 // El borrador del mes `to` a partir de lo emitido en `from`: mismo tipo,
-// receptor, ítems con su indicador y adenda, a crédito (50); el mes del
-// texto pasa al nuevo. Las ya facturadas, las anuladas y las notas van desmarcadas.
+// receptor, ítems y adenda, a crédito (50); el mes del texto pasa al nuevo.
+// Una línea de IVA mínimo pasa a 22 % con el mismo precio sin IVA (56). Las
+// ya facturadas, las anuladas y las notas van desmarcadas.
 export const buildRepeatDraft = (sources: RepeatSource[], context: RepeatContext): RepeatDraftInvoice[] =>
   sources.filter(isRepeatSource).map((source) => {
-    const items = moveItemsMonth(source.items ?? [], context.from, context.to);
+    const items = toGeneralRegimeItems(moveItemsMonth(source.items ?? [], context.from, context.to));
     return {
       adenda: source.adenda ? moveMonthInText(source.adenda, context.from, context.to) : null,
       cfeType: source.cfeType,

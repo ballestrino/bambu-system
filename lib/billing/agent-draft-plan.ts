@@ -1,6 +1,7 @@
 import { applyDraftLineEdits } from "@/lib/billing/draft-edit";
 import { PAYMENT_FORM } from "@/lib/billing/draft-repeat";
 import type { BillerRutData } from "@/lib/billing/biller-read";
+import { DEFAULT_INDICATOR } from "@/lib/billing/invoice-defaults";
 import { getReceiverName } from "@/lib/billing/invoice-json";
 import type { InvoiceItemPayload, InvoiceReceiverPayload } from "@/lib/billing/invoice-mapping";
 import { getItemsSubtotal, getItemsTotal } from "@/lib/billing/invoice-totals";
@@ -35,9 +36,6 @@ export type AgentDraftNote = { invoiceId: string | null; name: string; text: str
 
 const RUT_DOCUMENT = 2;
 const E_FACTURA = 111;
-// Tasa básica: el indicador de una factura nueva cuando no hay una emitida de
-// la que tomarlo (docs/billing.md, Literal E).
-const DEFAULT_INDICATOR = 3;
 
 const money = new Intl.NumberFormat("es-UY", { maximumFractionDigits: 2, minimumFractionDigits: 0 });
 const formatMoney = (amount: number) => `$ ${money.format(amount)}`;
@@ -112,8 +110,7 @@ export type PlannedAddition = {
 export const planDraftAddition = (
   addition: AgentDraftAddition,
   rutData: BillerRutData,
-  existing: AgentDraftInvoice[],
-  indicator: number | null
+  existing: AgentDraftInvoice[]
 ): PlannedAddition | { error: string } => {
   const rut = normalizeRut(addition.rut);
   if (rut.length !== 12) return { error: `El RUT ${addition.rut} no tiene 12 dígitos: una e-Factura lo necesita` };
@@ -137,7 +134,8 @@ export const planDraftAddition = (
       concepto: addition.concepto.trim(),
       descripcion: null,
       precio: Math.round(addition.precio * 100) / 100,
-      indicador_facturacion: indicator ?? DEFAULT_INDICATOR,
+      // Régimen general (56): una factura nueva va al 22 %.
+      indicador_facturacion: DEFAULT_INDICATOR,
       unidad_medida: null,
     },
   ];

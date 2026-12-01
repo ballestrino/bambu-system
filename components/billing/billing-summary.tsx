@@ -10,9 +10,10 @@ const byTypeLabel = ({ eFactura, eTicket, other }: BillingMonthView["summary"]["
 
 const pct = (amount: number, scale: number) => `${Math.max(0, Math.min(100, (amount / scale) * 100))}%`;
 
-// Resumen del mes (diseño B): en escritorio un panel con el neto, la barra de
-// lo emitido contra el borrador y al costado facturas, notas y pendientes; en
-// el teléfono una tarjeta verde oscura con tres cifras.
+// Resumen del mes (diseño B): en escritorio un panel con lo facturado sin IVA
+// (lo que se compara, 56), el IVA y el total, la barra de lo emitido contra el
+// borrador (sin IVA) y al costado facturas, notas y pendientes; en el
+// teléfono una tarjeta verde oscura con tres cifras.
 export const BillingSummary = ({ draftAmount, view }: SummaryProps) => {
   const { current, previous } = view.summary;
   const month = getMonthName(view.period);
@@ -27,7 +28,7 @@ export const BillingSummary = ({ draftAmount, view }: SummaryProps) => {
         className="hidden flex-wrap rounded-[var(--ops-radius-panel)] border border-ops-border bg-ops-surface md:flex"
       >
         <div className="flex flex-[2_1_340px] flex-col gap-3.5 border-r border-ops-border p-6">
-          <p className="text-sm font-medium text-ops-text-muted">Facturado neto en {month}</p>
+          <p className="text-sm font-medium text-ops-text-muted">Facturado sin IVA en {month}</p>
           <div className="flex flex-wrap items-baseline gap-3">
             <span className="text-[44px] leading-none font-semibold tracking-tight tabular-nums text-ops-text">
               {formatMoney(current.net)}
@@ -36,6 +37,7 @@ export const BillingSummary = ({ draftAmount, view }: SummaryProps) => {
               {formatSignedMoney(diff)} vs {prevMonth}
             </span>
           </div>
+          <p className="text-[13px] text-ops-text-muted tabular-nums">{taxLine(current)}</p>
           <div className="flex flex-col gap-1.5">
             <div aria-hidden className="flex h-2.5 overflow-hidden rounded-full bg-ops-surface-muted">
               <span className="h-full bg-ops-bamboo-strong" style={{ width: pct(current.net, scale) }} />
@@ -52,6 +54,11 @@ export const BillingSummary = ({ draftAmount, view }: SummaryProps) => {
           {current.otherCurrencyCount ? (
             <p className="text-xs text-ops-text-muted">
               {current.otherCurrencyCount} en otra moneda no suman al neto.
+            </p>
+          ) : null}
+          {current.withoutItemsCount ? (
+            <p className="text-xs text-ops-text-muted">
+              {current.withoutItemsCount} sin líneas en la copia: cuentan con su total, con IVA. Actualizá el mes para leerlas.
             </p>
           ) : null}
         </div>
@@ -77,11 +84,12 @@ export const BillingSummary = ({ draftAmount, view }: SummaryProps) => {
 
       <section aria-label="Resumen del mes" className="flex flex-col gap-3.5 rounded-2xl bg-[#244c2d] p-4 text-white md:hidden">
         <div className="flex flex-col gap-0.5">
-          <span className="text-[13px] text-[#cfe3d2]">Facturado neto en {month}</span>
+          <span className="text-[13px] text-[#cfe3d2]">Facturado sin IVA en {month}</span>
           <span className="text-[32px] leading-tight font-semibold tracking-tight tabular-nums">{formatMoney(current.net)}</span>
           <span className="text-[13px] text-[#cfe3d2] tabular-nums">
             {formatSignedMoney(diff)} vs {prevMonth} ({formatMoney(previous.net)})
           </span>
+          <span className="text-[13px] text-[#cfe3d2] tabular-nums">{taxLine(current)}</span>
         </div>
         <div className="grid grid-cols-3 gap-1.5">
           <Tile label={`facturas · ${shortMonth(prevMonth)} ${previous.invoiceCount}`} value={current.invoiceCount} />
@@ -96,6 +104,7 @@ export const BillingSummary = ({ draftAmount, view }: SummaryProps) => {
   );
 };
 
+const taxLine = ({ tax, total }: { tax: number; total: number }) => `IVA ${formatMoney(tax)} · Total ${formatMoney(total)}`;
 const capitalize = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
 const shortMonth = (name: string) => (name === "septiembre" ? "set" : name.slice(0, 3));
 
