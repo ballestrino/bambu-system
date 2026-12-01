@@ -1,6 +1,7 @@
 import {
   formatImageCount,
   getMessageImages,
+  getMessageSpreadsheets,
   getMessageText,
   type AgentUIMessage,
 } from "@/lib/agent/messages";
@@ -24,7 +25,8 @@ export const titleSourceText = (message: Pick<AgentUIMessage, "parts">) => {
   const text = getMessageText(message);
   if (text) return text;
   const images = getMessageImages(message).length;
-  return images ? formatImageCount(images) : "";
+  if (images) return formatImageCount(images);
+  return getMessageSpreadsheets(message).length ? "Planilla adjunta" : "";
 };
 
 // El título del modelo se genera mientras no haya respuesta (también al

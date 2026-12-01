@@ -18,6 +18,7 @@
     "check:agent-pricing": "tsx scripts/check-agent-pricing.ts",
     "check:agent-cost-estimate": "tsx scripts/check-agent-cost-estimate.ts",
     "check:agent-attachments": "tsx scripts/check-agent-attachments.ts",
+    "check:agent-hours": "tsx scripts/check-agent-hours.ts",
     "check:agent-memory": "tsx scripts/check-agent-memory.ts",
     "check:agent-instructions": "tsx scripts/check-agent-instructions.ts",
     "check:billing": "tsx scripts/check-billing.ts",

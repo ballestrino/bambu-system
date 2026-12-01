@@ -209,8 +209,8 @@ Status: active
 - 58, 59 y 60 mergeadas a `main` y pusheadas el 2026-11-17 con autorización
   del usuario (ver history). Pendiente de la 60: probar la hoja "Más" en el
   iPhone. La 57 (sin Literal E) también, el mismo día (ver history).
-- Entorno local: `ANTHROPIC_API_KEY` de `.env` da 401 (invalid x-api-key);
-  hasta cambiarla, Panda no responde en el dev server.
+- Entorno local (2026-12-01): `ANTHROPIC_API_KEY` de `.env` funciona otra vez
+  (un turno con Sonnet 5.5 en la 79); la de OpenAI está vencida.
 - Fuera de alcance: `check:agent-visits` falla en `main` porque
   `schemas/agent-tools.ts` tiene 217 líneas (el check pide 200).
 - Detalle de la 54:
@@ -322,6 +322,10 @@ Status: active
   equivalencias con los ids viejos está en `progress/history.md`.
 
 ## Last Closed Work
+
+- 2026-12-01: planillas de horas en el agente (79): subir un .xlsx y
+  `compareHoursSheet` contra las visitas. Mergeada y pusheada con
+  autorización del usuario. Ver history. La 54 vuelve a `in_progress`.
 
 - 2026-12-01: facturación en régimen general (56), mergeada y pusheada con
   autorización del usuario; `BILLER_CAE_ESPECIAL` borrada de Vercel. Ver

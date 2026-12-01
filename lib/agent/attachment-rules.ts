@@ -51,6 +51,15 @@ export const getAttachmentIds = (parts: readonly { type: string; url?: string }[
   ),
 ];
 
+// El tipo que declara el mensaje para cada adjunto: tiene que ser el guardado.
+export const getAttachmentMediaTypes = (parts: readonly { type: string; url?: string; mediaType?: string }[]) =>
+  new Map(
+    parts.flatMap((part) => {
+      const id = part.type === "file" && part.url ? parseAgentAttachmentId(part.url) : null;
+      return id && part.mediaType ? [[id, part.mediaType] as const] : [];
+    })
+  );
+
 // Dictado: notas cortas. A los 2 minutos la grabación se corta sola.
 export const AGENT_MAX_RECORDING_SECONDS = 120;
 

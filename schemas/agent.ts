@@ -9,6 +9,12 @@ import {
   TOO_MANY_IMAGES_MESSAGE,
 } from "@/lib/agent/attachment-rules";
 import { AGENT_CLIENT_ID_PATTERN } from "@/lib/agent/client-id";
+import {
+  AGENT_MAX_SPREADSHEETS,
+  AGENT_SPREADSHEET_MEDIA_TYPE,
+  isSpreadsheetFileName,
+  TOO_MANY_SPREADSHEETS_MESSAGE,
+} from "@/lib/agent/spreadsheet-rules";
 import { AGENT_SKILL_IDS } from "@/lib/agent/skills/types";
 import { AGENT_MODE_IDS } from "@/lib/ai/modes";
 import { BudgetSchema } from "@/schemas/BudgetSchema";
@@ -49,29 +55,32 @@ export type AgentBudgetContextInput = z.infer<typeof agentBudgetContextSchema>;
 
 const agentTextPartSchema = z.object({ type: z.literal("text"), text: z.string().trim().min(1).max(8000) });
 
-// Una imagen ya subida: el mensaje lleva su dirección, no los bytes.
-const agentImagePartSchema = z.object({
+// Una imagen o una planilla (.xlsx, 79) ya subida: el mensaje lleva su
+// dirección, no los bytes.
+const agentFilePartSchema = z.object({
   type: z.literal("file"),
-  mediaType: z.enum(AGENT_IMAGE_MEDIA_TYPES),
-  url: z.string().refine((url) => parseAgentAttachmentId(url) !== null, "Imagen inválida"),
+  mediaType: z.enum([...AGENT_IMAGE_MEDIA_TYPES, AGENT_SPREADSHEET_MEDIA_TYPE]),
+  url: z.string().refine((url) => parseAgentAttachmentId(url) !== null, "Archivo inválido"),
   filename: z.string().max(200).optional(),
 });
 
-// Texto, imágenes o las dos cosas: una captura sola también es un pedido.
+// Texto, imágenes, planillas o todo junto: una captura sola también es un pedido.
 export const agentUserMessageSchema = z.object({
   id: agentClientIdSchema,
   role: z.literal("user"),
   parts: z
-    .array(z.discriminatedUnion("type", [agentTextPartSchema, agentImagePartSchema]))
+    .array(z.discriminatedUnion("type", [agentTextPartSchema, agentFilePartSchema]))
     .min(1)
-    .max(8 + AGENT_MAX_IMAGES)
+    .max(8 + AGENT_MAX_IMAGES + AGENT_MAX_SPREADSHEETS)
     .superRefine((parts, ctx) => {
-      const images = parts.filter((part) => part.type === "file");
-      if (images.length > AGENT_MAX_IMAGES) ctx.addIssue({ code: "custom", message: TOO_MANY_IMAGES_MESSAGE });
-      if (new Set(images.map((part) => part.url)).size !== images.length) {
-        ctx.addIssue({ code: "custom", message: "Una imagen está repetida" });
+      const files = parts.filter((part) => part.type === "file");
+      const sheets = files.filter((part) => part.mediaType === AGENT_SPREADSHEET_MEDIA_TYPE);
+      if (files.length - sheets.length > AGENT_MAX_IMAGES) ctx.addIssue({ code: "custom", message: TOO_MANY_IMAGES_MESSAGE });
+      if (sheets.length > AGENT_MAX_SPREADSHEETS) ctx.addIssue({ code: "custom", message: TOO_MANY_SPREADSHEETS_MESSAGE });
+      if (new Set(files.map((part) => part.url)).size !== files.length) {
+        ctx.addIssue({ code: "custom", message: "Un adjunto está repetido" });
       }
-      if (parts.length - images.length > 8) ctx.addIssue({ code: "custom", message: "Demasiados textos" });
+      if (parts.length - files.length > 8) ctx.addIssue({ code: "custom", message: "Demasiados textos" });
     }),
 });
 
@@ -107,6 +116,11 @@ export const agentAttachmentFieldsSchema = z.object({
   width: z.coerce.number().int().min(1).max(AGENT_IMAGE_MAX_DIMENSION),
   height: z.coerce.number().int().min(1).max(AGENT_IMAGE_MAX_DIMENSION),
   filename: z.string().trim().max(200).optional(),
+});
+
+// El nombre de una planilla subida (79): tiene que ser un .xlsx.
+export const agentSpreadsheetFieldsSchema = z.object({
+  filename: z.string().trim().min(1).max(200).refine(isSpreadsheetFileName, "Solo .xlsx"),
 });
 
 export const agentConversationTitleSchema = z.string().trim().min(1).max(120);

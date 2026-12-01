@@ -1265,6 +1265,21 @@
         "check:agent-tools, check:agent-proposals y demás checks del agente, tsc, lint, build, prueba local y prueba en el iPhone"
       ],
       "status": "blocked"
+    },
+    {
+      "id": 79,
+      "name": "agent_hours_sheet",
+      "title": "Agente: subir una planilla de horas en Excel y compararla con las visitas",
+      "area": "agent",
+      "description": "Requested by the user on 2026-12-01: upload Excel (.xlsx) files to the agent to make hours registration easier. The user chose: the agent reads the Excel and, with a skill, compares it with the system. The composer + uploads a .xlsx like an image (AgentAttachment, one per request); the model gets each recent spreadsheet as a text table (dates, times, formula results) and a read-only tool compareHoursSheet matches each sheet row (employee per sheet, date, place, start, end, hours) with the employee visits of the month and reports what is missing, not registered, or has different hours. Fixes are proposed with the existing visit cards; nothing is written without confirmation. Sample: one sheet per employee with Semana, Fecha, Dia, Lugar / cliente, Entrada, Salida, Horas, Extra.",
+      "acceptance": [
+        "The composer + offers Excel (.xlsx), uploads it and shows a chip; the message shows it with a download link",
+        "The route rejects files that are not .xlsx or are larger than the limit, and serves the file only to its owner",
+        "The model receives recent spreadsheets as text tables (times as HH:MM, dates as YYYY-MM-DD) and older ones as a notice",
+        "compareHoursSheet compares each sheet with the employee visits of the month (done with real hours = system hours) and lists missing, not registered and different hours; it writes nothing",
+        "check:agent-attachments and a new check for the sheet parsing and the comparison, tsc, lint, a smoke against a copy of production with the sample file and a browser check of the upload"
+      ],
+      "status": "done"
     }
   ]
 }
