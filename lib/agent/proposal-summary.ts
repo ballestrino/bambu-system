@@ -8,6 +8,7 @@ import {
 import { storedOptionProfit } from "@/lib/agent/budget-profit";
 import type { ProposalChange, ProposalSummary, ProposalValue, StoredOptionPrice } from "@/lib/agent/proposals";
 import { hasBse } from "@/lib/budget-bse";
+import { hasIrae } from "@/lib/budget-irae";
 import { readBudgetExtras, sumBudgetExtras } from "@/lib/budget-extras";
 import type { BudgetFormValues } from "@/schemas/BudgetSchema";
 
@@ -39,6 +40,7 @@ export const FIELD_LABELS: Record<"name" | "description" | (typeof CHANGEABLE_FI
   transportation_cost: "Transporte",
   extras: "Extras",
   bse_contribution: "BSE (%)",
+  irae_percent: "IRAE (%)",
   iva: "IVA",
   incidence_enabled: "Incidencia",
   company_enabled: "Aportes patronales",
@@ -51,10 +53,11 @@ export const FIELD_LABELS: Record<"name" | "description" | (typeof CHANGEABLE_FI
 const DIFF_FIELDS = ["name", "description", ...CHANGEABLE_FIELDS] as const;
 
 // Una descripción vacía y una ausente son lo mismo. Los extras van como texto
-// ("2 extras · $ 3.000") y un BSE null es "sin calcular".
+// ("2 extras · $ 3.000") y un BSE o un IRAE null es "sin calcular".
 const comparable = (field: (typeof DIFF_FIELDS)[number], value: unknown): ProposalValue => {
   if (field === "extras") return describeExtras(value);
   if (field === "bse_contribution" && !hasBse(value)) return "sin calcular";
+  if (field === "irae_percent" && !hasIrae(value)) return "sin calcular";
   return value === undefined || value === "" ? null : (value as ProposalValue);
 };
 

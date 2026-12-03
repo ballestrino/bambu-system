@@ -1,4 +1,5 @@
 import { hasBse } from "@/lib/budget-bse";
+import { hasIrae } from "@/lib/budget-irae";
 import { readBudgetExtras } from "@/lib/budget-extras";
 
 
@@ -12,6 +13,7 @@ interface BudgetOption {
     hours_per_visit?: number;
     extras?: unknown;
     bse_contribution?: number | null;
+    irae_percent?: number | null;
 }
 
 export interface BudgetContext {
@@ -28,9 +30,11 @@ export interface BudgetContext {
     [key: string]: unknown;
 }
 
-// Los extras y el BSE: el modelo los puede cambiar (extras, bse_contribution,
-// calculateBse) y tiene que saber que están.
-function formatExtraCosts(source: { extras?: unknown; bse_contribution?: number | null }): string {
+// Los extras, el BSE y el IRAE: el modelo los puede cambiar (extras,
+// bse_contribution, calculateBse, calculateIrae) y tiene que saber que están.
+type ExtraCostsSource = { extras?: unknown; bse_contribution?: number | null; irae_percent?: number | null };
+
+function formatExtraCosts(source: ExtraCostsSource): string {
     const extras = readBudgetExtras(source.extras);
     const extrasText = extras.length
         ? extras.map((extra) => `     - ${extra.name}: $${extra.amount.toFixed(2)}`).join('\n')
@@ -38,7 +42,10 @@ function formatExtraCosts(source: { extras?: unknown; bse_contribution?: number 
     const bseText = hasBse(source.bse_contribution)
         ? `${source.bse_contribution}% del sueldo nominal`
         : 'sin calcular (presupuesto anterior al BSE; calculateBse lo agrega sacándolo del margen, con el mismo precio)';
-    return `   Extras del mes:\n${extrasText}\n   BSE: ${bseText}`;
+    const iraeText = hasIrae(source.irae_percent)
+        ? `${source.irae_percent}% de lo facturado sin IVA, incluido en el precio`
+        : 'sin calcular (presupuesto anterior al IRAE: su precio no lo incluye; calculateIrae lo agrega sacándolo del margen, con el mismo precio)';
+    return `   Extras del mes:\n${extrasText}\n   BSE: ${bseText}\n   IRAE: ${iraeText}`;
 }
 
 function formatScope(visits?: number, visitType?: string, hours?: number): string {
@@ -100,6 +107,7 @@ export function formatBudgetForAI(budget: BudgetContext): string {
         extraCostsText = formatExtraCosts({
             extras: budget.extras,
             bse_contribution: budget.bse_contribution as number | null | undefined,
+            irae_percent: budget.irae_percent as number | null | undefined,
         });
         
         // Form Data case: `price` is Final Price. `iva` is Rate.

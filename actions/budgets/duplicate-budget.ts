@@ -71,6 +71,7 @@ export const duplicateBudget = async (budgetId: string) => {
                         company_contribution: option.company_contribution,
                         personal_contribution: option.personal_contribution,
                         bse_contribution: option.bse_contribution,
+                        irae_percent: option.irae_percent,
                         transportation_cost: option.transportation_cost,
                         products_price: option.products_price,
                         products_iva: option.products_iva,

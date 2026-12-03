@@ -635,6 +635,14 @@ mano y `draftEmail` solo acepta importes que salieron de una tool.
 - Con margen de productos (opcional, 15 %), lo que paga el cliente por
   productos deja de ser múltiplo de $ 500: el redondeo es del campo
   productos, que por defecto no tiene margen.
+- IRAE (feature 80): 3 % de lo facturado sin IVA, sumado al precio
+  (`precio = (costo + margen) / 0,97`, servicio y productos), así que lo que
+  se cobra por productos es su costo / 0,97 y el total con productos ya no cae
+  en la centena. Un presupuesto guardado antes tiene `iraePercent` null y su
+  precio no lo incluye; `calculateIrae` lo agrega sacándolo de los márgenes,
+  con el mismo precio (falla con `cannot_calculate_irae`, como
+  `calculateBse` con `cannot_calculate_bse`). La ganancia de una opción
+  guardada u oficial descuenta el IRAE de su precio.
 
 Presupuestos iguales y pedidos de presupuesto:
 

@@ -323,6 +323,11 @@ Status: active
 
 ## Last Closed Work
 
+- 2026-12-03: IRAE en los presupuestos (80): 3 % de lo facturado sin IVA,
+  sumado al precio; los viejos con "Calcular IRAE". Migración aplicada en
+  producción, mergeada y pusheada con autorización del usuario. Ver history.
+  La 54 vuelve a `in_progress`.
+
 - 2026-12-01: planillas de horas en el agente (79): subir un .xlsx y
   `compareHoursSheet` contra las visitas. Mergeada y pusheada con
   autorización del usuario. Ver history. La 54 vuelve a `in_progress`.

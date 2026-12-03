@@ -4,6 +4,7 @@ import {
 } from "@/components/budgets/create-budget/budget-summary-model";
 import type { CreatorStepId } from "@/components/budgets/create-budget/creator-steps";
 import { hasBse } from "@/lib/budget-bse";
+import { hasIrae } from "@/lib/budget-irae";
 import { sumBudgetExtras } from "@/lib/budget-extras";
 import type { BudgetFormValues } from "@/schemas/BudgetSchema";
 
@@ -37,7 +38,11 @@ export const summarizeSection = (step: CreatorStepId, values: Values, slug: stri
       return parts.join(" · ");
     }
     case "precio":
-      return `Ganancia ${formatBudgetNumber(Number(values.revenue_percent) || 0)}% · IVA ${formatBudgetNumber(Number(values.iva) || 0)}%`;
+      return [
+        `Ganancia ${formatBudgetNumber(Number(values.revenue_percent) || 0)}%`,
+        hasIrae(values.irae_percent) ? `IRAE ${formatBudgetNumber(Number(values.irae_percent) || 0)}%` : "IRAE sin calcular",
+        `IVA ${formatBudgetNumber(Number(values.iva) || 0)}%`,
+      ].join(" · ");
     case "aportes":
       return [
         contribution("Personales", values.personal_enabled, values.personal_contribution),

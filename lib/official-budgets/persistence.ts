@@ -32,6 +32,7 @@ const buildOptionData = (
   productsRevenuePercent: decimal(option.productsRevenuePercent),
   serviceRevenuePercent: decimal(option.serviceRevenuePercent),
   ivaPercent: decimal(option.ivaPercent),
+  iraePercent: option.iraePercent === null ? null : decimal(option.iraePercent),
   netPrice: decimal(option.netPrice),
   ivaAmount: decimal(option.ivaAmount),
   finalPrice: decimal(option.finalPrice),

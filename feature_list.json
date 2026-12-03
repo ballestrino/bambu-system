@@ -1280,6 +1280,23 @@
         "check:agent-attachments and a new check for the sheet parsing and the comparison, tsc, lint, a smoke against a copy of production with the sample file and a browser check of the upload"
       ],
       "status": "done"
+    },
+    {
+      "id": 80,
+      "name": "budget_irae",
+      "title": "IRAE (3% of the invoiced amount without IVA) in the budget calculations, added to the price",
+      "area": "budgets",
+      "description": "Requested by the user on 2026-12-03: since the general regime Bambú pays IRAE, 3% of what it invoices without IVA. The user chose that it adds to the price and keeps the margin: price without IVA = (cost + margin) / (1 - 3%), for the service and the products. New BudgetOption.irae_percent (Float?, null on every budget saved before it, whose price does not change) and OfficialBudgetVersionOption.iraePercent. New budgets start at 3%. A budget with null shows Calcular IRAE: it sets 3% and lowers the margins so the price stays the same. Price targets, the profit of stored and official options, official snapshots and the agent (inputs, calculation and calculateIrae) take it into account.",
+      "acceptance": [
+        "Old budgets read irae_percent null and their prices and profits do not change",
+        "New budgets save 3% and their price without IVA is (cost + margin) / 0.97; the summary shows the IRAE row",
+        "Calcular IRAE sets 3% and keeps the service price to the cent, lowering only the margins",
+        "Target prices (total and hourly) and the floor without profit include the IRAE",
+        "Stored and official option profits subtract the IRAE; official snapshots keep the percent",
+        "The agent sees the IRAE and can calculate it keeping the price",
+        "check:budget-irae, verify-budget-calculations, check:budget-bse, agent checks, prisma validate, tsc, lint and a browser smoke of the editor"
+      ],
+      "status": "done"
     }
   ]
 }

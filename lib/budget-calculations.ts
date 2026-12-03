@@ -1,69 +1,14 @@
 import { BudgetFormValues } from "@/schemas/BudgetSchema";
 import { sumBudgetExtras } from "@/lib/budget-extras";
+import { readIraeRate } from "@/lib/budget-price-targets";
 
 export const PRODUCT_MARGIN_PCT = 15;
-const REVENUE_PERCENT_PRECISION = 6;
-
-const roundRevenuePercent = (value: number) => {
-    const factor = 10 ** REVENUE_PERCENT_PRECISION;
-    return Math.round(value * factor) / factor;
-};
-
-export type HourlyTargetResult = {
-    canCalculate: boolean;
-    minimumHourlyPrice: number;
-    minimumServicePrice: number;
-    normalizedHourlyPrice: number;
-    normalizedServicePrice: number;
-    revenuePercent: number;
-    wasClamped: boolean;
-};
-
-export const calculateRevenuePercentForHourlyTarget = (
-    targetHourlyPrice: number,
-    totalHours: number,
-    serviceCost: number
-): HourlyTargetResult => {
-    if (totalHours <= 0 || serviceCost <= 0) {
-        return {
-            canCalculate: false,
-            minimumHourlyPrice: 0,
-            minimumServicePrice: 0,
-            normalizedHourlyPrice: 0,
-            normalizedServicePrice: 0,
-            revenuePercent: 0,
-            wasClamped: false,
-        };
-    }
-
-    const minimumHourlyPrice = serviceCost / totalHours;
-    const safeTarget = Number.isFinite(targetHourlyPrice) ? targetHourlyPrice : 0;
-    const normalizedHourlyPrice = Math.max(safeTarget, minimumHourlyPrice);
-    const revenuePercent = Math.max(
-        0,
-        ((normalizedHourlyPrice * totalHours) / serviceCost - 1) * 100
-    );
-
-    return {
-        canCalculate: true,
-        minimumHourlyPrice,
-        minimumServicePrice: serviceCost,
-        normalizedHourlyPrice,
-        normalizedServicePrice: normalizedHourlyPrice * totalHours,
-        revenuePercent: roundRevenuePercent(revenuePercent),
-        wasClamped: safeTarget < minimumHourlyPrice,
-    };
-};
-
-export const calculateRevenuePercentForServiceTarget = (
-    targetServicePrice: number,
-    totalHours: number,
-    serviceCost: number
-) => calculateRevenuePercentForHourlyTarget(
-    totalHours > 0 ? targetServicePrice / totalHours : 0,
-    totalHours,
-    serviceCost
-);
+export {
+    calculateRevenuePercentForHourlyTarget,
+    calculateRevenuePercentForServiceTarget,
+    readIraeRate,
+    type HourlyTargetResult,
+} from "@/lib/budget-price-targets";
 
 export const calculateEffectiveVisits = (visits: number, type: string) => {
     if (type === "week") {
@@ -86,10 +31,8 @@ export const calculateEstimates = (values: BudgetCalculationValues) => {
 
     const effectiveVisits = calculateEffectiveVisits(visits, visitType);
     
-    // Estimate Transport: Visits/month * Employees * 52 (Bus Ticket Price?)
+    // Transporte: visitas del mes × empleados × $ 52. Productos: $ 175 cada 4 horas.
     const transportCost = effectiveVisits * employees * 52;
-    
-    // Estimate Products: (TotalHours / 4) * 175
     const totalHours = effectiveVisits * hours * employees;
     const productPrice = (totalHours / 4) * 175;
 
@@ -112,13 +55,14 @@ export const calculateBudgetTotals = (values: BudgetCalculationValues) => {
     const revenuePct = Number(values.revenue_percent) || 0;
     const productRevenuePct = Number(values.products_revenue_percent) || 0;
     const ivaPct = Number(values.iva) || 22; // Default to 22 if not set
+    // IRAE: % de lo facturado sin IVA. Se suma al precio y la ganancia queda igual.
+    const iraeRate = readIraeRate(values.irae_percent);
 
     // 2. Base Calculations
     const effectiveVisits = calculateEffectiveVisits(visits, visitType);
     
-    // If personal contributions are disabled, discount 18.1% from the rate (it's already included in the gross, but we need net for this case)
-    // The user requested: "descontar del costo hora nominal el 18.1%... si esta deshabilitado los aportes personales"
-    const personalContributionsEnabled = values.personal_enabled ?? false; // Default to false if undefined, though usually handled by form form default
+    // Aportes personales apagados: la hora nominal se descuenta 18,1%.
+    const personalContributionsEnabled = values.personal_enabled ?? false;
     let effectiveRate = rate;
 
     if (!personalContributionsEnabled) {
@@ -128,9 +72,7 @@ export const calculateBudgetTotals = (values: BudgetCalculationValues) => {
     const totalHours = effectiveVisits * hours * employees;
     const laborCost = totalHours * effectiveRate;
 
-    // 3. Contributions
-    // When personal is NOT enabled, we don't add it back here.
-    // When personal IS enabled, we add it based on the laborCost (which uses full rate).
+    // 3. Contributions (personal ones are inside the rate, not added)
     const personalPct = personalContributionsEnabled ? (Number(values.personal_contribution) || 0) / 100 : 0;
     const personalVal = laborCost * personalPct;
 
@@ -149,18 +91,21 @@ export const calculateBudgetTotals = (values: BudgetCalculationValues) => {
     // 4. Service Cost Basis
     const costBasisNoProducts = laborCost + totalContribsExtra + transport + extrasCost;
 
-    // 5. Service Revenue & Price
+    // 5. Service Revenue & Price (the IRAE is a share of the price itself)
     const revenueAmountService = costBasisNoProducts * (revenuePct / 100);
-    const priceNoTaxService = costBasisNoProducts + revenueAmountService;
+    const priceNoTaxService = (costBasisNoProducts + revenueAmountService) / (1 - iraeRate);
+    const iraeAmountService = priceNoTaxService * iraeRate;
     const ivaAmountService = priceNoTaxService * (ivaPct / 100);
     const finalPriceService = priceNoTaxService + ivaAmountService;
 
     // 6. Product Calculations
     const revenueAmountProducts = products * (productRevenuePct / 100);
-    const priceNoTaxProducts = products + revenueAmountProducts;
+    const priceNoTaxProducts = (products + revenueAmountProducts) / (1 - iraeRate);
+    const iraeAmountProducts = priceNoTaxProducts * iraeRate;
     
     // 7. Totals (Service + Products)
     const totalPreTaxWithProducts = priceNoTaxService + priceNoTaxProducts;
+    const totalIraeWithProducts = iraeAmountService + iraeAmountProducts;
     const totalIvaWithProducts = totalPreTaxWithProducts * (ivaPct / 100);
     const totalFinalWithProducts = totalPreTaxWithProducts + totalIvaWithProducts;
     const hourlyPriceNoTaxService = totalHours > 0 ? priceNoTaxService / totalHours : 0;
@@ -180,6 +125,10 @@ export const calculateBudgetTotals = (values: BudgetCalculationValues) => {
         costBasisNoProducts,
         revenueAmountService,
         productRevenuePct,
+        iraePercent: iraeRate * 100,
+        iraeAmountService,
+        iraeAmountProducts,
+        totalIraeWithProducts,
         priceNoTaxService,
         ivaAmountService,
         finalPriceService,

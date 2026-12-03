@@ -45,6 +45,7 @@ export type DetailBudget = {
 };
 
 export const IVA_SEGMENT_CLASS = "bg-[#c4cbc1] dark:bg-[#4a5548]";
+export { IRAE_SEGMENT_CLASS } from "@/components/budgets/create-budget/budget-summary-model";
 
 // Con IVA, el IVA es un tramo más y los porcentajes son sobre el precio con IVA.
 export const withIvaSegment = (segments: BudgetSummarySegment[], ivaAmount: number, withIva: boolean) => {

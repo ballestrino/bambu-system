@@ -1,10 +1,11 @@
-import { calculateBudgetTotals, type BudgetCalculationValues } from "@/lib/budget-calculations";
+import { calculateBudgetTotals, readIraeRate, type BudgetCalculationValues } from "@/lib/budget-calculations";
 import { BSE_DEFAULT_PERCENT } from "@/schemas/BudgetSchema";
 
 // "Calcular BSE" de un presupuesto guardado antes del BSE (bse_contribution
 // null): pone el BSE por defecto y baja la ganancia del servicio para que el
 // precio sin IVA quede igual. Los productos no cambian. El margen va sin
-// redondear: con 6 decimales el precio podía moverse un centavo. Puro.
+// redondear: con 6 decimales el precio podía moverse un centavo. Con IRAE el
+// precio es (costo + ganancia) / (1 − IRAE): se despeja igual. Puro.
 export type BseKeepingPrice<T> =
   | { ok: true; values: T; bseAmount: number; revenuePercentFrom: number; revenuePercentTo: number }
   | { ok: false; reason: "already_set" | "no_cost" | "not_enough_profit"; bseAmount: number; profit: number };
@@ -25,7 +26,8 @@ export const applyBseKeepingPrice = <T extends BudgetCalculationValues>(values: 
   if (after.costBasisNoProducts <= 0) return { ok: false, reason: "no_cost", bseAmount, profit };
   if (bseAmount > profit) return { ok: false, reason: "not_enough_profit", bseAmount, profit };
 
-  const revenuePercent = Math.max(0, (before.priceNoTaxService / after.costBasisNoProducts - 1) * 100);
+  const keptShare = 1 - readIraeRate(values.irae_percent);
+  const revenuePercent = Math.max(0, ((before.priceNoTaxService * keptShare) / after.costBasisNoProducts - 1) * 100);
   return {
     ok: true,
     values: { ...next, revenue_percent: revenuePercent },

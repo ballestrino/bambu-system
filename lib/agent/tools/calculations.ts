@@ -35,15 +35,15 @@ const describeBase = (base: BudgetBase) => ({
 export const createCalculationTools = (ctx: AgentToolContext) => ({
   calculateBudget: tool({
     description:
-      "Calcula un presupuesto con las fórmulas del formulario: parte del presupuesto en contexto (u otro por slug, o de los valores por defecto) y aplica cambios de margen, horas, visitas, empleadas, productos, transporte, extras o BSE (calculateBse lo agrega a un presupuesto sin BSE sacándolo del margen, con el mismo precio). En changes, null en todo salvo lo que el usuario pidió cambiar: el resto sale de la base, no copies valores. changedFields dice qué cambió de verdad. Un presupuesto nuevo estima transporte y productos. Si el precio cambia, sube el total sin IVA al próximo múltiplo de $ 100 ajustando el margen, y rounding dice de cuánto a cuánto. Devuelve totales sin y con productos, IVA y precio por hora. No guarda nada.",
+      "Calcula un presupuesto con las fórmulas del formulario: parte del presupuesto en contexto (u otro por slug, o de los valores por defecto) y aplica cambios de margen, horas, visitas, empleadas, productos, transporte, extras, BSE o IRAE (calculateBse y calculateIrae los agregan a un presupuesto que no los tiene sacándolos del margen, con el mismo precio). En changes, null en todo salvo lo que el usuario pidió cambiar: el resto sale de la base, no copies valores. changedFields dice qué cambió de verdad. Un presupuesto nuevo estima transporte y productos. Si el precio cambia, sube el total sin IVA al próximo múltiplo de $ 100 ajustando el margen, y rounding dice de cuánto a cuánto. Devuelve totales sin y con productos, IVA y precio por hora. No guarda nada.",
     inputSchema: calculateBudgetInputSchema,
     execute: (input) =>
       runTool("calculateBudget", async () => {
         const base = await resolveBudgetBase(ctx, input);
         if ("error" in base) return toolError("not_found", base.error);
 
-        const { values, changedFields, rounding, bseError } = applyAgentChanges(base, input.changes ?? {});
-        if (bseError) return toolError("cannot_calculate_bse", bseError);
+        const { values, changedFields, rounding, keepPriceError } = applyAgentChanges(base, input.changes ?? {});
+        if (keepPriceError) return toolError(keepPriceError.code, keepPriceError.message);
         const calculation = runBudgetCalculation(values);
         const grounding = { amounts: getCalculationAmounts(calculation) };
         addToolGrounding(ctx.grounding, grounding);
@@ -73,8 +73,8 @@ export const createCalculationTools = (ctx: AgentToolContext) => ({
 
         // El objetivo es el precio pedido: se estima un presupuesto nuevo,
         // pero no se redondea.
-        const { values, bseError } = applyAgentChanges(base, { ...input.changes, roundPrice: false });
-        if (bseError) return toolError("cannot_calculate_bse", bseError);
+        const { values, keepPriceError } = applyAgentChanges(base, { ...input.changes, roundPrice: false });
+        if (keepPriceError) return toolError(keepPriceError.code, keepPriceError.message);
         const solved = solveTargetPrice(values, { kind: input.target, amount: input.amount });
         if (!solved) {
           return toolError(

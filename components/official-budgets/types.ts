@@ -22,6 +22,8 @@ export type OfficialBudgetOptionDto = {
   productsRevenuePercent: number;
   serviceRevenuePercent: number;
   ivaPercent: number;
+  // IRAE en % del precio sin IVA; null en una versión publicada sin IRAE.
+  iraePercent: number | null;
   netPrice: number;
   ivaAmount: number;
   finalPrice: number;

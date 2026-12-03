@@ -14,8 +14,8 @@ import type { AgentBudgetChanges } from "@/schemas/agent-tools";
 // persiste, así "¿y si…?" no toca ningún presupuesto.
 export type BudgetOptionRow = Omit<BudgetFormValues,
   | "name" | "description" | "categoryIds" | "incidence_enabled" | "company_enabled" | "personal_enabled"
-  | "extras" | "bse_contribution"
-> & { has_products: boolean; extras?: unknown; bse_contribution?: number | null };
+  | "extras" | "bse_contribution" | "irae_percent"
+> & { has_products: boolean; extras?: unknown; bse_contribution?: number | null; irae_percent?: number | null };
 
 type BudgetRow = {
   name: string;
@@ -44,6 +44,8 @@ export const budgetOptionToFormValues = (budget: BudgetRow): BudgetFormValues =>
     personal_contribution: base.personal_contribution,
     // Una opción guardada sin BSE queda sin BSE (null), no con el 5% por defecto.
     bse_contribution: option ? option.bse_contribution ?? null : defaultBudgetValues.bse_contribution,
+    // Ni IRAE: su precio no lo incluye.
+    irae_percent: option ? option.irae_percent ?? null : defaultBudgetValues.irae_percent,
     transportation_cost: base.transportation_cost, products_price: base.products_price,
     products_iva: base.products_iva, products_revenue_percent: base.products_revenue_percent,
     extras: readBudgetExtras(base.extras), // el JSON guardado, leído sin confiar en su forma
@@ -77,6 +79,8 @@ export const runBudgetCalculation = (values: BudgetFormValues) => {
     extras: roundMoney(totals.extrasCost),
     // Dentro de contributions y de serviceCost; aparte para poder explicarlo.
     bse: roundMoney(totals.bseVal),
+    // Va arriba del costo y la ganancia, dentro del precio sin IVA (sin productos).
+    irae: roundMoney(totals.iraeAmountService),
     products: roundMoney(totals.products),
     serviceCost: roundMoney(totals.costBasisNoProducts),
     serviceRevenue: roundMoney(totals.revenueAmountService),
@@ -101,20 +105,8 @@ export const runBudgetCalculation = (values: BudgetFormValues) => {
   };
 };
 
-// Los importes que un cálculo permite citar.
-export const getCalculationAmounts = (calculation: BudgetCalculation) =>
-  [calculation.withoutProducts, calculation.withProducts].flatMap((option) =>
-    option ? [option.net, option.iva, option.final, option.hourlyNet] : []
-  );
-
-// Los importes de una opción guardada con la misma aritmética que
-// formatBudgetForAI: el precio guardado es el final, con IVA.
-export const getStoredOptionAmounts = (options: { price: number; iva: number }[]) =>
-  options.flatMap(({ price, iva }) => {
-    const final = Number(price) || 0;
-    const net = final / (1 + (Number(iva) || 0) / 100);
-    return [net, final - net, final].map((amount) => Number(amount.toFixed(2)));
-  });
+// Los importes citables viven en budget-amounts.ts.
+export { getCalculationAmounts, getStoredOptionAmounts } from "@/lib/agent/budget-amounts";
 
 const CONTRIBUTIONS = [
   ["incidence_enabled", "incidence_contribution"],
@@ -137,6 +129,8 @@ export const describeBudgetInputs = (values: BudgetFormValues) => ({
   extras: values.extras,
   // null: presupuesto anterior al BSE, sin calcular (se calcula con calculateBse).
   bsePercent: values.bse_contribution ?? null,
+  // null: anterior al IRAE, su precio no lo incluye (se calcula con calculateIrae).
+  iraePercent: values.irae_percent ?? null,
   ivaPercent: values.iva,
   contributions: {
     incidence: values.incidence_enabled ? values.incidence_contribution : 0,
@@ -147,7 +141,7 @@ export const describeBudgetInputs = (values: BudgetFormValues) => ({
 
 export const CHANGEABLE_FIELDS = [
   "visits", "visit_type", "hours_per_visit", "employees", "nominal_hour", "revenue_percent",
-  "products_price", "products_revenue_percent", "transportation_cost", "extras", "bse_contribution", "iva",
+  "products_price", "products_revenue_percent", "transportation_cost", "extras", "bse_contribution", "irae_percent", "iva",
   "incidence_enabled", "company_enabled", "personal_enabled",
   "incidence_contribution", "company_contribution", "personal_contribution",
 ] as const;
@@ -160,7 +154,7 @@ export const applyBudgetChanges = (values: BudgetFormValues, changes: AgentBudge
   const { estimateTransport, estimateProducts, ...fields } = changes;
   const next: BudgetFormValues = { ...values };
   Object.entries(fields).forEach(([key, value]) => {
-    if (key === "roundPrice" || key === "calculateBse" || value === undefined || value === null) return;
+    if (key === "roundPrice" || key === "calculateBse" || key === "calculateIrae" || value === undefined || value === null) return;
     (next as Record<string, unknown>)[key] = value;
   });
   CONTRIBUTIONS.forEach(([enabledKey, percentKey]) => {
@@ -184,7 +178,7 @@ export const solveTargetPrice = (
   const totals = calculateBudgetTotals(values);
   const solve =
     target.kind === "hourly" ? calculateRevenuePercentForHourlyTarget : calculateRevenuePercentForServiceTarget;
-  const result = solve(target.amount, totals.totalHours, totals.costBasisNoProducts);
+  const result = solve(target.amount, totals.totalHours, totals.costBasisNoProducts, values.irae_percent);
   if (!result.canCalculate) return null;
 
   const solved = applyBudgetChanges(values, { revenue_percent: result.revenuePercent });

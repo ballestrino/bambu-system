@@ -18,9 +18,11 @@ import type { BudgetFormValues } from "@/schemas/BudgetSchema";
 export const BudgetEditor = ({ budget }: { budget: ExistingBudget }) => {
   const editor = useBudgetEditor(budget);
   const isPhone = useIsPhone();
-  // "Calcular BSE" de la página del presupuesto abre el editor en los aportes.
-  const openAportes = useSearchParams().get("seccion") === "aportes";
-  const [step, setStep] = useState<CreatorStepId>(openAportes ? "aportes" : "detalle");
+  // "Calcular BSE" de la página del presupuesto abre el editor en los aportes
+  // y "Calcular IRAE", en el precio (en escritorio ya arranca abierto).
+  const section = useSearchParams().get("seccion");
+  const openAportes = section === "aportes";
+  const [step, setStep] = useState<CreatorStepId>(openAportes ? "aportes" : section === "precio" ? "precio" : "detalle");
 
   const onInvalid = (errors: FieldErrors<BudgetFormValues>) => {
     const stepWithError = findStepWithError(errors);

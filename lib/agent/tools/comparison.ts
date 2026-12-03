@@ -26,8 +26,8 @@ export const createComparisonTools = (ctx: AgentToolContext) => ({
           const base = await resolveBudgetBase(ctx, scenario);
           if ("error" in base) return toolError("not_found", `${scenario.label}: ${base.error}`);
 
-          const { values, changedFields, bseError } = applyAgentChanges(base, scenario.changes ?? {});
-          if (bseError) return toolError("cannot_calculate_bse", `${scenario.label}: ${bseError}`);
+          const { values, changedFields, keepPriceError } = applyAgentChanges(base, scenario.changes ?? {});
+          if (keepPriceError) return toolError(keepPriceError.code, `${scenario.label}: ${keepPriceError.message}`);
           const calculation = runBudgetCalculation(values);
           amounts.push(...getCalculationAmounts(calculation));
           columns.push(

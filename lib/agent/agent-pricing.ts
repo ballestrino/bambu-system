@@ -1,6 +1,8 @@
-import { applyBudgetChanges, type CHANGEABLE_FIELDS } from "@/lib/agent/budget-calculation";
+import { applyBudgetChanges, CHANGEABLE_FIELDS } from "@/lib/agent/budget-calculation";
 import { BUSINESS_PROFILE } from "@/lib/agent/business-profile";
 import { applyBseKeepingPrice, BSE_KEEP_PRICE_ERRORS } from "@/lib/budget-bse";
+import { isSameBudgetValue } from "@/lib/budget-extras";
+import { applyIraeKeepingPrice, IRAE_KEEP_PRICE_ERRORS } from "@/lib/budget-irae";
 import { roundUpToPriceStep } from "@/lib/agent/price-rounding";
 import { roundMoney } from "@/lib/agent/tool-result";
 import {
@@ -34,7 +36,12 @@ export const applyNicePrice = (values: BudgetFormValues) => {
   const from = roundMoney(totals.priceNoTaxService);
   const target = roundUpToPriceStep(from);
   if (target === from) return { values, rounding: null };
-  const solved = calculateRevenuePercentForServiceTarget(target, totals.totalHours, totals.costBasisNoProducts);
+  const solved = calculateRevenuePercentForServiceTarget(
+    target,
+    totals.totalHours,
+    totals.costBasisNoProducts,
+    values.irae_percent
+  );
   if (!solved.canCalculate) return { values, rounding: null };
 
   const next = applyBudgetChanges(values, { revenue_percent: solved.revenuePercent }).values;
@@ -73,25 +80,36 @@ const shouldRoundPrice = (
 
 type ChangedFields = (typeof CHANGEABLE_FIELDS)[number][];
 
+// calculateBse o calculateIrae que no se pudo aplicar: la tool lo devuelve
+// como error, con su código.
+export type KeepPriceError = { code: "cannot_calculate_bse" | "cannot_calculate_irae"; message: string };
+
 export type AgentChangesResult = {
   values: BudgetFormValues;
   changedFields: ChangedFields;
   rounding: PriceRounding | null;
-  // calculateBse que no se pudo aplicar: la tool lo devuelve como error.
-  bseError: string | null;
+  keepPriceError: KeepPriceError | null;
 };
 
-// calculateBse después de los demás cambios: el BSE sale del margen y el
-// precio sin IVA queda igual, así que no se redondea.
-const withBseKeepingPrice = (applied: { values: BudgetFormValues; changedFields: ChangedFields }) => {
-  const result = applyBseKeepingPrice(applied.values);
-  if (!result.ok) return { ...applied, bseError: BSE_KEEP_PRICE_ERRORS[result.reason] };
+type Applied = { values: BudgetFormValues; changedFields: ChangedFields; keepPriceError: KeepPriceError | null };
+
+const KEEP_PRICE = {
+  bse: { apply: applyBseKeepingPrice, code: "cannot_calculate_bse", errors: BSE_KEEP_PRICE_ERRORS },
+  irae: { apply: applyIraeKeepingPrice, code: "cannot_calculate_irae", errors: IRAE_KEEP_PRICE_ERRORS },
+} as const;
+
+// calculateBse y calculateIrae después de los demás cambios: el BSE o el IRAE
+// sale del margen y el precio sin IVA queda igual, así que no se redondea.
+const keepingPrice = (applied: Applied, kind: keyof typeof KEEP_PRICE): Applied => {
+  const rule = KEEP_PRICE[kind];
+  const result = rule.apply(applied.values);
+  if (!result.ok) return { ...applied, keepPriceError: { code: rule.code, message: rule.errors[result.reason] } };
   const values = {
     ...result.values,
     price: Number(calculateBudgetTotals(result.values).totalFinalWithProducts.toFixed(2)),
   };
-  const fields = new Set<ChangedFields[number]>([...applied.changedFields, "bse_contribution", "revenue_percent"]);
-  return { values, changedFields: [...fields], bseError: null };
+  const moved = CHANGEABLE_FIELDS.filter((key) => !isSameBudgetValue(values[key], applied.values[key]));
+  return { values, changedFields: [...new Set([...applied.changedFields, ...moved])], keepPriceError: null };
 };
 
 // Lo que se tipeó en el editor de la 43 ("edited") se guarda como en el
@@ -109,15 +127,19 @@ export const applyAgentChanges = (
   base: { source: string; values: BudgetFormValues },
   changes: AgentBudgetChanges
 ): AgentChangesResult => {
-  if (base.source === "edited") return { ...asEdited(base.values), bseError: null };
+  if (base.source === "edited") return { ...asEdited(base.values), keepPriceError: null };
   const isNew = base.source === "defaults";
-  const changed = applyBudgetChanges(base.values, isNew ? withNewBudgetEstimates(changes) : changes);
-  const withBse = changes.calculateBse ? withBseKeepingPrice(changed) : { ...changed, bseError: null };
-  if (withBse.bseError) return { values: base.values, changedFields: [], rounding: null, bseError: withBse.bseError };
-  const applied = { values: withBse.values, changedFields: withBse.changedFields };
-  if (!shouldRoundPrice(changes, isNew, base.values, applied.values)) return { ...applied, rounding: null, bseError: null };
+  let step: Applied = {
+    ...applyBudgetChanges(base.values, isNew ? withNewBudgetEstimates(changes) : changes),
+    keepPriceError: null,
+  };
+  if (changes.calculateBse) step = keepingPrice(step, "bse");
+  if (changes.calculateIrae && !step.keepPriceError) step = keepingPrice(step, "irae");
+  if (step.keepPriceError) return { values: base.values, changedFields: [], rounding: null, keepPriceError: step.keepPriceError };
+  const applied = { values: step.values, changedFields: step.changedFields };
+  if (!shouldRoundPrice(changes, isNew, base.values, applied.values)) return { ...applied, rounding: null, keepPriceError: null };
   const nice = applyNicePrice(applied.values);
-  return { values: nice.values, changedFields: applied.changedFields, rounding: nice.rounding, bseError: null };
+  return { values: nice.values, changedFields: applied.changedFields, rounding: nice.rounding, keepPriceError: null };
 };
 
 const money = new Intl.NumberFormat("es-UY", {

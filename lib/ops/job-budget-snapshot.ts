@@ -47,6 +47,7 @@ export const buildJobBudgetSnapshot = (
     companyContribution: budgetOption.company_contribution,
     personalContribution: budgetOption.personal_contribution,
     bseContribution: budgetOption.bse_contribution,
+    iraePercent: budgetOption.irae_percent,
     transportationCost: budgetOption.transportation_cost,
     extras: readBudgetExtras(budgetOption.extras),
     productsPrice: budgetOption.products_price,

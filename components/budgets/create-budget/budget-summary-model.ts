@@ -14,6 +14,9 @@ export const formatBudgetNumber = (amount: number, digits = 2) =>
 
 export type BudgetSummaryTone = "normal" | "total" | "gain" | "final";
 
+// El IRAE en la barra de la composición del precio.
+export const IRAE_SEGMENT_CLASS = "bg-[#d9b9a3] dark:bg-[#5e4636]";
+
 export type BudgetSummaryRow = {
   hint?: string;
   key: string;
@@ -47,7 +50,10 @@ export const buildBudgetSummary = (values: BudgetCalculationValues, withProducts
   const ivaPct = Number(values.iva) || 22;
   const price = withProducts ? totals.totalPreTaxWithProducts : totals.priceNoTaxService;
   const iva = withProducts ? totals.totalIvaWithProducts : totals.ivaAmountService;
-  const productsTotal = withProducts ? totals.priceNoTaxProducts : 0;
+  // El IRAE va arriba del costo y la ganancia: es su % del precio sin IVA.
+  const irae = withProducts ? totals.totalIraeWithProducts : totals.iraeAmountService;
+  // Costo y ganancia de los productos: su IRAE va en el tramo del IRAE.
+  const productsTotal = withProducts ? totals.products + totals.revenueAmountProducts : 0;
   const hourlyRate = totals.totalHours > 0 ? totals.laborCost / totals.totalHours : 0;
   const row = (key: string, label: string, amount: string, tone: BudgetSummaryTone = "normal", hint?: string): BudgetSummaryRow => ({
     hint,
@@ -69,6 +75,7 @@ export const buildBudgetSummary = (values: BudgetCalculationValues, withProducts
   if (withProducts && totals.revenueAmountProducts > 0) {
     rows.push(row("product-gain", "Ganancia de productos", `+ ${formatBudgetMoney(totals.revenueAmountProducts)}`, "gain", `${formatBudgetNumber(totals.productRevenuePct)}%`));
   }
+  if (irae > 0) rows.push(row("irae", "IRAE", `+ ${formatBudgetMoney(irae)}`, "normal", `${formatBudgetNumber(totals.iraePercent)}% del precio`));
   rows.push(row("price", "Precio sin IVA", formatBudgetMoney(price), "total"));
   rows.push(row("iva", "IVA", formatBudgetMoney(iva), "normal", `${formatBudgetNumber(ivaPct)}%`));
   rows.push(row("final", "Precio con IVA", formatBudgetMoney(price + iva), "final"));
@@ -79,6 +86,7 @@ export const buildBudgetSummary = (values: BudgetCalculationValues, withProducts
     { amount: totals.transport + totals.extrasCost, colorClass: "bg-ops-amber", key: "transport", label: "Transporte y extras" },
     { amount: productsTotal, colorClass: "bg-[#7d93b8]", key: "products", label: "Productos" },
     { amount: totals.revenueAmountService, colorClass: "bg-[#c9e2cd] dark:bg-[#3c5038]", key: "gain", label: "Ganancia" },
+    { amount: irae, colorClass: IRAE_SEGMENT_CLASS, key: "irae", label: "IRAE" },
   ].filter((part) => part.amount > 0);
   const segments: BudgetSummarySegment[] = parts.map((part) => ({
     ...part,
@@ -89,6 +97,7 @@ export const buildBudgetSummary = (values: BudgetCalculationValues, withProducts
     gain: totals.revenueAmountService + (withProducts ? totals.revenueAmountProducts : 0),
     hasProducts: totals.products > 0,
     hourly: withProducts ? totals.hourlyPriceNoTaxWithProducts : totals.hourlyPriceNoTaxService,
+    irae,
     ivaPct,
     price,
     priceWithIva: price + iva,

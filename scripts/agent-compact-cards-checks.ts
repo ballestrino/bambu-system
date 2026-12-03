@@ -26,8 +26,10 @@ const near = (actual: number, expected: number) => assert.ok(Math.abs(actual - e
 near(storedOptionProfit(option(false, calculation.withoutProducts.final), calculation.withoutProducts.net), profit.withoutProducts);
 near(storedOptionProfit(option(true, calculation.withProducts!.final), calculation.withProducts!.net), profit.withProducts!);
 near(storedOptionProfit(option(false, 0), calculation.withoutProducts.net + 500), profit.withoutProducts + 500);
-assert.equal(officialOptionProfit({ hasProducts: true, netPrice: 20000, calculatedServiceCostBasis: 12000, productsCost: 1500 }), 6500);
-assert.equal(officialOptionProfit({ hasProducts: false, netPrice: 20000, calculatedServiceCostBasis: 12000, productsCost: 1500 }), 8000);
+assert.equal(officialOptionProfit({ hasProducts: true, netPrice: 20000, iraePercent: null, calculatedServiceCostBasis: 12000, productsCost: 1500 }), 6500);
+assert.equal(officialOptionProfit({ hasProducts: false, netPrice: 20000, iraePercent: null, calculatedServiceCostBasis: 12000, productsCost: 1500 }), 8000);
+// With IRAE, 3% of the published net price goes out of the profit.
+assert.equal(officialOptionProfit({ hasProducts: false, netPrice: 20000, iraePercent: 3, calculatedServiceCostBasis: 12000, productsCost: 1500 }), 7400);
 
 // Stored prices carry the profit only when the read brought the inputs.
 assert.equal(getStoredPrices({ budgetOptions: [{ has_products: false, price: 12200, iva: 22 }] })[0].profit, null);

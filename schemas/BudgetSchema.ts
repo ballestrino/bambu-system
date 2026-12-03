@@ -16,6 +16,10 @@ export const MAX_BUDGET_EXTRAS = 30;
 // El BSE que llevan los presupuestos nuevos y el que pone "Calcular BSE".
 export const BSE_DEFAULT_PERCENT = 5.2;
 
+// El IRAE que llevan los presupuestos nuevos y el que pone "Calcular IRAE":
+// Bambú paga el 3 % de lo que factura sin IVA desde el régimen general.
+export const IRAE_DEFAULT_PERCENT = 3;
+
 export const BudgetSchema = z.object({
   // Info
   name: z.string().min(1, "Name is required"),
@@ -37,6 +41,9 @@ export const BudgetSchema = z.object({
   personal_enabled: z.boolean().default(true),
   // BSE en % del sueldo nominal. null: presupuesto anterior al BSE, sin calcular.
   bse_contribution: z.coerce.number().min(0).nullable().default(null),
+  // IRAE en % de lo facturado sin IVA, se suma al precio. null: presupuesto
+  // anterior al IRAE, sin calcular.
+  irae_percent: z.coerce.number().min(0).max(50, "El IRAE no puede pasar de 50%").nullable().default(null),
 
   // Extra costs
   transportation_cost: z.coerce.number().min(0),
@@ -80,6 +87,7 @@ export const defaultBudgetValues: BudgetFormValues = {
   personal_contribution: 18.1,
   personal_enabled: true,
   bse_contribution: BSE_DEFAULT_PERCENT,
+  irae_percent: IRAE_DEFAULT_PERCENT,
 
   transportation_cost: 224.64,
   products_price: 756,

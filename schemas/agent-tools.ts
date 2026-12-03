@@ -5,7 +5,7 @@ import { officialBudgetSearchCriteriaSchema } from "@/schemas/official-budget-se
 import { jobStatusSchema } from "@/schemas/ops/job";
 import { occurrenceStatusSchema } from "@/schemas/ops/job-occurrence";
 import { operationalCostCategoryKindSchema } from "@/schemas/ops/operational-cost";
-import { BSE_DEFAULT_PERCENT, MAX_BUDGET_EXTRAS } from "@/schemas/BudgetSchema";
+import { budgetChangesSchema } from "@/schemas/agent-budget-changes";
 
 // Entradas de las tools del agente. Las descripciones son para el modelo.
 // Cada campo es obligatorio y nullable, como la tool del agente de correo:
@@ -22,61 +22,8 @@ export const monthKeySchema = z
   .describe("Mes AAAA-MM; null es el mes actual en Montevideo");
 
 
-export const budgetChangesSchema = z.object({
-  visits: z.number().int().min(0).nullable().describe(`Visitas por período`),
-  visit_type: z
-    .enum(["days", "week", "month"])
-    .nullable()
-    .describe(`days: puntuales; week: por semana (x4,32 al mes); month: por mes`),
-  hours_per_visit: z.number().min(0).nullable().describe(`Horas por visita`),
-  employees: z.number().int().min(1).nullable().describe(`Empleadas por visita`),
-  nominal_hour: z.number().min(0).nullable().describe(`Costo de la hora nominal`),
-  revenue_percent: z.number().min(0).nullable().describe(`Margen del servicio en %`),
-  products_price: z.number().min(0).nullable().describe(`Costo mensual de productos, 0 es sin productos`),
-  products_revenue_percent: z.number().min(0).nullable().describe(`Margen de productos en %`),
-  transportation_cost: z.number().min(0).nullable().describe(`Costo mensual de transporte`),
-  extras: z
-    .array(z.object({ name: z.string().trim().min(1).max(80), amount: z.number().min(0) }))
-    .max(MAX_BUDGET_EXTRAS)
-    .nullable()
-    .describe(
-      `Extras del mes con nombre (un camión, un permiso): suman al costo y llevan margen. Es la lista completa que queda: para sumar uno mandá los que tiene más el nuevo; [] los quita`
-    ),
-  bse_contribution: z
-    .number()
-    .min(0)
-    .nullable()
-    .describe(`BSE (seguro de accidentes) en % del sueldo nominal; los nuevos llevan ${BSE_DEFAULT_PERCENT}`),
-  calculateBse: z
-    .boolean()
-    .nullable()
-    .describe(
-      `true solo sin BSE (bsePercent null): pone el ${BSE_DEFAULT_PERCENT} % y lo saca del margen; el precio queda igual`
-    ),
-  // El cálculo toma un IVA 0 como 22 (`|| 22`): aceptarlo mostraría importes
-  // con IVA rotulados como sin IVA.
-  iva: z
-    .number()
-    .positive("El IVA tiene que ser mayor que 0: para cotizar sin IVA usá los importes sin IVA del cálculo")
-    .nullable()
-    .describe(`IVA en %, mayor que 0 (los importes sin IVA ya vienen en el cálculo)`),
-  incidence_enabled: z.boolean().nullable().describe(`Solo si piden habilitar o quitar la incidencia`),
-  company_enabled: z.boolean().nullable().describe(`Solo si piden habilitar o quitar los aportes patronales`),
-  personal_enabled: z.boolean().nullable().describe(`Solo si piden habilitar o quitar los aportes personales`),
-  estimateTransport: z.boolean().nullable().describe("true recalcula el transporte: visitas del mes x empleadas x $ 52"),
-  estimateProducts: z
-    .boolean()
-    .nullable()
-    .describe("true recalcula los productos: $ 175 cada 4 horas de servicio, al múltiplo de $ 500 más cercano"),
-  roundPrice: z
-    .boolean()
-    .nullable()
-    .describe(
-      "null sube el precio sin IVA al próximo múltiplo de $ 100, salvo que pidan un margen exacto; true lo redondea igual; false solo si piden el precio exacto"
-    ),
-});
-
-export type AgentBudgetChanges = Partial<z.infer<typeof budgetChangesSchema>>;
+// Los cambios de presupuesto viven en agent-budget-changes.ts.
+export { budgetChangesSchema, type AgentBudgetChanges } from "@/schemas/agent-budget-changes";
 
 const budgetBaseShape = {
   budgetSlug: z
