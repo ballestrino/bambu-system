@@ -4,6 +4,44 @@ Status: active
 
 ## Active Feature
 
+- 80 `budget_irae` (2026-12-03), `in_progress` en la rama
+  `feature/80-budget-irae`: IRAE de 3 % sobre lo facturado sin IVA en los
+  presupuestos. Decidido por el usuario: se suma al precio y la ganancia
+  queda igual (precio sin IVA = (costo + ganancia) / 0,97, servicio y
+  productos); los guardados antes quedan con `irae_percent` null y su precio,
+  con "Calcular IRAE" que lo saca de la ganancia. La 54 pasa a `blocked`
+  mientras tanto.
+  - Hecho: `BudgetOption.irae_percent` y `OfficialBudgetVersionOption.iraePercent`
+    (migración aditiva `20261203120000_budget_irae`, sin aplicar en
+    producción). Cálculo en `lib/budget-calculations.ts`; precios objetivo en
+    `lib/budget-price-targets.ts` (el piso sin ganancia es costo / 0,97);
+    "Calcular IRAE" en `lib/budget-irae.ts` (baja la ganancia del servicio y la
+    de productos sin pasar de 0; si los productos no tienen ganancia, el
+    precio con productos sube su IRAE y el aviso lo dice). Fila del IRAE en el
+    paso Precio, en la composición del precio (creador, editor, detalle,
+    oficiales) y en la hoja del trabajo; aviso en la página del presupuesto
+    (`?seccion=precio`). Calcular BSE respeta el IRAE. La ganancia guardada y
+    la oficial descuentan el IRAE. Agente: `iraePercent` en los insumos,
+    `irae` en el cálculo, `calculateIrae` (`schemas/agent-budget-changes.ts`,
+    separado de `agent-tools.ts`, que bajó a 163 líneas) y `keepPriceError`
+    en lugar de `bseError`.
+  - Verificado: `check:budget-irae` (nuevo), todos los `check:*` (fallan
+    `check:agent-sheet` y `check:budget-auth` como en `main`, por archivos
+    borrados; `check:agent-visits` vuelve a pasar), tsc, ESLint, `pnpm build`,
+    `pnpm harness`. Smoke con Postgres 16 + pgvector en Docker (descartado) y
+    `scripts/smoke-budget-irae-seed.ts`: presupuesto viejo con el aviso,
+    Calcular IRAE (ganancia 45 → 40,65 %, productos 15 → 11,55 %, precio
+    $ 15.121 y $ 16.846 iguales), guardado y sin aviso; uno nuevo con 3 %,
+    precio objetivo $ 10.000 (IRAE $ 300, con 5 % sigue en $ 10.000), guardado
+    con `irae_percent` 3; celular a 375 px. Sin errores de consola ni de
+    servidor.
+  - Con productos, el agente ya no da un total en la centena: los productos
+    se cobran costo / 0,97 ($ 1.500 → $ 1.546,39).
+  - Falta: decidir el merge. Antes de pushear hay que aplicar la migración en
+    producción: sin la columna, toda lectura de `BudgetOption` falla.
+  - Fuera de alcance: la hoja del presupuesto en Trabajos
+    (`mapSnapshotOptionToBudgetValues`) no lee el BSE ni los extras de la foto.
+
 - 78 `agent_push_notifications` (2026-11-30), `blocked` hasta la prueba en
   el iPhone:
   aviso push cuando termina un turno que el navegador dejó a mitad
