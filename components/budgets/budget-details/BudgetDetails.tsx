@@ -26,6 +26,8 @@ export const BudgetDetails = ({ option, title }: BudgetDetailsProps) => {
         extras: readBudgetExtras(option.extras),
         // Sin el campo (una opción vieja) es un presupuesto sin BSE, no el 5% por defecto.
         bse_contribution: option.bse_contribution ?? null,
+        // Ni IRAE: su precio no lo incluye.
+        irae_percent: option.irae_percent ?? null,
     };
 
     const totals = calculateBudgetTotals(values);
@@ -43,6 +45,9 @@ export const BudgetDetails = ({ option, title }: BudgetDetailsProps) => {
         costBasisNoProducts,
         revenueAmountService,
         productRevenuePct,
+        iraePercent,
+        iraeAmountService,
+        iraeAmountProducts,
         priceNoTaxService,
         ivaAmountService,
         finalPriceService,
@@ -156,6 +161,12 @@ export const BudgetDetails = ({ option, title }: BudgetDetailsProps) => {
                         <span>Ganancia ({revenuePct}%)</span>
                         <span>${revenueAmountService.toFixed(2)}</span>
                     </div>
+                    {iraeAmountService > 0 && (
+                        <div className="flex justify-between text-sm text-muted-foreground">
+                            <span>IRAE ({iraePercent}% del precio)</span>
+                            <span>${iraeAmountService.toFixed(2)}</span>
+                        </div>
+                    )}
 
                     {/* If NO products, we show taxes/totals here */}
                     {!hasProducts && (
@@ -189,6 +200,12 @@ export const BudgetDetails = ({ option, title }: BudgetDetailsProps) => {
                                     amount={revenueAmountProducts}
                                     percentage={productRevenuePct}
                                 />
+                                {iraeAmountProducts > 0 && (
+                                    <div className="flex justify-between text-sm text-muted-foreground">
+                                        <span>IRAE de productos</span>
+                                        <span>${iraeAmountProducts.toFixed(2)}</span>
+                                    </div>
+                                )}
 
                                 <div className="flex justify-between text-sm text-muted-foreground">
                                     <span>IVA ({ivaPct}%)</span>

@@ -8,13 +8,15 @@ import {
 import { defaultBudgetValues } from "../schemas/BudgetSchema";
 
 const noProductMargin = calculateBudgetTotals(defaultBudgetValues);
+const keptShare = 1 - Number(defaultBudgetValues.irae_percent) / 100;
 assert.equal(noProductMargin.productRevenuePct, 0);
 assert.equal(noProductMargin.revenueAmountProducts, 0);
+// Sin margen, los productos se cobran a su costo más su IRAE.
 assert.ok(
     Math.abs(
         noProductMargin.totalPreTaxWithProducts -
             noProductMargin.priceNoTaxService -
-            defaultBudgetValues.products_price
+            defaultBudgetValues.products_price / keptShare
     ) < 1e-9
 );
 
@@ -85,7 +87,8 @@ const selectedTarget = 500;
 const budgetTarget = calculateRevenuePercentForHourlyTarget(
     selectedTarget,
     noProductMargin.totalHours,
-    noProductMargin.costBasisNoProducts
+    noProductMargin.costBasisNoProducts,
+    defaultBudgetValues.irae_percent
 );
 const repricedBudget = calculateBudgetTotals({
     ...defaultBudgetValues,
@@ -101,7 +104,8 @@ const selectedServiceTarget = 10_700;
 const serviceBudgetTarget = calculateRevenuePercentForServiceTarget(
     selectedServiceTarget,
     noProductMargin.totalHours,
-    noProductMargin.costBasisNoProducts
+    noProductMargin.costBasisNoProducts,
+    defaultBudgetValues.irae_percent
 );
 const serviceRepricedBudget = calculateBudgetTotals({
     ...defaultBudgetValues,

@@ -176,6 +176,11 @@ IRAE en lugar del pago fijo, pedir factura con RUT en las compras para
 descontar el IVA, y avisar a los clientes el precio nuevo antes del primer
 lote.
 
+En el código sí entró el IRAE de los presupuestos (feature 80, pedida el
+2026-12-03): 3 % de lo facturado sin IVA, sumado al precio para que la
+ganancia quede igual. Los presupuestos de antes quedan con su precio y
+"Calcular IRAE" (`lib/budget-irae.ts`).
+
 ## Fuentes
 
 - DGI, CFE Preguntas frecuentes v28:

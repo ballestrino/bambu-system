@@ -38,10 +38,11 @@ const setOptions = { shouldDirty: true, shouldValidate: true } as const;
 const valuesDiffer = (left: number, right: number) =>
     Math.abs(left - right) > 0.000001;
 
-const solveTarget = (mode: PricingMode, value: number, hours: number, cost: number) =>
+// El IRAE va dentro del precio: el objetivo lo incluye.
+const solveTarget = (mode: PricingMode, value: number, hours: number, cost: number, irae: unknown) =>
     mode === "service-target"
-        ? calculateRevenuePercentForServiceTarget(value, hours, cost)
-        : calculateRevenuePercentForHourlyTarget(value, hours, cost);
+        ? calculateRevenuePercentForServiceTarget(value, hours, cost, irae)
+        : calculateRevenuePercentForHourlyTarget(value, hours, cost, irae);
 
 // Con un precio objetivo fijado, la ganancia se recalcula cuando cambian los
 // costos para que el precio no se mueva. En "margin" manda la ganancia y los
@@ -59,15 +60,17 @@ export const useBudgetHourlyPricing = (
         requestedValue: initialHourlyPrice,
     });
     const currentRevenuePercent = Number(values.revenue_percent) || 0;
+    const iraePercent = values.irae_percent;
     const targetResult = useMemo(
         () =>
             solveTarget(
                 selection.mode,
                 selection.requestedValue,
                 totals.totalHours,
-                totals.costBasisNoProducts
+                totals.costBasisNoProducts,
+                iraePercent
             ),
-        [selection.mode, selection.requestedValue, totals.costBasisNoProducts, totals.totalHours]
+        [iraePercent, selection.mode, selection.requestedValue, totals.costBasisNoProducts, totals.totalHours]
     );
     const isTargetMode = selection.mode !== "margin";
     const targetHourlyPrice = isTargetMode
@@ -102,13 +105,13 @@ export const useBudgetHourlyPricing = (
     const setTarget = useCallback(
         (mode: TargetMode, value: number) => {
             const requestedValue = Math.max(0, value);
-            const result = solveTarget(mode, requestedValue, totals.totalHours, totals.costBasisNoProducts);
+            const result = solveTarget(mode, requestedValue, totals.totalHours, totals.costBasisNoProducts, iraePercent);
             setSelection({ mode, requestedValue });
             if (result.canCalculate) {
                 form.setValue("revenue_percent", result.revenuePercent, setOptions);
             }
         },
-        [form, totals.costBasisNoProducts, totals.totalHours]
+        [form, iraePercent, totals.costBasisNoProducts, totals.totalHours]
     );
 
     const setTargetHourlyPrice = useCallback(

@@ -216,6 +216,9 @@ model BudgetOption {
   personal_contribution  Float
   // BSE en % del sueldo nominal. null: guardado antes del BSE (sin calcular).
   bse_contribution       Float?
+  // IRAE en % de lo facturado sin IVA: se suma al precio. null: guardado
+  // antes del IRAE (sin calcular), su precio no lo incluye.
+  irae_percent           Float?
 
   // Extra costs
   transportation_cost Float
@@ -337,6 +340,8 @@ model OfficialBudgetVersionOption {
   calculatedNetPrice              Decimal               @db.Decimal(14, 2)
   calculatedIvaAmount             Decimal               @db.Decimal(14, 2)
   calculatedFinalPrice            Decimal               @db.Decimal(14, 2)
+  // IRAE en % del precio sin IVA. null: versión publicada sin IRAE.
+  iraePercent                     Decimal?              @db.Decimal(8, 4)
   calculationMetadata             Json
   mailDraftSources                MailDraftSource[]
 

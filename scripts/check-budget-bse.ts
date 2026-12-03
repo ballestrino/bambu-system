@@ -97,12 +97,12 @@ assert.deepEqual(parsedChanges.extras, [{ name: "Camión", amount: 2000 }]);
 
 const base = { source: "budget", values: old };
 const bse = applyAgentChanges(base, { calculateBse: true });
-assert.equal(bse.bseError, null);
+assert.equal(bse.keepPriceError, null);
 assert.equal(bse.rounding, null);
 assert.equal(bse.values.bse_contribution, BSE_DEFAULT_PERCENT);
 assert.equal(bse.values.price, finalPrice(old));
 assert.deepEqual([...bse.changedFields].sort(), ["bse_contribution", "revenue_percent"]);
-assert.match(applyAgentChanges({ source: "budget", values: bse.values }, { calculateBse: true }).bseError ?? "", /ya tiene el BSE/);
+assert.match(applyAgentChanges({ source: "budget", values: bse.values }, { calculateBse: true }).keepPriceError?.message ?? "", /ya tiene el BSE/);
 
 const extras = applyAgentChanges(base, { extras: [{ name: "Camión", amount: 2000 }] });
 assert.deepEqual(extras.changedFields.filter((field) => field !== "revenue_percent"), ["extras"]);

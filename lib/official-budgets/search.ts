@@ -89,11 +89,12 @@ const serializeMatch = (
     final: Number(item.option.finalPrice),
     hourlyNet: Number(item.option.hourlyPrice),
   },
-  // La ganancia mensual: el precio sin IVA publicado menos el costo guardado
-  // al publicarlo. No se cita a clientes.
+  // La ganancia mensual: el precio sin IVA publicado menos su IRAE y el costo
+  // guardado al publicarlo. No se cita a clientes.
   profit: officialOptionProfit({
     hasProducts: item.option.hasProducts,
     netPrice: Number(item.option.netPrice),
+    iraePercent: item.option.iraePercent === null ? null : Number(item.option.iraePercent),
     calculatedServiceCostBasis: Number(item.option.calculatedServiceCostBasis),
     productsCost: Number(item.option.productsCost),
   }),

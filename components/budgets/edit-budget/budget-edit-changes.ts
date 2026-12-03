@@ -4,6 +4,7 @@ import {
 } from "@/components/budgets/create-budget/budget-summary-model";
 import type { CreatorStepId } from "@/components/budgets/create-budget/creator-steps";
 import { hasBse } from "@/lib/budget-bse";
+import { hasIrae } from "@/lib/budget-irae";
 import { sumBudgetExtras } from "@/lib/budget-extras";
 import type { BudgetFormValues } from "@/schemas/BudgetSchema";
 
@@ -22,6 +23,7 @@ const money = (value: unknown) => formatBudgetMoney(Number(value) || 0);
 const percent = (value: unknown) => `${formatBudgetNumber(Number(value) || 0)}%`;
 const number = (value: unknown) => formatBudgetNumber(Number(value) || 0);
 const bsePercent = (value: unknown) => (hasBse(value) ? percent(value) : "sin calcular");
+const iraePercent = (value: unknown) => (hasIrae(value) ? percent(value) : "sin calcular");
 const onOff = (value: unknown) => (value ? "prendido" : "apagado");
 const FREQUENCY: Record<string, string> = { days: "Por día", month: "Mensual", week: "Semanal" };
 
@@ -65,6 +67,7 @@ const TRACKED: Tracked[] = [
   { field: "products_price", format: money, label: "Productos", section: "costos" },
   { field: "products_revenue_percent", format: percent, label: "Ganancia de productos", section: "costos" },
   { field: "revenue_percent", format: percent, label: "Ganancia", section: "precio" },
+  { field: "irae_percent", format: iraePercent, label: "IRAE (%)", section: "precio" },
   { field: "iva", format: percent, label: "IVA", section: "precio" },
   { field: "personal_enabled", format: onOff, label: "Aportes personales", section: "aportes" },
   { field: "personal_contribution", format: percent, label: "Aportes personales (%)", section: "aportes" },

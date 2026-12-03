@@ -15,6 +15,7 @@ type GeneratorOption = {
   company_contribution: number;
   personal_contribution: number;
   bse_contribution?: number | null;
+  irae_percent?: number | null;
   transportation_cost: number;
   products_price: number;
   products_iva: number;
@@ -90,6 +91,8 @@ const snapshotOption = (option: GeneratorOption, position: number) => {
     productsRevenuePercent: precise(option.products_revenue_percent),
     serviceRevenuePercent: precise(option.revenue_percent),
     ivaPercent: precise(option.iva),
+    // Va dentro del precio sin IVA; null: presupuesto anterior al IRAE.
+    iraePercent: option.irae_percent == null ? null : precise(option.irae_percent),
     netPrice: money(netPrice),
     ivaAmount: money(option.price - netPrice),
     finalPrice: money(option.price),

@@ -24,10 +24,12 @@ import { BudgetDetailOfficial } from "@/components/budgets/budget-details/budget
 import { BudgetDetailOptions, type IvaView } from "@/components/budgets/budget-details/budget-detail-options";
 import { BudgetDetailService } from "@/components/budgets/budget-details/budget-detail-service";
 import { BudgetDetailStats } from "@/components/budgets/budget-details/budget-detail-stats";
+import { BudgetIraeNotice } from "@/components/budgets/budget-details/budget-irae-notice";
 import { BudgetDetailsSkeleton } from "@/components/budgets/budget-details/BudgetDetailsSkeleton";
 import useBudget from "@/components/budgets/hooks/useBudget";
 import { useBudgetDetailExtras } from "@/components/budgets/hooks/useBudgetDetailExtras";
 import { hasBse } from "@/lib/budget-bse";
+import { hasIrae } from "@/lib/budget-irae";
 
 const BudgetNotFound = ({ message }: { message: string }) => (
   <div className="container flex flex-col items-start gap-3 py-10">
@@ -77,6 +79,7 @@ export default function BudgetDetailView({ slug }: { slug: string }) {
         publishedAt={extras.data?.officialPublishedAt ?? null}
       />
       {budget.budgetOptions.some((option) => !hasBse(option.bse_contribution)) ? <BudgetBseNotice slug={budget.slug} /> : null}
+      {budget.budgetOptions.some((option) => !hasIrae(option.irae_percent)) ? <BudgetIraeNotice slug={budget.slug} /> : null}
       <BudgetDetailOptions ivaView={ivaView} onIvaViewChange={setIvaView} options={options} />
       <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,340px),1fr))] gap-4">
         <BudgetDetailService facts={serviceFactsFromValues(baseValues, productsValues)} />

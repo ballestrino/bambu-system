@@ -2,8 +2,9 @@ import { calculateBudgetTotals } from "@/lib/budget-calculations";
 import type { BudgetFormValues } from "@/schemas/BudgetSchema";
 
 // Las opciones que guardan crear y editar: con productos (solo si hay) y sin
-// productos (siempre). Un aporte apagado se guarda en 0; el BSE va tal cual
-// (null es un presupuesto sin BSE calculado).
+// productos (siempre). Un aporte apagado se guarda en 0; el BSE y el IRAE van
+// tal cual (null es un presupuesto guardado antes, sin calcular). La ganancia
+// guardada es la de después del IRAE: el IRAE va arriba del precio.
 export const buildBudgetOptionRows = (values: BudgetFormValues) => {
     const { priceNoTaxService, revenueAmountService, revenueAmountProducts } = calculateBudgetTotals(values);
     const shared = {
@@ -17,6 +18,7 @@ export const buildBudgetOptionRows = (values: BudgetFormValues) => {
         company_contribution: values.company_enabled ? values.company_contribution : 0,
         personal_contribution: values.personal_enabled ? values.personal_contribution : 0,
         bse_contribution: values.bse_contribution,
+        irae_percent: values.irae_percent,
         transportation_cost: values.transportation_cost,
         extras: values.extras,
         revenue_percent: values.revenue_percent,

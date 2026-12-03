@@ -11,6 +11,8 @@ export interface BudgetOption {
     personal_contribution: number;
     // null: presupuesto anterior al BSE.
     bse_contribution?: number | null;
+    // null: presupuesto anterior al IRAE (su precio no lo incluye).
+    irae_percent?: number | null;
     transportation_cost: number;
     products_price: number;
     products_iva: number;

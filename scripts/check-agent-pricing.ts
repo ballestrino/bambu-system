@@ -56,9 +56,12 @@ assert.ok(fresh.rounding.to > fresh.rounding.from && fresh.rounding.to - fresh.r
 assert.equal(fresh.rounding.revenuePercentFrom, defaultBudgetValues.revenue_percent);
 assert.equal(fresh.rounding.revenuePercentTo, fresh.values.revenue_percent);
 assert.ok(fresh.values.revenue_percent > defaultBudgetValues.revenue_percent);
-// Service in hundreds plus products in multiples of $ 500 (no products margin by default).
+// Service in hundreds plus products in multiples of $ 500 (no products margin
+// by default) plus their IRAE: the products net is their cost / 0.97.
 assert.ok(freshCalc.withProducts);
-assert.equal(freshCalc.withProducts.net % 100, 0);
+const productsNet = fresh.values.products_price / (1 - Number(fresh.values.irae_percent) / 100);
+assert.equal(fresh.values.products_price % 500, 0);
+assert.ok(Math.abs(freshCalc.withProducts.net - freshCalc.withoutProducts.net - productsNet) < 0.01);
 // The hourly price is a reference in whole pesos; the form price follows the new margin.
 assert.ok(Number.isInteger(freshCalc.withoutProducts.hourlyNet) && Number.isInteger(freshCalc.withProducts.hourlyNet));
 assert.equal(fresh.values.price, freshCalc.withProducts.final);
@@ -68,8 +71,8 @@ assert.deepEqual(applyNicePrice(fresh.values), { values: fresh.values, rounding:
 assert.equal(applyNicePrice({ ...defaultBudgetValues, visits: 0 }).rounding, null);
 // Above about $ 1.000.000 of monthly cost the 6-decimal margin can miss the
 // hundred: then the price is not touched, never rounded to something else.
-// (Sin BSE: el caso depende de este costo exacto.)
-const huge = applyBudgetChanges({ ...defaultBudgetValues, bse_contribution: null }, {
+// (Sin BSE ni IRAE: el caso depende de este costo exacto.)
+const huge = applyBudgetChanges({ ...defaultBudgetValues, bse_contribution: null, irae_percent: null }, {
   visits: 12, visit_type: "days", hours_per_visit: 7.25, employees: 41, estimateTransport: true, estimateProducts: true,
 }).values;
 assert.ok(runBudgetCalculation(huge).serviceCost > 1_000_000);

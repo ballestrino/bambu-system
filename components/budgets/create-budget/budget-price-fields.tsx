@@ -5,6 +5,7 @@ import { useFormContext, useWatch } from "react-hook-form";
 import { Info } from "lucide-react";
 
 import { BudgetCommitInput } from "@/components/budgets/create-budget/budget-commit-input";
+import { BudgetIraeRow } from "@/components/budgets/create-budget/budget-irae-row";
 import {
   formatBudgetDecimal,
   formatBudgetMoney,
@@ -86,6 +87,7 @@ export const BudgetPriceFields = () => {
           );
         })}
       </div>
+      <BudgetIraeRow />
       <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
         <div className="flex items-center gap-2.5">
           <label className="text-[13px] font-semibold text-ops-text" htmlFor="budget-iva">IVA</label>

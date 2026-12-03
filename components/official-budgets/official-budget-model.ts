@@ -1,6 +1,7 @@
 import {
   formatVisits,
   VISIT_TYPE_LABELS,
+  IRAE_SEGMENT_CLASS,
   withIvaSegment,
   type DetailContributions,
   type DetailFact,
@@ -17,7 +18,8 @@ import type { OfficialBudgetOptionDto, OfficialBudgetRowOptionDto } from "@/comp
 
 // El oficial se muestra con lo que guardó su versión: el precio es el oficial
 // (autoritativo) y los costos son los calculados al publicar. Los extras y el
-// BSE no tienen columna propia: salen de restar lo que sí se guardó.
+// BSE no tienen columna propia: salen de restar lo que sí se guardó. El IRAE es
+// su % sobre el precio oficial sin IVA (null: versión sin IRAE).
 
 type PriceOption = Pick<OfficialBudgetRowOptionDto, "hasProducts" | "productsCost">;
 
@@ -50,7 +52,8 @@ export const buildOfficialDetailOption = (option: OfficialBudgetOptionDto, withI
   const productGain = option.hasProducts ? option.calculatedProductsRevenue : 0;
   const gain = option.calculatedServiceRevenue;
   const costBase = option.calculatedServiceCostBasis + products;
-  const rounding = option.netPrice - (costBase + gain + productGain);
+  const irae = option.netPrice * ((option.iraePercent ?? 0) / 100);
+  const rounding = option.netPrice - (costBase + gain + productGain + irae);
   const m = formatBudgetMoney;
 
   const rows = [
@@ -63,6 +66,7 @@ export const buildOfficialDetailOption = (option: OfficialBudgetOptionDto, withI
   rows.push(row("cost", "Costo base", m(costBase), "total"));
   rows.push(row("gain", products > 0 ? "Ganancia del servicio" : "Ganancia", `+ ${m(gain)}`, "gain", `${formatBudgetNumber(option.serviceRevenuePercent)}%`));
   if (productGain > 0) rows.push(row("product-gain", "Ganancia de productos", `+ ${m(productGain)}`, "gain", `${formatBudgetNumber(option.productsRevenuePercent)}%`));
+  if (irae > 0) rows.push(row("irae", "IRAE", `+ ${m(irae)}`, "normal", `${formatBudgetNumber(option.iraePercent ?? 0)}% del precio`));
   if (Math.abs(rounding) >= 1) rows.push(row("rounding", "Ajuste al precio oficial", `${rounding > 0 ? "+" : "−"} ${m(Math.abs(rounding))}`));
   rows.push(row("price", "Precio sin IVA", m(option.netPrice), "total"));
   rows.push(row("iva", "IVA", m(option.ivaAmount), "normal", `${formatBudgetNumber(option.ivaPercent)}%`));
@@ -74,6 +78,7 @@ export const buildOfficialDetailOption = (option: OfficialBudgetOptionDto, withI
     { amount: transport + extras, colorClass: "bg-ops-amber", key: "transport", label: "Transporte y extras", pct: "" },
     { amount: products + productGain, colorClass: "bg-[#7d93b8]", key: "products", label: "Productos", pct: "" },
     { amount: gain, colorClass: "bg-[#c9e2cd] dark:bg-[#3c5038]", key: "gain", label: "Ganancia", pct: "" },
+    { amount: irae, colorClass: IRAE_SEGMENT_CLASS, key: "irae", label: "IRAE", pct: "" },
   ].filter((segment) => segment.amount > 0);
   const ivaFactor = option.netPrice > 0 ? option.finalPrice / option.netPrice : 1;
 
