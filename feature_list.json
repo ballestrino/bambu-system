@@ -899,7 +899,7 @@
         "Choosing Ganancia in the price mode selector releases a fixed target price",
         "Focused checks for the calculation, prisma validate, tsc, lint and a browser smoke of the editor"
       ],
-      "status": "blocked"
+      "status": "in_progress"
     },
     {
       "id": 55,
@@ -1296,7 +1296,7 @@
         "The agent sees the IRAE and can calculate it keeping the price",
         "check:budget-irae, verify-budget-calculations, check:budget-bse, agent checks, prisma validate, tsc, lint and a browser smoke of the editor"
       ],
-      "status": "in_progress"
+      "status": "done"
     }
   ]
 }

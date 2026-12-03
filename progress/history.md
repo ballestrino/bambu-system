@@ -2068,3 +2068,37 @@
   se ajustó el apareo (nombre parecido o la misma entrada, no solo horarios
   que se pisan) y la tabla de la tarjeta para el teléfono.
 - Mergeada a `main` y pusheada con autorización del usuario (2026-12-01).
+
+## 2026-12-03 - IRAE en los presupuestos (80)
+
+- Pedido del usuario: desde el régimen general Bambú paga IRAE, 3 % de lo
+  facturado sin IVA. Eligió que se sume al precio y la ganancia quede igual:
+  precio sin IVA = (costo + ganancia) / 0,97, para el servicio y los
+  productos.
+- `BudgetOption.irae_percent` y `OfficialBudgetVersionOption.iraePercent`
+  (migración aditiva `20261203120000_budget_irae`). Los nuevos llevan 3 %;
+  los guardados antes quedan en null y con su precio, con un aviso en su
+  página y "Calcular IRAE" en el paso Precio del editor, que baja la
+  ganancia del servicio y la de productos (sin pasar de 0) y deja el precio
+  igual. Fila del IRAE en el paso Precio y en la composición del precio
+  (creador, editor, detalle, oficiales, hoja del trabajo). Precios objetivo
+  y piso sin ganancia con el IRAE; Calcular BSE lo respeta. La ganancia
+  guardada y la oficial descuentan el IRAE.
+- Agente: `iraePercent` en los insumos, `irae` en el cálculo y
+  `calculateIrae`; `keepPriceError` reemplaza a `bseError`. Con productos el
+  total del agente ya no cae en la centena (productos a costo / 0,97).
+  `schemas/agent-budget-changes.ts` sale de `agent-tools.ts` (163 líneas) y
+  `check:agent-visits` vuelve a pasar.
+- Verificado: `check:budget-irae` (nuevo), todos los `check:*` (fallan
+  `check:agent-sheet` y `check:budget-auth` como antes, por archivos
+  borrados), tsc, ESLint, `pnpm build`, `pnpm harness`. Smoke con Postgres
+  16 + pgvector en Docker (descartado) y `scripts/smoke-budget-irae-seed.ts`:
+  Calcular IRAE con el precio igual, uno nuevo con 3 % y precio objetivo,
+  celular a 375 px, sin errores.
+- Con autorización del usuario (2026-12-03): migración aplicada en
+  producción (rama `production`, host `ep-billowing-paper` verificado) en una
+  transacción y registrada con la checksum CRLF; 530 opciones y 96 opciones
+  oficiales sin cambios, `prisma migrate status` al día. Mergeada a `main` y
+  pusheada.
+- Fuera de alcance: la hoja del presupuesto en Trabajos no lee el BSE ni los
+  extras de la foto.
