@@ -56,11 +56,13 @@ export default async function RootLayout({
             enableSystem
             disableTransitionOnChange
           >
-            <Nav />
-            <Toaster
-              mobileOffset={{ bottom: "calc(16px + var(--bottom-tabs-space))" }}
-            />
+            {/* Nav va adentro: la hoja "Más" de los tabs muestra el número
+                de Formularios, que lee con TanStack Query. */}
             <ReactQueryProvider>
+              <Nav />
+              <Toaster
+                mobileOffset={{ bottom: "calc(16px + var(--bottom-tabs-space))" }}
+              />
               {children}
             </ReactQueryProvider>
           </ThemeProvider>
