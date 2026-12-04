@@ -2102,3 +2102,16 @@
   pusheada.
 - Fuera de alcance: la hoja del presupuesto en Trabajos no lee el BSE ni los
   extras de la foto.
+
+## 2026-12-04 - "Más" de la app instalada ya no rompe la página
+
+- En el iPhone, tocar "Más" (los tres puntos de los tabs de abajo) mostraba
+  "This page couldn't load". La hoja monta el número de Formularios
+  (`WebFormsNavBadge`, TanStack Query) y `Nav` estaba fuera de
+  `ReactQueryProvider` en `app/layout.tsx`: "No QueryClient set". Venía de
+  la feature de formularios web, que sumó el número a la hoja.
+- `Nav`, `Toaster` y la página quedan dentro del provider, en el mismo orden.
+- Verificado: Playwright con iPhone 13, admin en Postgres 16 + pgvector
+  local (descartado) y la barra forzada visible (Chromium no emula
+  `display-mode: standalone`): antes, el error en pantalla; después, la hoja
+  abre sin errores en consola. tsc, ESLint e `init.sh`.
