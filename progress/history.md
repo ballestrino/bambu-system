@@ -2126,3 +2126,9 @@
 - Verificado: tsc, ESLint, `pnpm harness`, `pnpm build`. Sin prueba en el
   iPhone: falta ver que el visor muestre todas las páginas y que
   "Compartir" abra la hoja al primer toque. Mergeada a `main` y pusheada.
+- Ajuste (2026-12-07, tras la prueba en el iPhone): el visor se salía de la
+  pantalla (iOS agranda el iframe al ancho del PDF): contenedor con scroll e
+  iframe de 1px con `min-width: 100%`. Descargar seguía abriendo el PDF:
+  la hoja de compartir fallaba y el respaldo bajaba el blob. En el iPhone ya
+  no se baja el blob; sin hoja de compartir, lleva al visor. Sin prueba en
+  el iPhone todavía.
