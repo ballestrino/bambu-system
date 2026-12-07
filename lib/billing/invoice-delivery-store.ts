@@ -1,6 +1,6 @@
 import type { InvoiceDeliveryChannel, PrismaClient } from "@prisma/client";
 
-import { canSendInvoice, getDeliveryKey, normalizeDeliveryRecipient } from "@/lib/billing/invoice-delivery";
+import { canSendInvoice, getDeliveryKey, normalizeManualRecipient } from "@/lib/billing/invoice-delivery";
 
 // Escribe el registro de envíos de una factura (feature 53). Cada cambio se
 // audita en la misma transacción. El agente no llega acá (check:billing).
@@ -49,14 +49,15 @@ export const findSentRequest = (db: PrismaClient, requestId: string) =>
 
 export type ManualDeliveryError = "duplicate" | "invalid" | "not_found" | "not_sendable";
 
-// Anotar a mano: un correo o un WhatsApp mandado por fuera de Bambú.
+// Anotar a mano: un correo o un WhatsApp mandado por fuera de Bambú, con su
+// destino o sin él (uno sin destino por medio).
 export const addManualDelivery = (
   db: PrismaClient,
   input: { channel: InvoiceDeliveryChannel; invoiceId: string; recipient: string },
   actorId: string
 ) =>
   db.$transaction(async (tx): Promise<{ error: ManualDeliveryError; message?: string } | { id: string; recipient: string }> => {
-    const normalized = normalizeDeliveryRecipient(input.channel, input.recipient);
+    const normalized = normalizeManualRecipient(input.channel, input.recipient);
     if (!normalized.ok) return { error: "invalid", message: normalized.error };
 
     const invoice = await tx.invoice.findUnique({
@@ -88,7 +89,7 @@ export type RemoveDeliveryError = "not_found" | "system";
 
 // Quitar una anotación manual. Lo que mandó Bambú queda: es la constancia.
 export const removeManualDelivery = (db: PrismaClient, input: { deliveryId: string }, actorId: string) =>
-  db.$transaction(async (tx): Promise<{ error: RemoveDeliveryError } | { ok: true; recipient: string }> => {
+  db.$transaction(async (tx): Promise<{ error: RemoveDeliveryError } | { channel: InvoiceDeliveryChannel; ok: true; recipient: string }> => {
     const delivery = await tx.invoiceDelivery.findUnique({
       where: { id: input.deliveryId },
       select: { channel: true, invoiceId: true, recipient: true, source: true },
@@ -107,5 +108,5 @@ export const removeManualDelivery = (db: PrismaClient, input: { deliveryId: stri
         metadata: { channel: delivery.channel, deliveryId: input.deliveryId, recipient: delivery.recipient },
       },
     });
-    return { ok: true, recipient: delivery.recipient };
+    return { channel: delivery.channel, ok: true, recipient: delivery.recipient };
   });

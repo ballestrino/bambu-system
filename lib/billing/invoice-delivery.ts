@@ -45,6 +45,15 @@ export const normalizeDeliveryRecipient = (channel: InvoiceDeliveryChannel, valu
   return { ok: true, recipient: phone };
 };
 
+// Al anotar a mano el destino es opcional: "WhatsApp" a secas se guarda con
+// el destino vacío.
+export const normalizeManualRecipient = (channel: InvoiceDeliveryChannel, value: string): RecipientResult =>
+  value.trim() ? normalizeDeliveryRecipient(channel, value) : { ok: true, recipient: "" };
+
+// "WhatsApp - 099888777", o "WhatsApp" si se anotó sin destino.
+export const formatDelivery = (channel: InvoiceDeliveryChannel, recipient: string) =>
+  recipient ? `${DELIVERY_CHANNEL_LABEL[channel]} - ${recipient}` : DELIVERY_CHANNEL_LABEL[channel];
+
 // Dos anotaciones son la misma si es el mismo correo o el mismo número: un
 // celular uruguayo con +598 es el mismo que con el 0 adelante.
 export const getDeliveryKey = (channel: InvoiceDeliveryChannel, recipient: string) => {
@@ -96,7 +105,8 @@ export const toDeliveryRows = (deliveries: DeliveryInput[] = []): DeliveryRow[] 
       source: delivery.source,
     }));
 
-// Para los íconos de la fila: a quiénes se mandó por cada medio, sin repetir.
+// Para los íconos de la fila: a quiénes se mandó por cada medio, sin repetir
+// ("" es una anotación sin destino: cuenta para el ícono, no para el título).
 export const getDeliverySummary = (rows: Pick<DeliveryRow, "channel" | "recipient">[]) => {
   const summary = { email: [] as string[], whatsapp: [] as string[] };
   const seen = new Set<string>();

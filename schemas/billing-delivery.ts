@@ -19,11 +19,11 @@ export const invoiceSendSchema = z.object({
 
 export type InvoiceSendRequest = z.infer<typeof invoiceSendSchema>;
 
-// Anotar a mano que se mandó por correo o WhatsApp.
+// Anotar a mano que se mandó por correo o WhatsApp; el destino es opcional.
 export const invoiceDeliveryAddSchema = z.object({
   invoiceId: z.string().trim().min(1),
   channel: z.enum(["EMAIL", "WHATSAPP"]),
-  recipient: z.string().trim().min(1, "Escribí a quién se mandó").max(DELIVERY_RECIPIENT_MAX),
+  recipient: z.string().trim().max(DELIVERY_RECIPIENT_MAX).default(""),
 });
 
 export type InvoiceDeliveryAdd = z.infer<typeof invoiceDeliveryAddSchema>;
