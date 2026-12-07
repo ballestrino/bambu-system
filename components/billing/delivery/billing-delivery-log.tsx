@@ -9,20 +9,23 @@ import { useInvoiceDelivery } from "@/components/billing/hooks/use-invoice-deliv
 import { OpsFormBody, opsFormControlClass } from "@/components/ops/shared/ops-form-dialog";
 import { Button } from "@/components/ui/button";
 import type { IssuedInvoiceRow } from "@/lib/billing/billing-issued-view";
-import { DELIVERY_CHANNEL_LABEL, normalizeDeliveryRecipient, type DeliveryRow } from "@/lib/billing/invoice-delivery";
+import { DELIVERY_CHANNEL_LABEL, formatDelivery, normalizeManualRecipient, type DeliveryRow } from "@/lib/billing/invoice-delivery";
 import { cn } from "@/lib/utils";
 
 const dateFormat = new Intl.DateTimeFormat("es-UY", {
   day: "2-digit", hour: "2-digit", minute: "2-digit", month: "2-digit", timeZone: "America/Montevideo",
 });
 
-const placeholders: Record<InvoiceDeliveryChannel, string> = { EMAIL: "cliente@ejemplo.com", WHATSAPP: "099 888 777" };
+const placeholders: Record<InvoiceDeliveryChannel, string> = {
+  EMAIL: "Correo (opcional)",
+  WHATSAPP: "Teléfono (opcional)",
+};
 
 const describeSource = (row: DeliveryRow) =>
   row.source === "SYSTEM" ? `Enviado desde Bambú${row.by ? ` por ${row.by}` : ""}` : `Anotado${row.by ? ` por ${row.by}` : ""}`;
 
 // "Marcar como enviada" (feature 53): una fila por envío, "Correo - x" o
-// "WhatsApp - y". Lo que mandó Bambú aparece solo (una fila por correo) y no
+// "WhatsApp - y", o el medio solo si se anotó sin destino. Lo que mandó Bambú aparece solo (una fila por correo) y no
 // se quita; lo anotado a mano sí.
 export const BillingDeliveryLog = ({ periodKey, row }: { periodKey: string; row: IssuedInvoiceRow }) => {
   const { record, remove } = useInvoiceDelivery(periodKey);
@@ -32,7 +35,7 @@ export const BillingDeliveryLog = ({ periodKey, row }: { periodKey: string; row:
   const removingId = remove.isPending ? remove.variables : undefined;
 
   const add = async () => {
-    const result = normalizeDeliveryRecipient(channel, recipient);
+    const result = normalizeManualRecipient(channel, recipient);
     if (!result.ok) {
       setError(result.error);
       return;
@@ -59,7 +62,8 @@ export const BillingDeliveryLog = ({ periodKey, row }: { periodKey: string; row:
               )}
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="truncate text-[14px] text-ops-text">
-                  <span className="font-semibold">{DELIVERY_CHANNEL_LABEL[delivery.channel]}</span> - {delivery.recipient}
+                  <span className="font-semibold">{DELIVERY_CHANNEL_LABEL[delivery.channel]}</span>
+                  {delivery.recipient ? ` - ${delivery.recipient}` : null}
                 </span>
                 <span className="text-xs text-ops-text-muted">
                   {describeSource(delivery)} · {dateFormat.format(new Date(delivery.sentAt))}
@@ -67,7 +71,7 @@ export const BillingDeliveryLog = ({ periodKey, row }: { periodKey: string; row:
               </span>
               {delivery.source === "MANUAL" ? (
                 <button
-                  aria-label={`Quitar ${delivery.recipient}`}
+                  aria-label={`Quitar ${formatDelivery(delivery.channel, delivery.recipient)}`}
                   className="grid size-8 shrink-0 place-items-center rounded-lg text-ops-text-muted hover:bg-ops-surface-muted hover:text-ops-text disabled:opacity-60"
                   disabled={remove.isPending}
                   onClick={() => remove.mutate(delivery.id)}
@@ -104,7 +108,7 @@ export const BillingDeliveryLog = ({ periodKey, row }: { periodKey: string; row:
         </select>
         <div className="flex flex-1 flex-col gap-1">
           <input
-            aria-label={channel === "EMAIL" ? "Correo al que se mandó" : "Teléfono al que se mandó"}
+            aria-label={channel === "EMAIL" ? "Correo al que se mandó (opcional)" : "Teléfono al que se mandó (opcional)"}
             className={cn(opsFormControlClass, "border text-[15px] outline-none")}
             disabled={!row.canSend || record.isPending}
             inputMode={channel === "EMAIL" ? "email" : "tel"}
@@ -114,7 +118,7 @@ export const BillingDeliveryLog = ({ periodKey, row }: { periodKey: string; row:
           />
           {error ? <p className="text-xs text-red-700 dark:text-red-300" role="alert">{error}</p> : null}
         </div>
-        <Button className="min-h-11" disabled={!row.canSend || !recipient.trim() || record.isPending} type="submit" variant="outline">
+        <Button className="min-h-11" disabled={!row.canSend || record.isPending} type="submit" variant="outline">
           {record.isPending ? <Loader2 aria-hidden className="size-4 animate-spin" /> : <Plus aria-hidden className="size-4" />}
           Agregar
         </Button>

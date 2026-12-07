@@ -21,7 +21,11 @@ export const MessageCircleCheck = createLucideIcon("message-circle-check", [
 // Verde oscuro en el tema claro y verde claro en el oscuro (--ops-bamboo-strong).
 export const deliveryIconClass = "text-ops-bamboo-strong";
 
-const describe = (label: string, recipients: string[]) => `${label}: ${recipients.join(", ")}`;
+// Las anotaciones sin destino ("") muestran el medio solo.
+const describe = (label: string, recipients: string[]) => {
+  const named = recipients.filter(Boolean);
+  return named.length ? `${label}: ${named.join(", ")}` : label;
+};
 
 // Los íconos de una fila de "Emitidas" (feature 53): correo con check si se
 // mandó por correo y globo con check si se mandó por WhatsApp. Tocarlos abre

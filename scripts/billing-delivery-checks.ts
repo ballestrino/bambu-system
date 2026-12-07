@@ -6,6 +6,7 @@ import {
   buildInvoiceEmailDefaults,
   buildInvoiceEmailHtml,
   canSendInvoice,
+  formatDelivery,
   getDeliveryKey,
   getDeliverySummary,
   getInvoiceMailBcc,
@@ -13,9 +14,10 @@ import {
   INVOICE_MAIL_FROM,
   normalizeDeliveryRecipient,
   normalizeEmailList,
+  normalizeManualRecipient,
   toDeliveryRows,
 } from "../lib/billing/invoice-delivery";
-import { invoiceSendSchema } from "../schemas/billing-delivery";
+import { invoiceDeliveryAddSchema, invoiceSendSchema } from "../schemas/billing-delivery";
 import { findForbiddenImport, readRepoSource } from "./billing-import-graph";
 
 // Feature 53: enviar por correo, descargar y el registro de envíos.
@@ -33,6 +35,16 @@ assert.equal(normalizeDeliveryRecipient("WHATSAPP", "099 888 77a").ok, false);
 assert.equal(getDeliveryKey("WHATSAPP", "+59899888777"), getDeliveryKey("WHATSAPP", "099888777"));
 assert.equal(getDeliveryKey("EMAIL", "A@b.com"), getDeliveryKey("EMAIL", "a@b.com"));
 assert.notEqual(getDeliveryKey("EMAIL", "099888777@x.com"), getDeliveryKey("WHATSAPP", "099888777"));
+
+// Anotar a mano sin destino: solo el medio.
+assert.deepEqual(normalizeManualRecipient("WHATSAPP", "  "), { ok: true, recipient: "" });
+assert.deepEqual(normalizeManualRecipient("EMAIL", " A@b.com "), { ok: true, recipient: "a@b.com" });
+assert.equal(normalizeManualRecipient("WHATSAPP", "12").ok, false);
+assert.equal(formatDelivery("WHATSAPP", ""), "WhatsApp");
+assert.equal(formatDelivery("EMAIL", "a@b.com"), "Correo - a@b.com");
+assert.equal(invoiceDeliveryAddSchema.parse({ channel: "EMAIL", invoiceId: "i1" }).recipient, "");
+assert.notEqual(getDeliveryKey("WHATSAPP", ""), getDeliveryKey("WHATSAPP", "099888777"));
+assert.deepEqual(getDeliverySummary([{ channel: "WHATSAPP", recipient: "" }, { channel: "WHATSAPP", recipient: "" }]), { email: [], whatsapp: [""] });
 
 assert.deepEqual(normalizeEmailList(["A@b.com", "a@b.com", "c@d.com"]), { emails: ["a@b.com", "c@d.com"] });
 assert.ok("error" in normalizeEmailList([]));

@@ -699,13 +699,15 @@ respuestas llegan a esa casilla), con asunto y mensaje editables.
 - **Marcar como enviada** (pestaña del mismo diálogo, o tocando los íconos):
   la lista "Correo - cliente@ejemplo.com", "WhatsApp - 099888777" con fecha y
   "Enviado desde Bambú" o "Anotado por". Se agrega una fila eligiendo Correo o
-  WhatsApp; una repetida (también +598 contra 0) se rechaza. Se quita solo una
+  WhatsApp; el correo o teléfono es opcional: sin él se guarda con el destino
+  vacío y la fila dice solo "WhatsApp" o "Correo" (uno así por medio). Una
+  repetida (también +598 contra 0) se rechaza. Se quita solo una
   manual: lo que mandó Bambú queda como constancia. Se audita
   `invoice.delivery.add` y `invoice.delivery.remove`.
 - **Íconos.** Al lado del nombre: correo con check (`MailCheck`) y globo con
   check (`MessageCircleCheck`, propio con `createLucideIcon`), en
   `--ops-bamboo-strong`: verde oscuro (#244c2d) en el tema claro y verde claro
-  (#d4e3b8) en el oscuro. El título lista los destinatarios.
+  (#d4e3b8) en el oscuro. El título lista los destinatarios (sin los vacíos).
 - **Agente.** No envía ni anota. `check:billing`
   (`scripts/billing-delivery-checks.ts`) prueba lo puro y que nada del agente
   llegue, ni por el medio, a `invoice-mail`, `invoice-delivery-store` ni a las
