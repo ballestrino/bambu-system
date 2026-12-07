@@ -4,7 +4,7 @@ import { Loader2 } from "lucide-react";
 import Link from "next/link";
 
 import { formatMoney, getShortCfeLabel } from "@/components/billing/billing-format";
-import { BillingPdfLink } from "@/components/billing/billing-issue-status";
+import { BillingPdfLink } from "@/components/billing/pdf/billing-pdf-link";
 import { OpsFormBody, OpsFormDialogContent, OpsFormFooter, OpsFormHeader } from "@/components/ops/shared/ops-form-dialog";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogDescription, DialogTitle } from "@/components/ui/dialog";
