@@ -2,7 +2,7 @@
 
 import { BillingChip } from "@/components/billing/billing-chip";
 import { formatCfeNumber, formatLongDate, formatMoney, getDgiChip } from "@/components/billing/billing-format";
-import { BillingPdfLink } from "@/components/billing/billing-issue-status";
+import { BillingPdfLink } from "@/components/billing/pdf/billing-pdf-link";
 import type { CreditDraft, CreditMode } from "@/components/billing/credit-note/credit-note-model";
 import type { CreditNoteView } from "@/data/billing/credit-note";
 import { CREDIT_REASON_MAX } from "@/lib/billing/credit-note-plan";

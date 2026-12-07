@@ -9,7 +9,8 @@ import { formatMoney, getShortCfeLabel } from "@/components/billing/billing-form
 import { BillingInvoiceLabel } from "@/components/billing/billing-invoice-label";
 import { BillingJobLink } from "@/components/billing/billing-job-link";
 import { AmountInput, CommitInput } from "@/components/billing/billing-inputs";
-import { BillingIssueStatus, BillingPdfLink } from "@/components/billing/billing-issue-status";
+import { BillingIssueStatus } from "@/components/billing/billing-issue-status";
+import { BillingPdfLink } from "@/components/billing/pdf/billing-pdf-link";
 import { JobsCheckbox } from "@/components/ops/jobs/jobs-checkbox";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";

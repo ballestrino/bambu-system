@@ -1,9 +1,9 @@
 import type { InvoiceStatus } from "@prisma/client";
-import { Download, FileText, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 
 import { BillingChip } from "@/components/billing/billing-chip";
-import { formatCfeNumber, getDgiChip, getPdfHref } from "@/components/billing/billing-format";
-import { cn } from "@/lib/utils";
+import { formatCfeNumber, getDgiChip } from "@/components/billing/billing-format";
+import { BillingPdfLink } from "@/components/billing/pdf/billing-pdf-link";
 
 type IssueState = {
   billerStatus: string | null;
@@ -14,38 +14,6 @@ type IssueState = {
   series: string | null;
   status: InvoiceStatus;
 };
-
-// El PDF lo pide la ruta de admin a Biller en el momento.
-export const BillingPdfLink = ({ className, id, label = "PDF" }: { className?: string; id: string; label?: string }) => (
-  <a
-    className={cn(
-      "inline-flex h-8 items-center gap-1.5 rounded-lg px-2 text-[13px] font-semibold text-ops-bamboo-strong hover:bg-ops-surface-muted focus-visible:ring-2 focus-visible:ring-ops-bamboo/40 focus-visible:outline-none",
-      className
-    )}
-    href={getPdfHref(id)}
-    rel="noopener"
-    target="_blank"
-  >
-    <FileText aria-hidden className="size-3.5" />
-    {label}
-  </a>
-);
-
-// Descargar el PDF con un clic, sin abrirlo (feature 53).
-export const BillingPdfDownload = ({ className, id, name }: { className?: string; id: string; name: string }) => (
-  <a
-    aria-label={`Descargar el PDF de ${name}`}
-    className={cn(
-      "inline-flex size-8 items-center justify-center rounded-lg text-ops-bamboo-strong hover:bg-ops-surface-muted focus-visible:ring-2 focus-visible:ring-ops-bamboo/40 focus-visible:outline-none",
-      className
-    )}
-    download
-    href={getPdfHref(id, { download: true })}
-    title="Descargar PDF"
-  >
-    <Download aria-hidden className="size-4" />
-  </a>
-);
 
 // Lo que pasó con una factura al emitir: en cola, por qué no salió, o su serie
 // y número con el estado ante DGI y el PDF.
