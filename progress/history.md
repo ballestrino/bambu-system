@@ -2102,3 +2102,14 @@
   pusheada.
 - Fuera de alcance: la hoja del presupuesto en Trabajos no lee el BSE ni los
   extras de la foto.
+
+## 2026-12-07 - PDF de facturas en la app instalada del iPhone
+
+- La app instalada (pantalla de inicio) abría el PDF a pantalla completa,
+  sin compartir ni volver, y la descarga no hacía nada. Solo ahí: "Ver PDF"
+  lleva a `/dashboard/billing/[id]/pdf` (visor con "Volver" y "Compartir",
+  el PDF traído una vez y mostrado desde memoria) y la descarga va por la
+  hoja de compartir. Código en `components/billing/pdf/`.
+- Verificado: tsc, ESLint, `pnpm harness`, `pnpm build`. Sin prueba en el
+  iPhone: falta ver que el visor muestre todas las páginas y que
+  "Compartir" abra la hoja al primer toque. Mergeada a `main` y pusheada.
