@@ -39,10 +39,16 @@ export const BillingPdfViewer = ({ id, title }: { id: string; title: string }) =
     };
   }, [id]);
 
+  const share = async (file: File) => {
+    const result = await sharePdfFile(file);
+    if (result === "retry") toast("Tocá Compartir de nuevo");
+    if (result === "failed") toast.error("Este teléfono no deja compartir el PDF desde la app");
+  };
+
   const back = () => (window.history.length > 1 ? router.back() : router.push("/dashboard/billing"));
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-ops-canvas">
+    <div className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-ops-canvas">
       <header className="flex flex-none items-center gap-2 border-b border-ops-border bg-ops-surface px-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2">
         <button className={buttonClass} onClick={back} type="button">
           <ChevronLeft aria-hidden className="size-5" />
@@ -52,7 +58,7 @@ export const BillingPdfViewer = ({ id, title }: { id: string; title: string }) =
         <button
           className={buttonClass}
           disabled={!pdf}
-          onClick={() => pdf && sharePdfFile(pdf.file)}
+          onClick={() => pdf && share(pdf.file)}
           title={failed ? "No se pudo traer el PDF" : undefined}
           type="button"
         >
@@ -61,7 +67,11 @@ export const BillingPdfViewer = ({ id, title }: { id: string; title: string }) =
         </button>
       </header>
       {pdf ? (
-        <iframe className="min-h-0 w-full flex-1 bg-white" src={pdf.url} title={title} />
+        // iOS agranda el iframe al tamaño del PDF: el contenedor hace el
+        // scroll y el ancho queda fijo al de la pantalla (1px + min-width).
+        <div className="min-h-0 flex-1 overflow-auto overscroll-contain bg-white">
+          <iframe className="block h-full w-px min-w-full border-0" src={pdf.url} title={title} />
+        </div>
       ) : (
         <p className="flex flex-1 items-center justify-center text-[15px] text-ops-text-muted">
           {failed ? "No se pudo traer el PDF." : "Trayendo el PDF…"}
