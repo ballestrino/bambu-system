@@ -2132,3 +2132,15 @@
   la hoja de compartir fallaba y el respaldo bajaba el blob. En el iPhone ya
   no se baja el blob; sin hoja de compartir, lleva al visor. Sin prueba en
   el iPhone todavía.
+
+## 2026-12-07 - Marcar como enviada sin destino
+
+- En "Marcar como enviada" el correo o el teléfono es opcional: con solo el
+  medio queda anotada, con `recipient` vacío (sin migración). La fila y el
+  aviso dicen "WhatsApp" o "Correo" solos, el ícono de la lista aparece y su
+  título no lista vacíos; uno sin destino por medio (`getDeliveryKey`).
+  `normalizeManualRecipient` y `formatDelivery` en
+  `lib/billing/invoice-delivery.ts`; `docs/billing.md` al día.
+- Verificado: `check:billing` (asserts nuevos), tsc, ESLint, `pnpm build`,
+  `pnpm harness`. Sin `smoke-billing-delivery` ni prueba en pantalla: el
+  `.env` apunta a producción.
