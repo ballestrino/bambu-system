@@ -4,9 +4,8 @@ Status: active
 
 ## Active Feature
 
-- 81 `budget_real_cost` (2026-12-11), `blocked` hasta la migración en
-  producción y el merge (los decide el usuario). Rama
-  `feature/81-budget-real-cost`, sin commit.
+- 81 `budget_real_cost` (2026-12-11), `blocked` hasta el push a
+  `origin/main` (lo decide el usuario).
   - Hecho: migración aditiva `20261211120000_budget_real_cost`
     (`BudgetOption.leave_contribution`, `overhead_per_hour`, tabla
     `BudgetCostSettings`); Configuración → Presupuestos (hora nominal $ 236,81,
@@ -25,6 +24,13 @@ Status: active
     piso $ 392,13/h en el ejemplo del informe; editor de un presupuesto viejo
     con el aviso y "Sumar gastos generales"; oficial de $ 60.000 marcado
     "Bajo costo" (piso $ 385,43/h); guardar Configuración mueve el piso.
+  - 2026-12-11, con autorización del usuario: commit `6ad8bab`; migración
+    aplicada en producción (host `ep-billowing-paper` verificado) en una
+    transacción y registrada con la checksum CRLF. Verificado: 2 columnas,
+    tabla `BudgetCostSettings` (vacía: rigen los defaults), 538 opciones con
+    la misma suma de precios y ninguna con licencia ni gastos generales, 98
+    opciones oficiales, `prisma migrate status` al día. Mergeada a `main`
+    local; falta el push.
 
 - 78 `agent_push_notifications` (2026-11-30), `blocked` hasta la prueba en
   el iPhone:
