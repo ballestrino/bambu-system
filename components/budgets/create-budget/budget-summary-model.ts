@@ -16,6 +16,8 @@ export type BudgetSummaryTone = "normal" | "total" | "gain" | "final";
 
 // El IRAE en la barra de la composición del precio.
 export const IRAE_SEGMENT_CLASS = "bg-[#d9b9a3] dark:bg-[#5e4636]";
+// Los gastos generales en la misma barra.
+export const OVERHEAD_SEGMENT_CLASS = "bg-[#b9b08f] dark:bg-[#5a5539]";
 
 export type BudgetSummaryRow = {
   hint?: string;
@@ -67,6 +69,9 @@ export const buildBudgetSummary = (values: BudgetCalculationValues, withProducts
     row("labor", "Mano de obra", formatBudgetMoney(totals.laborCost), "normal", `${formatBudgetNumber(totals.totalHours)} hs × ${formatBudgetMoney(hourlyRate)}`),
     row("contributions", "Aportes y cargas", formatBudgetMoney(totals.totalContribsExtra)),
     row("transport", "Transporte", formatBudgetMoney(totals.transport)),
+    ...(totals.overheadCost > 0
+        ? [row("overhead", "Gastos generales", formatBudgetMoney(totals.overheadCost), "normal", `$ ${formatBudgetNumber(totals.overheadPerHour)} por hora`)]
+        : []),
     ...listExtras(values.extras).map((extra) => row(extra.key, extra.name, formatBudgetMoney(extra.amount), "normal", "extra")),
   ];
   if (withProducts) rows.push(row("products", "Productos", formatBudgetMoney(totals.products)));
@@ -84,6 +89,7 @@ export const buildBudgetSummary = (values: BudgetCalculationValues, withProducts
     { amount: totals.laborCost, colorClass: "bg-ops-bamboo-strong", key: "labor", label: "Mano de obra" },
     { amount: totals.totalContribsExtra, colorClass: "bg-ops-bamboo", key: "contributions", label: "Aportes" },
     { amount: totals.transport + totals.extrasCost, colorClass: "bg-ops-amber", key: "transport", label: "Transporte y extras" },
+    { amount: totals.overheadCost, colorClass: OVERHEAD_SEGMENT_CLASS, key: "overhead", label: "Gastos generales" },
     { amount: productsTotal, colorClass: "bg-[#7d93b8]", key: "products", label: "Productos" },
     { amount: totals.revenueAmountService, colorClass: "bg-[#c9e2cd] dark:bg-[#3c5038]", key: "gain", label: "Ganancia" },
     { amount: irae, colorClass: IRAE_SEGMENT_CLASS, key: "irae", label: "IRAE" },

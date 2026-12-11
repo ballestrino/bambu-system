@@ -19,8 +19,8 @@ export const CREATOR_STEPS = [
   {
     id: "costos",
     label: "Costos directos",
-    description: "Transporte, extras del mes y, si corresponde, los productos del servicio.",
-    fields: ["transportation_cost", "extras", "products_price", "products_revenue_percent"],
+    description: "Transporte, gastos generales, extras del mes y, si corresponde, los productos del servicio.",
+    fields: ["transportation_cost", "overhead_per_hour", "extras", "products_price", "products_revenue_percent"],
   },
   {
     id: "precio",
@@ -32,7 +32,7 @@ export const CREATOR_STEPS = [
     id: "aportes",
     label: "Aportes y cargas",
     description: "Porcentajes sobre la mano de obra. Vienen con los valores de siempre.",
-    fields: ["incidence_contribution", "company_contribution", "personal_contribution", "bse_contribution"],
+    fields: ["incidence_contribution", "company_contribution", "personal_contribution", "leave_contribution", "bse_contribution"],
   },
 ] as const satisfies ReadonlyArray<{
   description: string;

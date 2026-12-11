@@ -1,10 +1,11 @@
 "use client";
 
-import { Brain, ScrollText, SlidersHorizontal, UserRound, type LucideIcon } from "lucide-react";
+import { Brain, Calculator, ScrollText, SlidersHorizontal, UserRound, type LucideIcon } from "lucide-react";
 
 import { AgentInstructionsView } from "@/components/agent/instructions/agent-instructions-view";
 import { AgentMemoryView } from "@/components/agent/memory/agent-memory-view";
 import { SettingsAccount } from "@/components/settings/dialog/settings-account";
+import { SettingsBudgets } from "@/components/settings/dialog/settings-budgets";
 import { SettingsGeneral } from "@/components/settings/dialog/settings-general";
 import {
   closeSettings,
@@ -20,6 +21,7 @@ type SectionItem = { id: SettingsSection; title: string; icon: LucideIcon };
 const GENERAL: SectionItem[] = [
   { id: "general", title: "General", icon: SlidersHorizontal },
   { id: "cuenta", title: "Cuenta", icon: UserRound },
+  { id: "presupuestos", title: "Presupuestos", icon: Calculator },
 ];
 const AGENT: SectionItem[] = [
   { id: "memoria", title: "Memoria", icon: Brain },
@@ -30,6 +32,7 @@ const TITLES = Object.fromEntries([...GENERAL, ...AGENT].map((item) => [item.id,
 const CONTENT: Record<SettingsSection, () => React.ReactNode> = {
   general: () => <SettingsGeneral />,
   cuenta: () => <SettingsAccount />,
+  presupuestos: () => <SettingsBudgets />,
   memoria: () => <AgentMemoryView embedded />,
   instrucciones: () => <AgentInstructionsView embedded />,
 };
@@ -66,7 +69,7 @@ export function SettingsDialog() {
           className="flex shrink-0 flex-col gap-0.5 border-b border-ops-border bg-ops-canvas/60 p-3 md:w-56 md:border-r md:border-b-0 md:p-4"
         >
           <DialogTitle className="mb-2 px-2.5 text-lg font-semibold tracking-tight md:mb-3">Configuración</DialogTitle>
-          <DialogDescription className="sr-only">Tema, cuenta, memoria e instrucciones del agente</DialogDescription>
+          <DialogDescription className="sr-only">Tema, cuenta, presupuestos, memoria e instrucciones del agente</DialogDescription>
           <div className="-mx-3 flex gap-1 overflow-x-auto px-3 [scrollbar-width:none] md:mx-0 md:flex-col md:gap-0.5 md:overflow-visible md:px-0">
             {GENERAL.map((item) => (
               <SectionButton key={item.id} item={item} current={item.id === section} />

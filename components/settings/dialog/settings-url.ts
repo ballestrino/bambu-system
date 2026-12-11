@@ -6,7 +6,7 @@ import { useSearchParams } from "next/navigation";
 // desde cualquier lado (barra lateral, hoja "Más"), el botón atrás lo cierra
 // y un enlace lo abre directo. pushState/replaceState no navegan: Next los
 // sincroniza con useSearchParams sin volver a pedir la página.
-export const SETTINGS_SECTIONS = ["general", "cuenta", "memoria", "instrucciones"] as const;
+export const SETTINGS_SECTIONS = ["general", "cuenta", "presupuestos", "memoria", "instrucciones"] as const;
 export type SettingsSection = (typeof SETTINGS_SECTIONS)[number];
 
 const PARAM = "config";

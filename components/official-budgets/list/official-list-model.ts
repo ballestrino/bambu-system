@@ -28,6 +28,8 @@ export const buildOfficialRow = (budget: OfficialBudgetRowDto) => {
     price: main ? formatBudgetMoney(main.netPrice) : "–",
     productsPrice: base && products ? formatBudgetMoney(products.netPrice) : null,
     hourly: main ? `$ ${formatBudgetDecimal(main.hourlyPrice)}` : "–",
+    // Por debajo del piso de costo de hoy: se marca, el precio no cambia.
+    belowCostFloor: budget.costFloor?.belowCost ? `$ ${formatBudgetDecimal(budget.costFloor.floorHourly)}` : null,
     version: `v${budget.currentVersion}`,
     versionDate: shortDate(budget.versionPublishedAt),
   };

@@ -1297,6 +1297,22 @@
         "check:budget-irae, verify-budget-calculations, check:budget-bse, agent checks, prisma validate, tsc, lint and a browser smoke of the editor"
       ],
       "status": "done"
+    },
+    {
+      "id": 81,
+      "name": "budget_real_cost",
+      "title": "Costo real en el Generador: hora nominal de Configuración, licencia, gastos generales y piso de costo",
+      "area": "budgets",
+      "description": "Requested by the user on 2026-12-11 from a finance report: budgets showed 30% margin while the real one was ~15%. Default nominal hour $ 236,81 (BudgetCostSettings, Configuración → Presupuestos, with leave % and overhead $/h). New BudgetOption.leave_contribution (7% of labor, in 'Aportes y cargas') and overhead_per_hour ($ 40 × monthly hours, in direct costs), both null on budgets saved before, whose price does not change; the editor offers 'Sumar licencia' / 'Sumar gastos generales'. Cost floor (lib/budget-cost-floor.ts) with today's settings: warning in the Precio step and the summary when the hourly price is below it, and a 'Bajo costo' badge on active official budgets (prices untouched). Official snapshots keep leave and overhead in calculationMetadata. The agent starts new budgets from the settings.",
+      "acceptance": [
+        "New budgets start with the nominal hour, leave and overhead from Configuración → Presupuestos (defaults 236,81 / 7% / $ 40)",
+        "Old budgets read leave_contribution and overhead_per_hour null and their prices do not change",
+        "The report example (1×4 h weekly, 1 person, no products) gives cost ≈ $ 380/h and floor ≈ $ 392/h",
+        "The Precio step and the summary warn when the hourly price is below the floor",
+        "Active official budgets below the floor show 'Bajo costo'; their prices are not changed",
+        "check:budget-real-cost, existing budget/agent checks, tsc, lint, build and a browser smoke on a throwaway Postgres"
+      ],
+      "status": "blocked"
     }
   ]
 }

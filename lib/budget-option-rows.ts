@@ -19,6 +19,8 @@ export const buildBudgetOptionRows = (values: BudgetFormValues) => {
         personal_contribution: values.personal_enabled ? values.personal_contribution : 0,
         bse_contribution: values.bse_contribution,
         irae_percent: values.irae_percent,
+        leave_contribution: values.leave_contribution,
+        overhead_per_hour: values.overhead_per_hour,
         transportation_cost: values.transportation_cost,
         extras: values.extras,
         revenue_percent: values.revenue_percent,

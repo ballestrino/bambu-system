@@ -219,6 +219,12 @@ model BudgetOption {
   // IRAE en % de lo facturado sin IVA: se suma al precio. null: guardado
   // antes del IRAE (sin calcular), su precio no lo incluye.
   irae_percent           Float?
+  // Licencia (20 días pagos sin trabajar y la suplente) en % de la mano de
+  // obra. null: guardado antes de la licencia, su precio no la incluye.
+  leave_contribution     Float?
+  // Gastos generales (contador, Biller, supervisión, deudas) en $ por hora.
+  // null: guardado antes, su precio no los incluye.
+  overhead_per_hour      Float?
 
   // Extra costs
   transportation_cost Float
@@ -743,6 +749,19 @@ model OpsCostSettings {
   updatedAt          DateTime @updatedAt
 
   @@index([updatedById])
+}
+
+// Los valores con que arranca un presupuesto nuevo y con que se calcula el
+// piso de costo (aviso del Generador y "Bajo costo" de los oficiales). Una sola
+// fila: id "default". Sin fila, los de BudgetSchema.
+model BudgetCostSettings {
+  id              String   @id @default("default")
+  nominalHour     Decimal  @db.Decimal(14, 2)
+  leavePercent    Decimal  @db.Decimal(8, 4)
+  overheadPerHour Decimal  @db.Decimal(14, 2)
+  updatedById     String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
 }
 
 model Chat {

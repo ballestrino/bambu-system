@@ -86,10 +86,19 @@ export const calculateBudgetTotals = (values: BudgetCalculationValues) => {
     const bsePct = (Number(values.bse_contribution) || 0) / 100;
     const bseVal = totalHours * rate * bsePct;
 
-    const totalContribsExtra = incidenceVal + companyVal + bseVal;
+    // Licencia: % de la mano de obra, como aguinaldo y salario vacacional.
+    // null (presupuesto anterior a la licencia) no suma.
+    const leavePct = (Number(values.leave_contribution) || 0) / 100;
+    const leaveVal = laborCost * leavePct;
+
+    const totalContribsExtra = incidenceVal + companyVal + bseVal + leaveVal;
+
+    // Gastos generales: $ por hora del mes. null (anterior) no suma.
+    const overheadPerHour = Math.max(0, Number(values.overhead_per_hour) || 0);
+    const overheadCost = totalHours * overheadPerHour;
 
     // 4. Service Cost Basis
-    const costBasisNoProducts = laborCost + totalContribsExtra + transport + extrasCost;
+    const costBasisNoProducts = laborCost + totalContribsExtra + transport + extrasCost + overheadCost;
 
     // 5. Service Revenue & Price (the IRAE is a share of the price itself)
     const revenueAmountService = costBasisNoProducts * (revenuePct / 100);
@@ -121,7 +130,10 @@ export const calculateBudgetTotals = (values: BudgetCalculationValues) => {
         incidenceVal,
         companyVal,
         bseVal,
+        leaveVal,
         totalContribsExtra,
+        overheadPerHour,
+        overheadCost,
         costBasisNoProducts,
         revenueAmountService,
         productRevenuePct,

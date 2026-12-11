@@ -1,6 +1,8 @@
 "use server";
 
+import { getBudgetCostSettings } from "@/data/budget-cost-settings";
 import { getOfficialBudgetById, getOfficialBudgetList, getOfficialBudgets } from "@/data/official-budgets";
+import { officialCostFloor } from "@/lib/official-budgets/cost-floor";
 import type {
   OfficialBudgetDetailDto,
   OfficialBudgetListDto,
@@ -40,6 +42,14 @@ const serializeOption = (option: Record<string, unknown>) => {
   numberFields.forEach((field) => {
     serialized[field] = Number(option[field]);
   });
+  // Licencia y gastos generales viven en calculationMetadata (sin columna):
+  // una versión publicada antes no los trae.
+  const metadata = (option.calculationMetadata ?? {}) as Record<string, unknown>;
+  const metaNumber = (key: string) => (typeof metadata[key] === "number" ? (metadata[key] as number) : null);
+  serialized.leavePercent = metaNumber("leavePercent");
+  serialized.leaveAmount = metaNumber("leaveAmount") ?? 0;
+  serialized.overheadPerHour = metaNumber("overheadPerHour");
+  serialized.overheadAmount = metaNumber("overheadAmount") ?? 0;
   delete serialized.versionId;
   delete serialized.calculationMetadata;
   return serialized as OfficialBudgetOptionDto;
@@ -67,7 +77,7 @@ export const getOfficialBudgetListAction = async (filters: {
   status?: "ACTIVE" | "ARCHIVED";
   query?: string;
 }): Promise<OfficialBudgetListDto> => {
-  const { rows, counts } = await getOfficialBudgetList(filters);
+  const [{ rows, counts }, settings] = await Promise.all([getOfficialBudgetList(filters), getBudgetCostSettings()]);
   const countOf = (status: "ACTIVE" | "ARCHIVED") =>
     counts.find((item) => item.status === status)?._count._all ?? 0;
 
@@ -75,7 +85,22 @@ export const getOfficialBudgetListAction = async (filters: {
     counts: { ACTIVE: countOf("ACTIVE"), ARCHIVED: countOf("ARCHIVED") },
     rows: rows.map((row) => {
       const version = row.versions[0];
+      const floorOptions = (version?.options ?? []).map((option) => ({
+        hasProducts: option.hasProducts,
+        visits: option.visits,
+        visitType: option.visitType,
+        hoursPerVisit: Number(option.hoursPerVisit),
+        employees: option.employees,
+        transportationCost: Number(option.transportationCost),
+        monthlyWorkload: Number(option.monthlyWorkload),
+        netPrice: Number(option.netPrice),
+        hourlyPrice: Number(option.hourlyPrice),
+        calculatedProductsNetPrice: Number(option.calculatedProductsNetPrice),
+      }));
+      // Solo los activos: un archivado ya no se cotiza.
+      const costFloor = row.status === "ACTIVE" ? officialCostFloor(floorOptions, settings) : null;
       return {
+        costFloor,
         id: row.id,
         status: row.status,
         sourceBudgetName: row.sourceBudgetName,

@@ -34,6 +34,10 @@ export const mapSnapshotOptionToBudgetValues = (option: Record<string, unknown>)
   iva: Number(option.iva ?? 0),
   // Una foto de antes del IRAE no lo trae: su precio no lo incluye.
   irae_percent: option.iraePercent == null ? null : Number(option.iraePercent),
+  // Ni el BSE, la licencia ni los gastos generales.
+  bse_contribution: option.bseContribution == null ? null : Number(option.bseContribution),
+  leave_contribution: option.leavePercent == null ? null : Number(option.leavePercent),
+  overhead_per_hour: option.overheadPerHour == null ? null : Number(option.overheadPerHour),
   nominal_hour: Number(option.nominalHour ?? 0),
   nominal_salary: Number(option.nominalSalary ?? 0),
   personal_contribution: Number(option.personalContribution ?? 0),

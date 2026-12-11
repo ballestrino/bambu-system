@@ -35,6 +35,8 @@ export const BUSINESS_PROFILE = {
     incidencePercent: defaultBudgetValues.incidence_contribution,
     companyPercent: defaultBudgetValues.company_contribution,
     personalPercent: defaultBudgetValues.personal_contribution,
+    leavePercent: defaultBudgetValues.leave_contribution ?? 0,
+    overheadPerHour: defaultBudgetValues.overhead_per_hour ?? 0,
   },
   payrollInArrears:
     "Los sueldos se pagan a mes vencido: lo que se paga en un mes liquida las horas trabajadas el mes anterior.",
@@ -57,7 +59,8 @@ export const formatBusinessProfile = () => {
     `- Productos: se estiman $ ${profile.productsPricePerFourHours} cada 4 horas de servicio, redondeado al múltiplo de $ ${profile.productsStep} más cercano (mínimo $ ${profile.productsStep}); margen opcional de ${percent(profile.productMarginPercent)}.`,
     `- Precio: el total mensual del servicio sin IVA sube al próximo múltiplo de $ ${profile.priceStep} (menos de $ ${profile.priceStep} más) ajustando el margen, y el precio por hora se da redondeado a pesos. Lo hacen los cálculos: citá sus importes.`,
     `- Aportes BPS: patronales ${percent(profile.employerBpsPercent)}, personales ${percent(profile.personalBpsPercent)}.`,
-    `- Presupuesto nuevo por defecto: ${defaults.employees} ${defaults.employees === 1 ? "empleada" : "empleadas"} (si no dicen cuántas), hora nominal $ ${defaults.nominalHour}, margen ${percent(defaults.revenuePercent)}, incidencia ${percent(defaults.incidencePercent)}, aportes patronales ${percent(defaults.companyPercent)} y personales ${percent(defaults.personalPercent)}.`,
+    `- Presupuesto nuevo por defecto: ${defaults.employees} ${defaults.employees === 1 ? "empleada" : "empleadas"} (si no dicen cuántas), hora nominal $ ${defaults.nominalHour}, margen ${percent(defaults.revenuePercent)}, incidencia ${percent(defaults.incidencePercent)}, aportes patronales ${percent(defaults.companyPercent)} y personales ${percent(defaults.personalPercent)}, licencia ${percent(defaults.leavePercent)} de la mano de obra y gastos generales $ ${defaults.overheadPerHour} por hora (contador, Biller, supervisión, deudas del BPS). Estos valores se cambian en Configuración → Presupuestos: los cálculos parten de los de ahí.`,
+    "- Un presupuesto guardado sin licencia ni gastos generales (null) es anterior a ellos: su precio no los cubre y no se toca salvo que lo editen.",
     `- ${profile.payrollInArrears}`,
     `- Zona horaria: ${profile.timeZone}. Firma de los correos: ${profile.signature}.`,
   ].join("\n");

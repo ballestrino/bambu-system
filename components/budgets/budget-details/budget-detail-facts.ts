@@ -9,6 +9,7 @@ import { formatBudgetMoney, formatBudgetNumber } from "@/components/budgets/crea
 import { hasBse } from "@/lib/budget-bse";
 import { calculateBudgetTotals } from "@/lib/budget-calculations";
 import { readBudgetExtras } from "@/lib/budget-extras";
+import { hasBudgetValue } from "@/lib/budget-real-cost";
 import type { BudgetFormValues } from "@/schemas/BudgetSchema";
 
 // Números, datos y aportes del generador, desde los valores que carga el editor.
@@ -32,6 +33,12 @@ export const serviceFactsFromValues = (values: BudgetFormValues, productsValues:
     { label: "Hora nominal", value: formatBudgetMoney(Number(values.nominal_hour) || 0) },
     { label: "Transporte", value: `${formatBudgetMoney(Number(values.transportation_cost) || 0)} por mes` },
     {
+      label: "Gastos generales",
+      value: hasBudgetValue(values.overhead_per_hour)
+        ? `$ ${formatBudgetNumber(Number(values.overhead_per_hour) || 0)} por hora`
+        : "Sin sumar (presupuesto anterior)",
+    },
+    {
       label: "Extras",
       value: extras.length
         ? extras.map((extra) => `${extra.name} · ${formatBudgetMoney(Number(extra.amount) || 0)}`).join(", ")
@@ -45,6 +52,7 @@ export const serviceFactsFromValues = (values: BudgetFormValues, productsValues:
 export const contributionsFromValues = (values: BudgetFormValues): DetailContributions => {
   const totals = calculateBudgetTotals(values);
   const bseSet = hasBse(values.bse_contribution);
+  const leaveSet = hasBudgetValue(values.leave_contribution);
 
   return {
     total: totals.totalContribsExtra,
@@ -72,6 +80,14 @@ export const contributionsFromValues = (values: BudgetFormValues): DetailContrib
         badge: values.incidence_enabled ? "Se suma" : "No aplica",
         tone: values.incidence_enabled ? "added" : "off",
         amount: totals.incidenceVal,
+      },
+      {
+        key: "leave",
+        label: "Licencia",
+        hint: leaveSet ? `${percentLabel(values.leave_contribution)} de la mano de obra` : "presupuesto anterior a la licencia",
+        badge: leaveSet ? "Se suma" : "Sin sumar",
+        tone: leaveSet ? "added" : "off",
+        amount: totals.leaveVal,
       },
       {
         key: "bse",

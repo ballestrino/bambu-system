@@ -5,6 +5,7 @@ import { useFormContext, useWatch } from "react-hook-form";
 import { Calculator, Package } from "lucide-react";
 
 import { BudgetExtrasField } from "@/components/budgets/create-budget/budget-extras-field";
+import { BudgetOverheadField } from "@/components/budgets/create-budget/budget-overhead-field";
 import { formatBudgetNumber } from "@/components/budgets/create-budget/budget-summary-model";
 import {
   CreatorAffixInput,
@@ -66,6 +67,7 @@ export const BudgetCostsFields = () => {
           </button>
         </div>
       </CreatorField>
+      <BudgetOverheadField />
       <BudgetExtrasField />
       <div className="overflow-hidden rounded-xl border border-ops-border">
         <div className="flex items-center gap-3 bg-ops-canvas p-3.5 dark:bg-ops-surface-muted">

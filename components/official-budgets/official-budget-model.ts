@@ -12,6 +12,7 @@ import { percentLabel } from "@/components/budgets/budget-details/budget-detail-
 import {
   formatBudgetMoney,
   formatBudgetNumber,
+  OVERHEAD_SEGMENT_CLASS,
   type BudgetSummaryRow,
 } from "@/components/budgets/create-budget/budget-summary-model";
 import type { OfficialBudgetOptionDto, OfficialBudgetRowOptionDto } from "@/components/official-budgets/types";
@@ -33,9 +34,11 @@ const costsOf = (option: OfficialBudgetOptionDto) => {
   const labor = option.calculatedLaborCost;
   const contributions = option.calculatedContributionsTotal;
   const transport = option.transportationCost;
-  const extras = Math.max(0, option.calculatedServiceCostBasis - labor - contributions - transport);
-  const bse = Math.max(0, contributions - option.calculatedCompanyContribution - option.calculatedIncidenceContribution);
-  return { labor, contributions, transport, extras, bse };
+  const overhead = option.overheadAmount;
+  const leave = option.leaveAmount;
+  const extras = Math.max(0, option.calculatedServiceCostBasis - labor - contributions - transport - overhead);
+  const bse = Math.max(0, contributions - option.calculatedCompanyContribution - option.calculatedIncidenceContribution - leave);
+  return { labor, contributions, transport, overhead, extras, bse, leave };
 };
 
 const row = (key: string, label: string, value: string, tone: BudgetSummaryRow["tone"] = "normal", hint?: string): BudgetSummaryRow => ({
@@ -47,7 +50,7 @@ const row = (key: string, label: string, value: string, tone: BudgetSummaryRow["
 });
 
 export const buildOfficialDetailOption = (option: OfficialBudgetOptionDto, withIva: boolean): DetailOption => {
-  const { labor, contributions, transport, extras } = costsOf(option);
+  const { labor, contributions, transport, overhead, extras } = costsOf(option);
   const products = option.hasProducts ? option.productsCost : 0;
   const productGain = option.hasProducts ? option.calculatedProductsRevenue : 0;
   const gain = option.calculatedServiceRevenue;
@@ -61,6 +64,7 @@ export const buildOfficialDetailOption = (option: OfficialBudgetOptionDto, withI
     row("contributions", "Aportes y cargas", m(contributions)),
     row("transport", "Transporte", m(transport)),
   ];
+  if (overhead >= 1) rows.push(row("overhead", "Gastos generales", m(overhead), "normal", `$ ${formatBudgetNumber(option.overheadPerHour ?? 0)} por hora`));
   if (extras >= 1) rows.push(row("extras", "Extras", m(extras), "normal", "extra"));
   if (products > 0) rows.push(row("products", "Productos", m(products)));
   rows.push(row("cost", "Costo base", m(costBase), "total"));
@@ -76,6 +80,7 @@ export const buildOfficialDetailOption = (option: OfficialBudgetOptionDto, withI
     { amount: labor, colorClass: "bg-ops-bamboo-strong", key: "labor", label: "Mano de obra", pct: "" },
     { amount: contributions, colorClass: "bg-ops-bamboo", key: "contributions", label: "Aportes", pct: "" },
     { amount: transport + extras, colorClass: "bg-ops-amber", key: "transport", label: "Transporte y extras", pct: "" },
+    { amount: overhead, colorClass: OVERHEAD_SEGMENT_CLASS, key: "overhead", label: "Gastos generales", pct: "" },
     { amount: products + productGain, colorClass: "bg-[#7d93b8]", key: "products", label: "Productos", pct: "" },
     { amount: gain, colorClass: "bg-[#c9e2cd] dark:bg-[#3c5038]", key: "gain", label: "Ganancia", pct: "" },
     { amount: irae, colorClass: IRAE_SEGMENT_CLASS, key: "irae", label: "IRAE", pct: "" },
@@ -116,7 +121,7 @@ export const officialServiceFacts = (option: OfficialBudgetOptionDto, products: 
 };
 
 export const officialContributions = (option: OfficialBudgetOptionDto): DetailContributions => {
-  const { bse } = costsOf(option);
+  const { bse, leave } = costsOf(option);
   const personal = option.personalContributionPercent > 0;
   const added = (percent: number) => (percent > 0 ? ({ badge: "Se suma", tone: "added" } as const) : ({ badge: "No aplica", tone: "off" } as const));
 
@@ -133,6 +138,14 @@ export const officialContributions = (option: OfficialBudgetOptionDto): DetailCo
       },
       { key: "company", label: "Aportes patronales", hint: percentLabel(option.companyContributionPercent), ...added(option.companyContributionPercent), amount: option.calculatedCompanyContribution },
       { key: "incidence", label: "Aguinaldo y salario vacacional", hint: percentLabel(option.incidenceContributionPercent), ...added(option.incidenceContributionPercent), amount: option.calculatedIncidenceContribution },
+      {
+        key: "leave",
+        label: "Licencia",
+        hint: option.leavePercent != null ? `${percentLabel(option.leavePercent)} de la mano de obra` : "esta versión no la tiene",
+        badge: leave >= 1 ? "Se suma" : "Sin sumar",
+        tone: leave >= 1 ? "added" : "off",
+        amount: leave,
+      },
       {
         key: "bse",
         label: "BSE",

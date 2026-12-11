@@ -1,15 +1,33 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm, type Resolver } from 'react-hook-form';
-import { BudgetSchema, defaultBudgetValues, type BudgetFormValues } from '@/schemas/BudgetSchema';
+import { calculateEstimates } from '@/lib/budget-calculations';
+import {
+    BudgetSchema,
+    defaultBudgetValues,
+    type BudgetCostSettingsValues,
+    type BudgetFormValues,
+} from '@/schemas/BudgetSchema';
 import { useRouter } from 'next/navigation';
 import { useCreateBudgetMutation } from '../../hooks/useCreateBudgetMutation';
 
-export default function useCreateBudgetForm() {
+// Un presupuesto nuevo arranca con la hora nominal, la licencia y los gastos
+// generales de Configuración → Presupuestos.
+const startingValues = (settings: BudgetCostSettingsValues): BudgetFormValues => {
+    const values = {
+        ...defaultBudgetValues,
+        nominal_hour: settings.nominalHour,
+        leave_contribution: settings.leavePercent,
+        overhead_per_hour: settings.overheadPerHour,
+    };
+    return { ...values, transportation_cost: calculateEstimates(values).transportation_cost };
+};
+
+export default function useCreateBudgetForm(settings: BudgetCostSettingsValues) {
     const router = useRouter();
 
     const form = useForm<BudgetFormValues>({
         resolver: zodResolver(BudgetSchema) as unknown as Resolver<BudgetFormValues>,
-        defaultValues: defaultBudgetValues,
+        defaultValues: startingValues(settings),
         mode: "onChange", // Enable real-time validation/observation
     });
 

@@ -9,6 +9,16 @@ import type { OfficialBudgetRowDto } from "@/components/official-budgets/types";
 
 const headClass = "px-3 py-2.5 text-xs font-semibold text-ops-text-muted";
 
+// Precio hora por debajo del piso de costo con los valores de hoy.
+export const BelowCostMark = ({ floor }: { floor: string }) => (
+  <span
+    className="inline-flex h-[22px] items-center rounded-full bg-red-50 px-2 text-[11.5px] font-semibold text-red-700 dark:bg-red-500/15 dark:text-red-200"
+    title={`Piso con los valores de hoy: ${floor} por hora sin IVA`}
+  >
+    Bajo costo
+  </span>
+);
+
 export const UnlinkedMark = () => (
   <span className="inline-flex h-[22px] items-center rounded-full bg-amber-50 px-2 text-[11.5px] font-semibold text-amber-800 dark:bg-amber-500/15 dark:text-amber-200">
     Generador desvinculado
@@ -40,7 +50,12 @@ export const OfficialBudgetsTable = ({ budgets }: { budgets: OfficialBudgetRowDt
                 <Link className="font-semibold text-ops-text hover:text-ops-bamboo-strong" href={row.href}>
                   {row.name}
                 </Link>
-                {row.linked ? null : <div className="mt-1.5"><UnlinkedMark /></div>}
+                {row.linked && !row.belowCostFloor ? null : (
+                  <div className="mt-1.5 flex flex-wrap gap-1.5">
+                    {row.belowCostFloor ? <BelowCostMark floor={row.belowCostFloor} /> : null}
+                    {row.linked ? null : <UnlinkedMark />}
+                  </div>
+                )}
               </td>
               <td className="px-3 py-3 text-[13.5px] whitespace-nowrap text-ops-text-muted">
                 {row.service}
@@ -50,7 +65,10 @@ export const OfficialBudgetsTable = ({ budgets }: { budgets: OfficialBudgetRowDt
                 <span className="font-semibold text-ops-text">{row.price}</span>
                 {row.productsPrice ? <span className="mt-0.5 block text-[12.5px] text-ops-text-muted">con productos {row.productsPrice}</span> : null}
               </td>
-              <td className="px-3 py-3 text-right whitespace-nowrap tabular-nums text-ops-text">{row.hourly}</td>
+              <td className="px-3 py-3 text-right whitespace-nowrap tabular-nums text-ops-text">
+                {row.hourly}
+                {row.belowCostFloor ? <span className="mt-0.5 block text-[12.5px] text-red-700 dark:text-red-300">piso {row.belowCostFloor}</span> : null}
+              </td>
               <td className="px-3 py-3 text-[13.5px] whitespace-nowrap text-ops-text">
                 {row.version}
                 <span className="mt-0.5 block text-[12.5px] text-ops-text-muted">{row.versionDate}</span>

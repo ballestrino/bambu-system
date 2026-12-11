@@ -6,6 +6,7 @@ import { Sparkles, TrendingUp } from "lucide-react";
 import { AgentSheetHost } from "@/components/agent/agent-sheet-host";
 import { buildBudgetSummary, formatBudgetDecimal, formatBudgetMoney, formatBudgetNumber } from "@/components/budgets/create-budget/budget-summary-model";
 import { BudgetSummaryRows } from "@/components/budgets/create-budget/budget-summary-rows";
+import { BudgetCostFloorNotice } from "@/components/budgets/create-budget/budget-cost-floor-notice";
 import type { BudgetFormValues } from "@/schemas/BudgetSchema";
 
 type BudgetMobileSheetProps = {
@@ -74,6 +75,7 @@ export const BudgetMobileSheet = ({ isPending, onOpenChange, onSave, open, saveL
           </span>
           <span className="text-[15px] font-bold tabular-nums">+ {formatBudgetMoney(summary.gain)}</span>
         </div>
+        <BudgetCostFloorNotice className="mt-2.5" />
         {open ? (
           <div className="mt-1 max-h-[42dvh] overflow-y-auto">
             <BudgetSummaryRows rows={summary.rows} />

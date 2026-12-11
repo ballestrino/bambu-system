@@ -28,6 +28,9 @@ export const BudgetDetails = ({ option, title }: BudgetDetailsProps) => {
         bse_contribution: option.bse_contribution ?? null,
         // Ni IRAE: su precio no lo incluye.
         irae_percent: option.irae_percent ?? null,
+        // Ni licencia ni gastos generales.
+        leave_contribution: option.leave_contribution ?? null,
+        overhead_per_hour: option.overhead_per_hour ?? null,
     };
 
     const totals = calculateBudgetTotals(values);
@@ -41,6 +44,8 @@ export const BudgetDetails = ({ option, title }: BudgetDetailsProps) => {
         incidenceVal,
         companyVal,
         bseVal,
+        leaveVal,
+        overheadCost,
         totalContribsExtra,
         costBasisNoProducts,
         revenueAmountService,
@@ -103,6 +108,12 @@ export const BudgetDetails = ({ option, title }: BudgetDetailsProps) => {
                         <p className="text-muted-foreground">Transporte</p>
                         <p className="font-medium">${transport.toFixed(2)}</p>
                     </div>
+                    {overheadCost > 0 && (
+                        <div>
+                            <p className="text-muted-foreground">Gastos generales</p>
+                            <p className="font-medium">${overheadCost.toFixed(2)}</p>
+                        </div>
+                    )}
                     {extrasCost > 0 && (
                         <div>
                             <p className="text-muted-foreground">Extras</p>
@@ -133,6 +144,12 @@ export const BudgetDetails = ({ option, title }: BudgetDetailsProps) => {
                             <span className="text-muted-foreground">Aguinaldo y salario vacacional</span>
                             <span>${incidenceVal.toFixed(2)}</span>
                         </div>
+                        {leaveVal > 0 && (
+                            <div className="flex justify-between">
+                                <span className="text-muted-foreground">Licencia ({values.leave_contribution}%)</span>
+                                <span>${leaveVal.toFixed(2)}</span>
+                            </div>
+                        )}
                         <div className="flex justify-between">
                             <span className="text-muted-foreground">
                                 {hasBse(values.bse_contribution) ? `BSE (${values.bse_contribution}%)` : "BSE (sin calcular)"}
