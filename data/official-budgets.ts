@@ -81,6 +81,11 @@ export const getOfficialBudgetList = async (filters: unknown = {}) => {
                 transportationCost: true,
                 monthlyWorkload: true,
                 calculatedProductsNetPrice: true,
+                // Para los extras del piso de costo.
+                calculatedLaborCost: true,
+                calculatedContributionsTotal: true,
+                calculatedServiceCostBasis: true,
+                calculationMetadata: true,
               },
             },
           },

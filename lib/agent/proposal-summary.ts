@@ -10,6 +10,7 @@ import type { ProposalChange, ProposalSummary, ProposalValue, StoredOptionPrice 
 import { hasBse } from "@/lib/budget-bse";
 import { hasIrae } from "@/lib/budget-irae";
 import { readBudgetExtras, sumBudgetExtras } from "@/lib/budget-extras";
+import { hasBudgetValue } from "@/lib/budget-real-cost";
 import type { BudgetFormValues } from "@/schemas/BudgetSchema";
 
 // Piezas del resumen que muestra la tarjeta de una propuesta: qué cambia,
@@ -48,16 +49,20 @@ export const FIELD_LABELS: Record<"name" | "description" | (typeof CHANGEABLE_FI
   incidence_contribution: "Incidencia (%)",
   company_contribution: "Aportes patronales (%)",
   personal_contribution: "Aportes personales (%)",
+  leave_contribution: "Licencia (%)",
+  overhead_per_hour: "Gastos generales ($/h)",
 };
 
 const DIFF_FIELDS = ["name", "description", ...CHANGEABLE_FIELDS] as const;
 
 // Una descripción vacía y una ausente son lo mismo. Los extras van como texto
-// ("2 extras · $ 3.000") y un BSE o un IRAE null es "sin calcular".
+// ("2 extras · $ 3.000"), un BSE o un IRAE null es "sin calcular" y una
+// licencia o unos gastos generales null, "sin sumar".
 const comparable = (field: (typeof DIFF_FIELDS)[number], value: unknown): ProposalValue => {
   if (field === "extras") return describeExtras(value);
   if (field === "bse_contribution" && !hasBse(value)) return "sin calcular";
   if (field === "irae_percent" && !hasIrae(value)) return "sin calcular";
+  if ((field === "leave_contribution" || field === "overhead_per_hour") && !hasBudgetValue(value)) return "sin sumar";
   return value === undefined || value === "" ? null : (value as ProposalValue);
 };
 

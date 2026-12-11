@@ -31,10 +31,21 @@ export const LEAVE_DEFAULT_PERCENT = 7;
 // BPS…): unos $ 27.000 al mes sobre unas 670 horas.
 export const OVERHEAD_DEFAULT_PER_HOUR = 40;
 
+// Un campo vacío no es 0: z.coerce lo convertiría en 0 sin avisar.
+const settingNumber = (label: string) =>
+  z.preprocess(
+    (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+    z.coerce.number({ error: `Completá ${label}` })
+  );
+
 export const BudgetCostSettingsSchema = z.object({
-  nominalHour: z.coerce.number().min(1, "La hora nominal tiene que ser mayor a 0").max(100000),
-  leavePercent: z.coerce.number().min(0, "No puede ser negativo").max(50, "La licencia no puede pasar de 50%"),
-  overheadPerHour: z.coerce.number().min(0, "No puede ser negativo").max(100000),
+  nominalHour: settingNumber("la hora nominal").pipe(
+    z.number().positive("La hora nominal tiene que ser mayor a 0").max(100000)
+  ),
+  leavePercent: settingNumber("la licencia").pipe(
+    z.number().min(0, "No puede ser negativo").max(50, "La licencia no puede pasar de 50%")
+  ),
+  overheadPerHour: settingNumber("los gastos generales").pipe(z.number().min(0, "No puede ser negativo").max(100000)),
 });
 
 export type BudgetCostSettingsValues = z.infer<typeof BudgetCostSettingsSchema>;
