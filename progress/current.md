@@ -31,6 +31,20 @@ Status: active
     la misma suma de precios y ninguna con licencia ni gastos generales, 98
     opciones oficiales, `prisma migrate status` al día. Mergeada a `main`
     local; falta el push.
+  - 2026-12-11, review del merge `2fb1ba4` (rama `fix/81-review`, sin
+    commit): las tarjetas viejas del agente dejan licencia y gastos en null
+    (`valuesFromInputs`); el perfil del agente y `getBusinessProfile` leen
+    Configuración → Presupuestos; el agente puede cambiar
+    `leave_contribution` y `overhead_per_hour`; el piso de los oficiales suma
+    los extras (`officialExtrasCost`); Configuración rechaza un campo vacío;
+    `BudgetDetails.tsx` partido (173 líneas). "Presupuestos visible a no
+    admins" no aplica: `app/(private)/layout.tsx` ya exige ADMIN.
+    Verificado: `check:budget-real-cost` (casos nuevos), agent-tools,
+    agent-proposals, agent-budget-editor, agent-pricing, agent-cost-estimate,
+    agent-instructions, budget-bse, budget-irae, official-budgets,
+    official-budget-workspace, profitability, settings-auth, tsc, ESLint,
+    harness, `next build` (`prisma generate` falló por EPERM: el motor está
+    abierto por otro proceso; el esquema no cambió). Sin smoke en navegador.
 
 - 78 `agent_push_notifications` (2026-11-30), `blocked` hasta la prueba en
   el iPhone:
