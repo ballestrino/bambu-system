@@ -4,6 +4,28 @@ Status: active
 
 ## Active Feature
 
+- 81 `budget_real_cost` (2026-12-11), `blocked` hasta la migración en
+  producción y el merge (los decide el usuario). Rama
+  `feature/81-budget-real-cost`, sin commit.
+  - Hecho: migración aditiva `20261211120000_budget_real_cost`
+    (`BudgetOption.leave_contribution`, `overhead_per_hour`, tabla
+    `BudgetCostSettings`); Configuración → Presupuestos (hora nominal $ 236,81,
+    licencia 7 %, gastos generales $ 40/h); renglones Licencia (aportes) y
+    Gastos generales (costos directos) con "Sumar…" para los presupuestos de
+    antes; piso de costo `lib/budget-cost-floor.ts` con aviso en Precio y en
+    el resumen; "Bajo costo" en los oficiales activos; el agente arranca de la
+    configuración. Aguinaldo y vacacional quedó en 13,415 % (el informe decía 13,4).
+  - Verificado: `check:budget-real-cost` (nuevo), `check:budget-irae`,
+    `check:budget-bse`, `verify-budget-calculations`, `check:official-budgets`,
+    `check:agent-pricing`, `agent-tools`, `agent-budget-editor`,
+    `agent-proposals`, `agent-cost-estimate`, `budget-cache`, `profitability`,
+    tsc, ESLint, `next build`, harness. `check:budget-auth` falla como antes
+    (archivo borrado). Smoke con Postgres 16 + pgvector en Docker (descartado)
+    y `scripts/smoke-budget-real-cost-seed.ts`: Generador con costo $ 6.573 y
+    piso $ 392,13/h en el ejemplo del informe; editor de un presupuesto viejo
+    con el aviso y "Sumar gastos generales"; oficial de $ 60.000 marcado
+    "Bajo costo" (piso $ 385,43/h); guardar Configuración mueve el piso.
+
 - 78 `agent_push_notifications` (2026-11-30), `blocked` hasta la prueba en
   el iPhone:
   aviso push cuando termina un turno que el navegador dejó a mitad

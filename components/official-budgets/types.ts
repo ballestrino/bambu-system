@@ -24,6 +24,12 @@ export type OfficialBudgetOptionDto = {
   ivaPercent: number;
   // IRAE en % del precio sin IVA; null en una versión publicada sin IRAE.
   iraePercent: number | null;
+  // Licencia (% de la mano de obra) y gastos generales ($ por hora), de
+  // calculationMetadata. null en una versión publicada sin ellos.
+  leavePercent: number | null;
+  leaveAmount: number;
+  overheadPerHour: number | null;
+  overheadAmount: number;
   netPrice: number;
   ivaAmount: number;
   finalPrice: number;
@@ -82,6 +88,8 @@ export type OfficialBudgetRowOptionDto = {
 // Una fila de la lista: el oficial con su versión vigente.
 export type OfficialBudgetRowDto = OfficialBudgetListItemDto & {
   versionPublishedAt: string;
+  // Piso de costo con los valores de hoy (solo activos). belowCost: "Bajo costo".
+  costFloor: { belowCost: boolean; floorHourly: number; serviceHourly: number } | null;
   options: OfficialBudgetRowOptionDto[];
 };
 

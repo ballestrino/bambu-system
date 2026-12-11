@@ -24,6 +24,8 @@ const percent = (value: unknown) => `${formatBudgetNumber(Number(value) || 0)}%`
 const number = (value: unknown) => formatBudgetNumber(Number(value) || 0);
 const bsePercent = (value: unknown) => (hasBse(value) ? percent(value) : "sin calcular");
 const iraePercent = (value: unknown) => (hasIrae(value) ? percent(value) : "sin calcular");
+const setOrMissing = (format: (value: unknown) => string) => (value: unknown) =>
+  value === null || value === undefined || value === "" ? "sin sumar" : format(value);
 const onOff = (value: unknown) => (value ? "prendido" : "apagado");
 const FREQUENCY: Record<string, string> = { days: "Por día", month: "Mensual", week: "Semanal" };
 
@@ -63,6 +65,7 @@ const TRACKED: Tracked[] = [
   { field: "employees", format: number, label: "Empleados", section: "equipo" },
   { field: "nominal_hour", format: money, label: "Hora nominal", section: "equipo" },
   { field: "transportation_cost", format: money, label: "Transporte", section: "costos" },
+  { field: "overhead_per_hour", format: setOrMissing((value) => `${money(value)} por hora`), label: "Gastos generales", section: "costos" },
   { field: "extras", format: extrasLabel, key: (value) => JSON.stringify(cleanExtras(value)), label: "Extras", section: "costos" },
   { field: "products_price", format: money, label: "Productos", section: "costos" },
   { field: "products_revenue_percent", format: percent, label: "Ganancia de productos", section: "costos" },
@@ -75,6 +78,7 @@ const TRACKED: Tracked[] = [
   { field: "company_contribution", format: percent, label: "Aportes patronales (%)", section: "aportes" },
   { field: "incidence_enabled", format: onOff, label: "Aguinaldo y vacacional", section: "aportes" },
   { field: "incidence_contribution", format: percent, label: "Aguinaldo y vacacional (%)", section: "aportes" },
+  { field: "leave_contribution", format: setOrMissing(percent), label: "Licencia (%)", section: "aportes" },
   { field: "bse_contribution", format: bsePercent, label: "BSE (%)", section: "aportes" },
 ];
 

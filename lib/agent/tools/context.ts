@@ -1,6 +1,7 @@
 import "server-only";
 
 import { getAgentBudget } from "@/data/agent/budgets";
+import { getBudgetCostSettings } from "@/data/budget-cost-settings";
 import { budgetOptionToFormValues } from "@/lib/agent/budget-calculation";
 import type { InvoiceFormContext } from "@/lib/agent/context";
 import type { Grounding } from "@/lib/agent/grounding";
@@ -38,12 +39,24 @@ export type BudgetBase = {
 
 type BaseInput = { budgetSlug: string | null; fromDefaults: boolean | null };
 
-const fromDefaults = (): BudgetBase => ({
-  source: "defaults",
-  name: "Presupuesto nuevo",
-  slug: null,
-  values: { ...defaultBudgetValues, name: "Presupuesto nuevo" },
-});
+// Como el Generador: hora nominal, licencia y gastos generales de
+// Configuración → Presupuestos (transporte recalculado no hace falta: no
+// depende de la hora).
+const fromDefaults = async (): Promise<BudgetBase> => {
+  const settings = await getBudgetCostSettings();
+  return {
+    source: "defaults",
+    name: "Presupuesto nuevo",
+    slug: null,
+    values: {
+      ...defaultBudgetValues,
+      name: "Presupuesto nuevo",
+      nominal_hour: settings.nominalHour,
+      leave_contribution: settings.leavePercent,
+      overhead_per_hour: settings.overheadPerHour,
+    },
+  };
+};
 
 // El presupuesto guardado sobre el que actúa una tool: el pedido por slug o,
 // si no, el que está en contexto. null si no hay ninguno guardado.

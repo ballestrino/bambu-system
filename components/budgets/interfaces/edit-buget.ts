@@ -13,6 +13,9 @@ export interface BudgetOption {
     bse_contribution?: number | null;
     // null: presupuesto anterior al IRAE (su precio no lo incluye).
     irae_percent?: number | null;
+    // null: presupuesto anterior a la licencia y los gastos generales.
+    leave_contribution?: number | null;
+    overhead_per_hour?: number | null;
     transportation_cost: number;
     products_price: number;
     products_iva: number;

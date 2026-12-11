@@ -4,7 +4,7 @@ import Link from "next/link";
 
 import { OfficialStatusBadge } from "@/components/budgets/budget-details/budget-detail-header";
 import { buildOfficialRow } from "@/components/official-budgets/list/official-list-model";
-import { UnlinkedMark } from "@/components/official-budgets/list/official-budgets-table";
+import { BelowCostMark, UnlinkedMark } from "@/components/official-budgets/list/official-budgets-table";
 import { OfficialRowActions } from "@/components/official-budgets/list/official-row-actions";
 import type { OfficialBudgetRowDto } from "@/components/official-budgets/types";
 
@@ -37,8 +37,10 @@ export const OfficialBudgetsCards = ({ budgets }: { budgets: OfficialBudgetRowDt
               <span className="text-[13.5px] font-semibold text-ops-text">{row.versionDate}</span>
             </span>
           </Link>
-          {row.productsPrice || !row.linked ? (
+          {row.productsPrice || !row.linked || row.belowCostFloor ? (
             <div className="flex flex-wrap items-center gap-1.5 text-[12.5px] text-ops-text-muted">
+              {row.belowCostFloor ? <BelowCostMark floor={row.belowCostFloor} /> : null}
+              {row.belowCostFloor ? <span>Piso {row.belowCostFloor} por hora</span> : null}
               {row.linked ? null : <UnlinkedMark />}
               {row.productsPrice ? <span>Con productos {row.productsPrice}</span> : null}
             </div>

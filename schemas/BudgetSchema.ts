@@ -20,6 +20,31 @@ export const BSE_DEFAULT_PERCENT = 5.2;
 // Bambú paga el 3 % de lo que factura sin IVA desde el régimen general.
 export const IRAE_DEFAULT_PERCENT = 3;
 
+// Sin fila en BudgetCostSettings (Configuración → Presupuestos), los
+// presupuestos nuevos y el piso de costo usan estos. Hora nominal del Grupo 19,
+// subgrupo 7 (recibos de noviembre 2026); se ajusta en enero y julio.
+export const NOMINAL_HOUR_DEFAULT = 236.81;
+// Licencia: 20 días pagos sin trabajar y la suplente que los cubre, en % de la
+// mano de obra. Aparte de aguinaldo y salario vacacional.
+export const LEAVE_DEFAULT_PERCENT = 7;
+// Gastos generales de la empresa (contador, Biller, supervisión, deudas del
+// BPS…): unos $ 27.000 al mes sobre unas 670 horas.
+export const OVERHEAD_DEFAULT_PER_HOUR = 40;
+
+export const BudgetCostSettingsSchema = z.object({
+  nominalHour: z.coerce.number().min(1, "La hora nominal tiene que ser mayor a 0").max(100000),
+  leavePercent: z.coerce.number().min(0, "No puede ser negativo").max(50, "La licencia no puede pasar de 50%"),
+  overheadPerHour: z.coerce.number().min(0, "No puede ser negativo").max(100000),
+});
+
+export type BudgetCostSettingsValues = z.infer<typeof BudgetCostSettingsSchema>;
+
+export const DEFAULT_BUDGET_COST_SETTINGS: BudgetCostSettingsValues = {
+  nominalHour: NOMINAL_HOUR_DEFAULT,
+  leavePercent: LEAVE_DEFAULT_PERCENT,
+  overheadPerHour: OVERHEAD_DEFAULT_PER_HOUR,
+};
+
 export const BudgetSchema = z.object({
   // Info
   name: z.string().min(1, "Name is required"),
@@ -44,6 +69,10 @@ export const BudgetSchema = z.object({
   // IRAE en % de lo facturado sin IVA, se suma al precio. null: presupuesto
   // anterior al IRAE, sin calcular.
   irae_percent: z.coerce.number().min(0).max(50, "El IRAE no puede pasar de 50%").nullable().default(null),
+  // Licencia en % de la mano de obra. null: presupuesto anterior, sin sumarla.
+  leave_contribution: z.coerce.number().min(0).max(50, "La licencia no puede pasar de 50%").nullable().default(null),
+  // Gastos generales en $ por hora del mes. null: presupuesto anterior.
+  overhead_per_hour: z.coerce.number().min(0, "No puede ser negativo").nullable().default(null),
 
   // Extra costs
   transportation_cost: z.coerce.number().min(0),
@@ -76,7 +105,7 @@ export const defaultBudgetValues: BudgetFormValues = {
   visits: 1,
   visit_type: "week",
   hours_per_visit: 4,
-  nominal_hour: 220,
+  nominal_hour: NOMINAL_HOUR_DEFAULT,
   nominal_salary: 0,
   employees: 1,
   
@@ -88,6 +117,8 @@ export const defaultBudgetValues: BudgetFormValues = {
   personal_enabled: true,
   bse_contribution: BSE_DEFAULT_PERCENT,
   irae_percent: IRAE_DEFAULT_PERCENT,
+  leave_contribution: LEAVE_DEFAULT_PERCENT,
+  overhead_per_hour: OVERHEAD_DEFAULT_PER_HOUR,
 
   transportation_cost: 224.64,
   products_price: 756,

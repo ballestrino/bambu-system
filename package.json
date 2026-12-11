@@ -25,6 +25,7 @@
     "check:budget-auth": "tsx scripts/check-budget-auth.ts",
     "check:budget-bse": "tsx scripts/check-budget-bse.ts",
     "check:budget-irae": "tsx scripts/check-budget-irae.ts",
+    "check:budget-real-cost": "tsx scripts/check-budget-real-cost.ts",
     "check:budget-cache": "tsx scripts/check-budget-cache.ts",
     "check:employee-accruals": "tsx scripts/check-employee-accruals.ts",
     "check:finance": "tsx scripts/check-finance.ts",

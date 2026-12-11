@@ -5,6 +5,7 @@ import { useFormContext, useWatch } from "react-hook-form";
 import { Info } from "lucide-react";
 
 import { BudgetCommitInput } from "@/components/budgets/create-budget/budget-commit-input";
+import { BudgetCostFloorNotice } from "@/components/budgets/create-budget/budget-cost-floor-notice";
 import { BudgetIraeRow } from "@/components/budgets/create-budget/budget-irae-row";
 import {
   formatBudgetDecimal,
@@ -108,6 +109,7 @@ export const BudgetPriceFields = () => {
           · $ {formatBudgetDecimal(pricing.minimumHourlyPrice)} por hora
         </p>
       </div>
+      <BudgetCostFloorNotice />
     </div>
   );
 };

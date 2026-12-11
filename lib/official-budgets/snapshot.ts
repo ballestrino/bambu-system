@@ -16,6 +16,8 @@ type GeneratorOption = {
   personal_contribution: number;
   bse_contribution?: number | null;
   irae_percent?: number | null;
+  leave_contribution?: number | null;
+  overhead_per_hour?: number | null;
   transportation_cost: number;
   products_price: number;
   products_iva: number;
@@ -136,6 +138,12 @@ const snapshotOption = (option: GeneratorOption, position: number) => {
       monthlyWorkloadKind: "ESTIMATE",
       calculatedPriceKind: "ESTIMATE",
       fixedPriceKind: "AUTHORITATIVE",
+      // Sin columna propia: licencia (dentro de las cargas) y gastos generales
+      // (dentro del costo del servicio). null: presupuesto anterior a ellos.
+      leavePercent: option.leave_contribution == null ? null : precise(option.leave_contribution),
+      leaveAmount: money(calculation.leaveVal),
+      overheadPerHour: option.overhead_per_hour == null ? null : money(option.overhead_per_hour),
+      overheadAmount: money(calculation.overheadCost),
     },
   };
 };

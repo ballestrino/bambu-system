@@ -14,8 +14,10 @@ import type { AgentBudgetChanges } from "@/schemas/agent-tools";
 // persiste, así "¿y si…?" no toca ningún presupuesto.
 export type BudgetOptionRow = Omit<BudgetFormValues,
   | "name" | "description" | "categoryIds" | "incidence_enabled" | "company_enabled" | "personal_enabled"
-  | "extras" | "bse_contribution" | "irae_percent"
-> & { has_products: boolean; extras?: unknown; bse_contribution?: number | null; irae_percent?: number | null };
+  | "extras" | "bse_contribution" | "irae_percent" | "leave_contribution" | "overhead_per_hour"
+> & { has_products: boolean; extras?: unknown } & Partial<Record<
+  "bse_contribution" | "irae_percent" | "leave_contribution" | "overhead_per_hour", number | null
+>>;
 
 type BudgetRow = {
   name: string;
@@ -46,6 +48,8 @@ export const budgetOptionToFormValues = (budget: BudgetRow): BudgetFormValues =>
     bse_contribution: option ? option.bse_contribution ?? null : defaultBudgetValues.bse_contribution,
     // Ni IRAE: su precio no lo incluye.
     irae_percent: option ? option.irae_percent ?? null : defaultBudgetValues.irae_percent,
+    leave_contribution: option ? option.leave_contribution ?? null : defaultBudgetValues.leave_contribution, // ni licencia
+    overhead_per_hour: option ? option.overhead_per_hour ?? null : defaultBudgetValues.overhead_per_hour,
     transportation_cost: base.transportation_cost, products_price: base.products_price,
     products_iva: base.products_iva, products_revenue_percent: base.products_revenue_percent,
     extras: readBudgetExtras(base.extras), // el JSON guardado, leído sin confiar en su forma
@@ -79,6 +83,8 @@ export const runBudgetCalculation = (values: BudgetFormValues) => {
     extras: roundMoney(totals.extrasCost),
     // Dentro de contributions y de serviceCost; aparte para poder explicarlo.
     bse: roundMoney(totals.bseVal),
+    leave: roundMoney(totals.leaveVal),
+    overhead: roundMoney(totals.overheadCost), // gastos generales, dentro de serviceCost
     // Va arriba del costo y la ganancia, dentro del precio sin IVA (sin productos).
     irae: roundMoney(totals.iraeAmountService),
     products: roundMoney(totals.products),
@@ -131,6 +137,8 @@ export const describeBudgetInputs = (values: BudgetFormValues) => ({
   bsePercent: values.bse_contribution ?? null,
   // null: anterior al IRAE, su precio no lo incluye (se calcula con calculateIrae).
   iraePercent: values.irae_percent ?? null,
+  leavePercent: values.leave_contribution ?? null, // null: anterior, su precio no los incluye
+  overheadPerHour: values.overhead_per_hour ?? null,
   ivaPercent: values.iva,
   contributions: {
     incidence: values.incidence_enabled ? values.incidence_contribution : 0,

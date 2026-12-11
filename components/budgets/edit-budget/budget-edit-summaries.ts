@@ -5,6 +5,7 @@ import {
 import type { CreatorStepId } from "@/components/budgets/create-budget/creator-steps";
 import { hasBse } from "@/lib/budget-bse";
 import { hasIrae } from "@/lib/budget-irae";
+import { hasBudgetValue } from "@/lib/budget-real-cost";
 import { sumBudgetExtras } from "@/lib/budget-extras";
 import type { BudgetFormValues } from "@/schemas/BudgetSchema";
 
@@ -33,6 +34,11 @@ export const summarizeSection = (step: CreatorStepId, values: Values, slug: stri
     case "costos": {
       const extras = Array.isArray(values.extras) ? values.extras.filter((extra) => Number(extra?.amount) > 0) : [];
       const parts = [`Transporte ${formatBudgetMoney(Number(values.transportation_cost) || 0)}`];
+      parts.push(
+        hasBudgetValue(values.overhead_per_hour)
+          ? `gastos generales $ ${formatBudgetNumber(Number(values.overhead_per_hour) || 0)}/h`
+          : "gastos generales sin sumar"
+      );
       if (extras.length) parts.push(`${extras.length} ${extras.length === 1 ? "extra" : "extras"} ${formatBudgetMoney(sumBudgetExtras(extras))}`);
       parts.push(Number(values.products_price) > 0 ? `productos ${formatBudgetMoney(Number(values.products_price))}` : "sin productos");
       return parts.join(" · ");
@@ -48,6 +54,7 @@ export const summarizeSection = (step: CreatorStepId, values: Values, slug: stri
         contribution("Personales", values.personal_enabled, values.personal_contribution),
         contribution("patronales", values.company_enabled, values.company_contribution),
         contribution("aguinaldo", values.incidence_enabled, values.incidence_contribution),
+        hasBudgetValue(values.leave_contribution) ? contribution("licencia", true, values.leave_contribution) : "licencia sin sumar",
         hasBse(values.bse_contribution) ? contribution("BSE", true, values.bse_contribution) : "BSE sin calcular",
       ].join(" · ");
   }
