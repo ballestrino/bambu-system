@@ -42,6 +42,21 @@ export const budgetChangesSchema = z.object({
     .describe(
       `true solo sin IRAE (iraePercent null): pone el ${IRAE_DEFAULT_PERCENT} % de lo facturado sin IVA y lo saca de los márgenes; el precio queda igual`
     ),
+  leave_contribution: z
+    .number()
+    .min(0)
+    .max(50)
+    .nullable()
+    .describe(
+      "Licencia en % de la mano de obra (la de Configuración → Presupuestos está en tus instrucciones). Ponerla en uno sin licencia (leavePercent null) sube el precio con la misma ganancia: solo si lo piden"
+    ),
+  overhead_per_hour: z
+    .number()
+    .min(0)
+    .nullable()
+    .describe(
+      "Gastos generales en $ por hora del mes (los de Configuración → Presupuestos están en tus instrucciones). Ponerlos en uno sin gastos generales (overheadPerHour null) sube el precio con la misma ganancia: solo si lo piden"
+    ),
   // El cálculo toma un IVA 0 como 22 (`|| 22`): aceptarlo mostraría importes
   // con IVA rotulados como sin IVA.
   iva: z

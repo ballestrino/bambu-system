@@ -151,7 +151,7 @@ export const CHANGEABLE_FIELDS = [
   "visits", "visit_type", "hours_per_visit", "employees", "nominal_hour", "revenue_percent",
   "products_price", "products_revenue_percent", "transportation_cost", "extras", "bse_contribution", "irae_percent", "iva",
   "incidence_enabled", "company_enabled", "personal_enabled",
-  "incidence_contribution", "company_contribution", "personal_contribution",
+  "incidence_contribution", "company_contribution", "personal_contribution", "leave_contribution", "overhead_per_hour",
 ] as const;
 
 // Aplica cambios como el formulario, que recalcula solo el precio final. Un

@@ -2,7 +2,8 @@ import "server-only";
 
 import { tool } from "ai";
 
-import { BUSINESS_PROFILE } from "@/lib/agent/business-profile";
+import { getBudgetCostSettings } from "@/data/budget-cost-settings";
+import { businessProfileWith } from "@/lib/agent/business-profile";
 import { formatMonthLabel, formatToday, getCurrentMonthKey } from "@/lib/agent/month";
 import { toolOk } from "@/lib/agent/tool-result";
 import { emptyInputSchema } from "@/schemas/agent-tools";
@@ -16,7 +17,7 @@ export const createBusinessTools = () => ({
       const month = getCurrentMonthKey();
       return toolOk({
         card: "business" as const,
-        profile: BUSINESS_PROFILE,
+        profile: businessProfileWith(await getBudgetCostSettings()),
         today: formatToday(),
         month,
         monthLabel: formatMonthLabel(month),

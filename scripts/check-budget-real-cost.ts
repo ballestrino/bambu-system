@@ -3,12 +3,14 @@ import assert from "node:assert/strict";
 import { buildBudgetSummary } from "../components/budgets/create-budget/budget-summary-model";
 import { buildOfficialDetailOption, officialContributions } from "../components/official-budgets/official-budget-model";
 import type { OfficialBudgetOptionDto } from "../components/official-budgets/types";
-import { budgetOptionToFormValues, describeBudgetInputs } from "../lib/agent/budget-calculation";
+import { budgetOptionToFormValues, CHANGEABLE_FIELDS, describeBudgetInputs } from "../lib/agent/budget-calculation";
+import { valuesFromInputs } from "../lib/agent/budget-draft";
+import { formatBusinessProfile } from "../lib/agent/business-profile";
 import { calculateBudgetTotals } from "../lib/budget-calculations";
 import { calculateCostFloor, isBelowCostFloor } from "../lib/budget-cost-floor";
 import { buildBudgetOptionRows } from "../lib/budget-option-rows";
 import { formatBudgetForAI } from "../lib/format-budget";
-import { officialCostFloor, type OfficialFloorOption } from "../lib/official-budgets/cost-floor";
+import { officialCostFloor, officialExtrasCost, type OfficialFloorOption } from "../lib/official-budgets/cost-floor";
 import { createOfficialBudgetSnapshot } from "../lib/official-budgets/snapshot";
 import {
   BudgetCostSettingsSchema,
@@ -92,6 +94,13 @@ assert.equal(reread.overhead_per_hour, null);
 near(calculateBudgetTotals(reread).priceNoTaxService, oldTotals.priceNoTaxService);
 assert.equal(describeBudgetInputs(reread).leavePercent, null);
 assert.match(formatBudgetForAI({ name: "Viejo", budgetOptions: [storedOld] }), /Licencia: sin sumar/);
+// An old agent card (inputs only) keeps them null; the profile follows Configuración.
+assert.equal(valuesFromInputs(describeBudgetInputs(reread), "Viejo").overhead_per_hour, null);
+assert.equal(valuesFromInputs(describeBudgetInputs(example), "Nuevo").leave_contribution, 7);
+assert.match(formatBusinessProfile({ nominalHour: 250, leavePercent: 8, overheadPerHour: 45 }), /hora nominal \$ 250.*licencia 8 %.*\$ 45 por hora/);
+assert.equal(BudgetCostSettingsSchema.safeParse({ nominalHour: 240, leavePercent: "", overheadPerHour: 40 }).success, false);
+
+assert.ok(CHANGEABLE_FIELDS.includes("leave_contribution") && CHANGEABLE_FIELDS.includes("overhead_per_hour"));
 
 // --- Summary: overhead row, its share of the bar.
 const summary = buildBudgetSummary(example, false);
@@ -142,6 +151,7 @@ const official = (visits: number, hours: number, netPrice: number): OfficialFloo
     netPrice,
     hourlyPrice: Math.round((netPrice / workload) * 100) / 100,
     calculatedProductsNetPrice: 0,
+    extrasCost: 0,
   };
 };
 const office = officialCostFloor([official(5, 8, 60000)], DEFAULT_BUDGET_COST_SETTINGS);
@@ -153,6 +163,12 @@ assert.equal(officialCostFloor([official(1, 4, 7794)], DEFAULT_BUDGET_COST_SETTI
 const productsOnly = { ...official(5, 8, 66000), hasProducts: true, calculatedProductsNetPrice: 6000 };
 near(officialCostFloor([productsOnly], DEFAULT_BUDGET_COST_SETTINGS)!.serviceHourly, 347.22);
 assert.equal(officialCostFloor([], DEFAULT_BUDGET_COST_SETTINGS), null);
+// Extras count in the floor, as in the Generador: what is left of the cost.
+const withExtras = { ...official(1, 4, 7794), extrasCost: 3000 };
+assert.equal(officialCostFloor([withExtras], DEFAULT_BUDGET_COST_SETTINGS)?.belowCost, true);
+near(officialExtrasCost({ ...snapOption, transportationCost: snapOption.transportationCost }), 0);
+const snapWithExtra = { ...snapOption, calculatedServiceCostBasis: snapOption.calculatedServiceCostBasis + 3000 };
+near(officialExtrasCost(snapWithExtra), 3000);
 
 const floors = [
   ["Oficina/Edificio 8 horas 5 veces por semana", 5, 8, 60000],

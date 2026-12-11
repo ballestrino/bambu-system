@@ -4,7 +4,11 @@ import {
   URUGUAY_PERSONAL_BPS_BASE_PERCENT,
 } from "@/lib/ops/finance/payroll-accruals";
 import { DEFAULT_OPS_TIMEZONE } from "@/lib/ops/timezone";
-import { defaultBudgetValues } from "@/schemas/BudgetSchema";
+import {
+  DEFAULT_BUDGET_COST_SETTINGS,
+  defaultBudgetValues,
+  type BudgetCostSettingsValues,
+} from "@/schemas/BudgetSchema";
 
 // Única fuente de los datos del negocio que usa el agente. Lo que ya existe
 // en el código se importa; check:agent-tools asserta el resto contra sus
@@ -45,10 +49,22 @@ export const BUSINESS_PROFILE = {
 const percent = (value: number) =>
   `${value.toLocaleString("es-UY", { maximumFractionDigits: 3 })} %`;
 
+// La hora nominal, la licencia y los gastos generales salen de Configuración →
+// Presupuestos (getBudgetCostSettings): sin ellos, los de BudgetSchema.
+export const businessProfileWith = (settings: BudgetCostSettingsValues = DEFAULT_BUDGET_COST_SETTINGS) => ({
+  ...BUSINESS_PROFILE,
+  budgetDefaults: {
+    ...BUSINESS_PROFILE.budgetDefaults,
+    nominalHour: settings.nominalHour,
+    leavePercent: settings.leavePercent,
+    overheadPerHour: settings.overheadPerHour,
+  },
+});
+
 // Bloque del prompt. Cada línea es un dato que el agente puede citar sin
 // llamar a una tool.
-export const formatBusinessProfile = () => {
-  const profile = BUSINESS_PROFILE;
+export const formatBusinessProfile = (settings?: BudgetCostSettingsValues) => {
+  const profile = businessProfileWith(settings);
   const defaults = profile.budgetDefaults;
   return [
     `- Empresa: ${profile.name}. Teléfono ${profile.phone}, web ${profile.website}.`,
@@ -59,8 +75,8 @@ export const formatBusinessProfile = () => {
     `- Productos: se estiman $ ${profile.productsPricePerFourHours} cada 4 horas de servicio, redondeado al múltiplo de $ ${profile.productsStep} más cercano (mínimo $ ${profile.productsStep}); margen opcional de ${percent(profile.productMarginPercent)}.`,
     `- Precio: el total mensual del servicio sin IVA sube al próximo múltiplo de $ ${profile.priceStep} (menos de $ ${profile.priceStep} más) ajustando el margen, y el precio por hora se da redondeado a pesos. Lo hacen los cálculos: citá sus importes.`,
     `- Aportes BPS: patronales ${percent(profile.employerBpsPercent)}, personales ${percent(profile.personalBpsPercent)}.`,
-    `- Presupuesto nuevo por defecto: ${defaults.employees} ${defaults.employees === 1 ? "empleada" : "empleadas"} (si no dicen cuántas), hora nominal $ ${defaults.nominalHour}, margen ${percent(defaults.revenuePercent)}, incidencia ${percent(defaults.incidencePercent)}, aportes patronales ${percent(defaults.companyPercent)} y personales ${percent(defaults.personalPercent)}, licencia ${percent(defaults.leavePercent)} de la mano de obra y gastos generales $ ${defaults.overheadPerHour} por hora (contador, Biller, supervisión, deudas del BPS). Estos valores se cambian en Configuración → Presupuestos: los cálculos parten de los de ahí.`,
-    "- Un presupuesto guardado sin licencia ni gastos generales (null) es anterior a ellos: su precio no los cubre y no se toca salvo que lo editen.",
+    `- Presupuesto nuevo por defecto: ${defaults.employees} ${defaults.employees === 1 ? "empleada" : "empleadas"} (si no dicen cuántas), hora nominal $ ${defaults.nominalHour}, margen ${percent(defaults.revenuePercent)}, incidencia ${percent(defaults.incidencePercent)}, aportes patronales ${percent(defaults.companyPercent)} y personales ${percent(defaults.personalPercent)}, licencia ${percent(defaults.leavePercent)} de la mano de obra y gastos generales $ ${defaults.overheadPerHour} por hora (contador, Biller, supervisión, deudas del BPS). La hora nominal, la licencia y los gastos generales son los de Configuración → Presupuestos, de donde parten los cálculos.`,
+    "- Un presupuesto guardado sin licencia ni gastos generales (null) es anterior a ellos: su precio no los cubre. Sumarlos (leave_contribution, overhead_per_hour) sube el precio con la misma ganancia; solo si lo piden.",
     `- ${profile.payrollInArrears}`,
     `- Zona horaria: ${profile.timeZone}. Firma de los correos: ${profile.signature}.`,
   ].join("\n");

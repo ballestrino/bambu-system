@@ -2,7 +2,7 @@
 
 import { getBudgetCostSettings } from "@/data/budget-cost-settings";
 import { getOfficialBudgetById, getOfficialBudgetList, getOfficialBudgets } from "@/data/official-budgets";
-import { officialCostFloor } from "@/lib/official-budgets/cost-floor";
+import { officialCostFloor, officialExtrasCost } from "@/lib/official-budgets/cost-floor";
 import type {
   OfficialBudgetDetailDto,
   OfficialBudgetListDto,
@@ -96,6 +96,7 @@ export const getOfficialBudgetListAction = async (filters: {
         netPrice: Number(option.netPrice),
         hourlyPrice: Number(option.hourlyPrice),
         calculatedProductsNetPrice: Number(option.calculatedProductsNetPrice),
+        extrasCost: officialExtrasCost(option),
       }));
       // Solo los activos: un archivado ya no se cotiza.
       const costFloor = row.status === "ACTIVE" ? officialCostFloor(floorOptions, settings) : null;

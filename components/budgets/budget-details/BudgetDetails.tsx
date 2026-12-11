@@ -5,8 +5,8 @@ import { BudgetHourlyPrice } from "@/components/budgets/common/BudgetHourlyPrice
 import { cn } from "@/lib/utils";
 import { calculateBudgetTotals } from "@/lib/budget-calculations";
 import { BudgetFormValues, defaultBudgetValues } from "@/schemas/BudgetSchema";
-import { BudgetProductProfitRow } from "@/components/budgets/common/BudgetProductProfitRow";
-import { hasBse } from "@/lib/budget-bse";
+import { BudgetDetailsContributions } from "@/components/budgets/budget-details/budget-details-contributions";
+import { BudgetDetailsProducts } from "@/components/budgets/budget-details/budget-details-products";
 import { readBudgetExtras } from "@/lib/budget-extras";
 
 type BudgetDetailsOption = Partial<Omit<BudgetFormValues, "extras">> & {
@@ -39,27 +39,15 @@ export const BudgetDetails = ({ option, title }: BudgetDetailsProps) => {
         totalHours,
         transport,
         extrasCost,
-        products,
-        personalVal,
-        incidenceVal,
-        companyVal,
-        bseVal,
-        leaveVal,
         overheadCost,
-        totalContribsExtra,
         costBasisNoProducts,
         revenueAmountService,
-        productRevenuePct,
         iraePercent,
         iraeAmountService,
-        iraeAmountProducts,
         priceNoTaxService,
         ivaAmountService,
         finalPriceService,
-        revenueAmountProducts,
         totalPreTaxWithProducts,
-        totalIvaWithProducts,
-        totalFinalWithProducts,
         hourlyPriceNoTaxService,
         hourlyPriceNoTaxWithProducts
     } = totals;
@@ -128,40 +116,7 @@ export const BudgetDetails = ({ option, title }: BudgetDetailsProps) => {
 
                 <hr className="my-2 border-t" />
 
-                {/* Visual Contribution Breakdown */}
-                <div className="space-y-2">
-                    <h4 className="font-semibold text-sm">Desglose de Contribuciones</h4>
-                    <div className="space-y-1 text-sm">
-                        <div className={cn("flex justify-between", !values.personal_enabled && "opacity-50 line-through")}>
-                            <span className="text-muted-foreground">Personales (Incluido)</span>
-                            <span>${personalVal.toFixed(2)}</span>
-                        </div>
-                        <div className={cn("flex justify-between", !values.company_enabled && "text-muted-foreground")}>
-                            <span className="text-muted-foreground">Patronales</span>
-                            <span>${companyVal.toFixed(2)}</span>
-                        </div>
-                        <div className={cn("flex justify-between", !values.incidence_enabled && "text-muted-foreground")}>
-                            <span className="text-muted-foreground">Aguinaldo y salario vacacional</span>
-                            <span>${incidenceVal.toFixed(2)}</span>
-                        </div>
-                        {leaveVal > 0 && (
-                            <div className="flex justify-between">
-                                <span className="text-muted-foreground">Licencia ({values.leave_contribution}%)</span>
-                                <span>${leaveVal.toFixed(2)}</span>
-                            </div>
-                        )}
-                        <div className="flex justify-between">
-                            <span className="text-muted-foreground">
-                                {hasBse(values.bse_contribution) ? `BSE (${values.bse_contribution}%)` : "BSE (sin calcular)"}
-                            </span>
-                            <span>${bseVal.toFixed(2)}</span>
-                        </div>
-                    </div>
-                    <div className="flex justify-between text-sm font-medium pt-1 border-t">
-                        <span>Costo de contribuciones</span>
-                        <span>${totalContribsExtra.toFixed(2)}</span>
-                    </div>
-                </div>
+                <BudgetDetailsContributions totals={totals} values={values} />
 
                 <hr className="my-2 border-t" />
 
@@ -201,42 +156,7 @@ export const BudgetDetails = ({ option, title }: BudgetDetailsProps) => {
                 </div>
 
                 {/* Products Section - Only if hasProducts is true */}
-                {hasProducts && (
-                    <>
-                        <hr className="my-4 border-t" />
-                        <div className="space-y-2">
-                            <h4 className="font-semibold text-sm uppercase text-muted-foreground tracking-wider mb-2">
-                                Productos
-                            </h4>
-                            <div className="space-y-2 pt-2">
-                                <div className="flex justify-between text-sm">
-                                    <span>Costo Productos</span>
-                                    <span>${products.toFixed(2)}</span>
-                                </div>
-                                <BudgetProductProfitRow
-                                    amount={revenueAmountProducts}
-                                    percentage={productRevenuePct}
-                                />
-                                {iraeAmountProducts > 0 && (
-                                    <div className="flex justify-between text-sm text-muted-foreground">
-                                        <span>IRAE de productos</span>
-                                        <span>${iraeAmountProducts.toFixed(2)}</span>
-                                    </div>
-                                )}
-
-                                <div className="flex justify-between text-sm text-muted-foreground">
-                                    <span>IVA ({ivaPct}%)</span>
-                                    <span>${totalIvaWithProducts.toFixed(2)}</span>
-                                </div>
-
-                                <div className="flex justify-between text-sm font-medium">
-                                    <span>Precio con IVA</span>
-                                    <span>${totalFinalWithProducts.toFixed(2)}</span>
-                                </div>
-                            </div>
-                        </div>
-                    </>
-                )}
+                {hasProducts && <BudgetDetailsProducts ivaPct={ivaPct} totals={totals} />}
 
                 <hr className="my-2 border-t" />
 

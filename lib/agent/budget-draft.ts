@@ -81,6 +81,9 @@ export const valuesFromInputs = (inputs: BudgetInputs, name: string): BudgetForm
     bse_contribution: inputs.bsePercent ?? null,
     // Ni IRAE.
     irae_percent: inputs.iraePercent ?? null,
+    // Ni licencia ni gastos generales: una salida de antes no los trae.
+    leave_contribution: inputs.leavePercent ?? null,
+    overhead_per_hour: inputs.overheadPerHour ?? null,
     iva: inputs.ivaPercent,
     incidence_enabled: incidence.enabled,
     incidence_contribution: incidence.percent,

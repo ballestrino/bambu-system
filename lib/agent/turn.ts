@@ -30,6 +30,7 @@ import {
 } from "@/lib/agent/proposal-store";
 import { serializeProposal } from "@/lib/agent/proposals";
 import { getAgentSkill } from "@/lib/agent/skills";
+import { getBudgetCostSettings } from "@/data/budget-cost-settings";
 import { buildAgentInstructionParts } from "@/lib/agent/system-prompt";
 import type { AgentChatRequest } from "@/schemas/agent";
 
@@ -119,11 +120,12 @@ const prepareStartedTurn = async ({
   await discardMessagesAfter(request.id, saved.createdAt);
   await expireDiscardedProposals(request.id, saved.createdAt);
 
-  const [history, memory, team, rows] = await Promise.all([
+  const [history, memory, team, rows, costSettings] = await Promise.all([
     loadConversationMessages(request.id),
     getPromptMemories(),
     getCurrentInstructions(),
     listConversationProposals(request.id),
+    getBudgetCostSettings(),
   ]);
   // El modelo ve el estado actual de cada propuesta, no el de cuando se hizo.
   const now = new Date();
@@ -155,6 +157,7 @@ const prepareStartedTurn = async ({
       memoryBlock,
       teamBlock,
       proposals,
+      costSettings,
     }),
   };
 };

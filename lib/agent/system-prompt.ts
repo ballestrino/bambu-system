@@ -5,6 +5,7 @@ import { MEMORY_RULE } from "@/lib/agent/memory";
 import { INSTRUCTIONS_RULE } from "@/lib/agent/team-instructions";
 import { formatProposalsForPrompt, type ProposalPromptItem } from "@/lib/agent/proposal-context";
 import type { AgentSkill } from "@/lib/agent/skills";
+import type { BudgetCostSettingsValues } from "@/schemas/BudgetSchema";
 
 // Instrucciones del agente. Puro: el check verifica la regla de precios y los
 // datos del negocio sin llamar al modelo.
@@ -104,6 +105,8 @@ export type AgentInstructionsInput = {
   // Las instrucciones del equipo (formatTeamInstructionsBlock), o null.
   teamBlock?: string | null;
   proposals?: ProposalPromptItem[];
+  // Configuración → Presupuestos; sin ella, los valores de BudgetSchema.
+  costSettings?: BudgetCostSettingsValues;
 };
 
 const joinBlocks = (blocks: (string | null | undefined)[]) => blocks.filter(Boolean).join("\n\n");
@@ -121,11 +124,12 @@ export const buildAgentInstructionParts = ({
   memoryBlock,
   teamBlock = null,
   proposals = [],
+  costSettings,
 }: AgentInstructionsInput) => ({
   fixed: joinBlocks([
     `Sos ${AGENT_NAME}, el agente de ${BUSINESS_PROFILE.name}, una empresa uruguaya de servicios de limpieza. Si te preguntan quién sos o cómo te llamás, sos ${AGENT_NAME}. Ayudás a quien administra Bambú System${actorName ? ` (${actorName})` : ""} con presupuestos, visitas, las casillas de correo, mensajes para clientes, la facturación y los números del negocio.`,
     TONE,
-    `Negocio:\n${formatBusinessProfile()}`,
+    `Negocio:\n${formatBusinessProfile(costSettings)}`,
     TOOL_POLICY,
     PRICE_RULE,
     skill.tools.includes("calculateBudget") ? NEW_BUDGET_RULE : null,
