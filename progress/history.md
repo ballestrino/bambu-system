@@ -2151,7 +2151,8 @@
   `claude-opus-5-6` (mismo precio y esfuerzo que los 5.5). El selector ya no
   ofrece Luna ni Sol; una conversación guardada con uno de esos modos sigue
   con el modo por defecto. Los ids y el enum quedan por el historial, sin
-  migración. Títulos y dictado siguen en OpenAI.
+  migración. Los títulos pasan de Luna 6 a Haiku 5.5
+  (`medium`); OpenAI queda solo para el dictado.
 - `@ai-sdk/anthropic` queda en 4.0.75: 4.0.127, la primera que conoce los 5.6,
   salió el mismo día.
 - Verificado: checks del agente, `check:ai-gateway`, `check:billing`, tsc,

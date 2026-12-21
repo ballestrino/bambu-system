@@ -27,12 +27,12 @@ assert.equal(resolveModelSpec("medio", gatewayEnv).modelId, "openai/gpt-6.1-sol"
 assert.equal(resolveModelSpec("alto", gatewayEnv).modelId, "anthropic/claude-sonnet-5");
 assert.equal(resolveModelSpec("alto", gatewayEnv).provider, "gateway");
 
-// --- Title: a small task, Luna 6 with medium reasoning. Its output tokens
+// --- Title: a small task, Haiku 5.5 with medium reasoning. Its output tokens
 // leave room for that reasoning.
 assert.deepEqual(resolveTitleModelSpec({}), {
-  provider: "openai", modelId: "gpt-6-luna", reasoning: "medium",
+  provider: "anthropic", modelId: "claude-haiku-5-5", reasoning: "medium",
 });
-assert.equal(resolveTitleModelSpec(gatewayEnv).modelId, "openai/gpt-6-luna");
+assert.equal(resolveTitleModelSpec(gatewayEnv).modelId, "anthropic/claude-haiku-5-5");
 assert.match(
   readFileSync(join(process.cwd(), "lib/agent/conversation-title.ts"), "utf8"),
   /TITLE_MAX_OUTPUT_TOKENS = 8_000;/

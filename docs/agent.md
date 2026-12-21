@@ -91,7 +91,7 @@ este documento describe lo que ya existe y se actualiza con cada feature.
   tools). `AgentUsageEvent` guarda tokens y costo por tipo (TURN, SKILL,
   TITLE) y modelo; sobrevive al borrado de la conversación (SET NULL) para que
   el gasto del mes no cambie.
-- El título sale del primer mensaje y después lo mejora Luna con `after()`,
+- El título sale del primer mensaje y después lo mejora Haiku con `after()`,
   mientras la conversación no tenga respuesta (también al reintentar un
   primer turno que falló) y solo si el título sigue siendo el provisorio del
   primer mensaje (`needsModelTitle`, `lib/agent/conversation-title-rules.ts`).
@@ -1060,14 +1060,15 @@ modelo (solo Claude desde el 2026-12-21) y después los esfuerzos de ese modelo
 | `bajo` (fuera del selector) | `gpt-6-luna` | `xhigh` | Historial |
 | `medio` (fuera del selector) | `gpt-6.1-sol` | `low` | Historial |
 | `alto` (fuera del selector) | `gpt-6.1-sol` | `medium` | Historial |
-| Título (interno) | `gpt-6-luna` | `medium` | Nombre corto de la conversación, con `after()` |
+| Título (interno) | `claude-haiku-5-5` | `medium` | Nombre corto de la conversación, con `after()` |
 
 - Desde el 2026-12-21 Sonnet y Opus son 5.6 y el selector no ofrece los
   modelos de OpenAI (`SELECTABLE_MODE_IDS`). Una conversación guardada en
   Bajo, Medio o Alto, o un navegador que recordaba uno, sigue con el modo por
   defecto; los mensajes y costos viejos no cambian. `AI_DEFAULT_MODE` con uno
-  de esos tres equivale a no configurarlo. OpenAI sigue en los títulos y el
-  dictado: `OPENAI_API_KEY` hace falta igual.
+  de esos tres equivale a no configurarlo. Los títulos también van con
+  Haiku 5.5 (antes Luna 6): OpenAI queda solo para el dictado, que necesita
+  `OPENAI_API_KEY`.
 - Opus 5.6 exige retención de datos de 30 días en la organización de
   Anthropic: con retención cero da 400 (volver con
   `AI_MODEL_OPUS_MEDIUM=claude-opus-5-5`).
@@ -1149,8 +1150,8 @@ Reglas:
 
 | Variable | Default | Efecto |
 | --- | --- | --- |
-| `OPENAI_API_KEY` | — | Requerida con `AI_PROVIDER=openai`: título y dictado |
-| `ANTHROPIC_API_KEY` | — | Modos de Claude con `AI_PROVIDER=openai`. Sin ella se ven deshabilitados |
+| `OPENAI_API_KEY` | — | Requerida con cualquier `AI_PROVIDER`: dictado |
+| `ANTHROPIC_API_KEY` | — | Modos de Claude y títulos con `AI_PROVIDER=openai`. Sin ella se ven deshabilitados |
 | `AI_PROVIDER` | `openai` | `openai` (directo: cada modelo a su proveedor, Responses API de OpenAI o Messages API de Anthropic) o `gateway` (Vercel AI Gateway) |
 | `AI_GATEWAY_API_KEY` | — | Clave del gateway. Sin ella se usa el OIDC del proyecto de Vercel: existe en los deploys y en local después de `vercel env pull`. El token local vence a las 12 horas; vencido, la llamada falla hasta volver a correr `vercel env pull` |
 | `AI_DEFAULT_MODE` | `haiku_high` | Un modo del selector; uno de OpenAI se ignora |

@@ -75,11 +75,11 @@ export const RECOMMENDED_AGENT_MODE: AgentMode = "haiku_high";
 // Lo que puede nombrar el historial, incluidos los modos de OpenAI.
 export type RecordedAgentMode = AgentMode;
 
-// El título de la conversación es una tarea chica: Luna 6 con razonamiento
+// El título de la conversación es una tarea chica: Haiku 5.5 con razonamiento
 // medio alcanza. Los turnos y los correos van con el modo elegido.
 // Corre con after(), así que no demora la respuesta.
 export const TITLE_MODEL_SPEC: ModeDefaults = {
-  modelId: "gpt-6-luna",
+  modelId: "claude-haiku-5-5",
   reasoning: "medium",
 };
 
