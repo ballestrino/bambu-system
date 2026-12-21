@@ -13,6 +13,7 @@ import { conversationListQuery, conversationQuery, refreshAfterTurn } from "@/co
 import type { AgentConversationDetail, AgentUIMessage } from "@/components/agent/types";
 import { latestConversationId } from "@/lib/agent/conversation-groups";
 import type { AgentConversationScope } from "@/lib/agent/conversation-scope";
+import { isSelectableMode } from "@/lib/ai/model-choices";
 import { DEFAULT_AGENT_MODE, type AgentMode } from "@/lib/ai/modes";
 
 export type TurnNotice = "stopped" | "interrupted";
@@ -113,10 +114,13 @@ export const useAgentSession = ({ scope, resumeLatest = true }: { scope: AgentCo
   // navegador, si sigue disponible (con su clave configurada).
   const preferred = usePreferredMode();
   const usablePreferred =
-    preferred && (!settings.data || settings.data.modes.some((option) => option.id === preferred && !option.missingKey))
+    preferred && isSelectableMode(preferred) && (!settings.data || settings.data.modes.some((option) => option.id === preferred && !option.missingKey))
       ? preferred
       : null;
-  const mode = modeOverride ?? saved?.mode ?? usablePreferred ?? settings.data?.defaultMode ?? DEFAULT_AGENT_MODE;
+  // Una conversación guardada con un modo de OpenAI sigue como una nueva: lo que
+  // muestra el selector es lo que se manda.
+  const savedMode = saved && isSelectableMode(saved.mode) ? saved.mode : null;
+  const mode = modeOverride ?? savedMode ?? usablePreferred ?? settings.data?.defaultMode ?? DEFAULT_AGENT_MODE;
 
   // El modo aplica a los turnos siguientes. Si la conversación ya existe en
   // la base se guarda ya; si no, viaja con el primer mensaje.

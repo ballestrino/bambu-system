@@ -3,8 +3,7 @@
 import { getRecentMessageUsage } from "@/data/agent/usage-estimates";
 import { toAgentErrorMessage } from "@/lib/agent/errors";
 import { estimateMessageCost, type MessageUsageSample } from "@/lib/agent/message-cost-estimate";
-import { isRecommendedMode } from "@/lib/ai/model-choices";
-import { AGENT_MODE_IDS } from "@/lib/ai/modes";
+import { SELECTABLE_MODE_IDS, isRecommendedMode } from "@/lib/ai/model-choices";
 import {
   PROVIDER_KEY_NAMES,
   hasProviderCredentials,
@@ -26,7 +25,7 @@ const readRecentUsage = async (): Promise<MessageUsageSample[]> => {
   }
 };
 
-// Los modos como los resuelve el servidor: el modelo real de cada uno (con
+// Los modos del selector como los resuelve el servidor: el modelo real de cada uno (con
 // los overrides AI_MODEL_* y AI_REASONING_*), el costo estimado por mensaje,
 // si su proveedor tiene clave (si no, la variable que falta) y el modo por
 // defecto (AI_DEFAULT_MODE). El cliente no puede leer esas variables.
@@ -36,7 +35,7 @@ export const getAgentSettings = async () => {
     const samples = await readRecentUsage();
     return {
       defaultMode: resolveDefaultMode(),
-      modes: AGENT_MODE_IDS.map((mode) => {
+      modes: SELECTABLE_MODE_IDS.map((mode) => {
         const spec = resolveModelSpec(mode);
         const available = hasProviderCredentials(spec.provider);
         return {

@@ -2144,3 +2144,17 @@
 - Verificado: `check:billing` (asserts nuevos), tsc, ESLint, `pnpm build`,
   `pnpm harness`. Sin `smoke-billing-delivery` ni prueba en pantalla: el
   `.env` apunta a producción.
+
+## 2026-12-21 - Sonnet y Opus 5.6, selector solo con Claude
+
+- `sonnet_high` y `opus_medium` pasan a `claude-sonnet-5-6` y
+  `claude-opus-5-6` (mismo precio y esfuerzo que los 5.5). El selector ya no
+  ofrece Luna ni Sol; una conversación guardada con uno de esos modos sigue
+  con el modo por defecto. Los ids y el enum quedan por el historial, sin
+  migración. Títulos y dictado siguen en OpenAI.
+- `@ai-sdk/anthropic` queda en 4.0.75: 4.0.127, la primera que conoce los 5.6,
+  salió el mismo día.
+- Verificado: checks del agente, `check:ai-gateway`, `check:billing`, tsc,
+  ESLint, build y el pedido armado para los 5.6 con una respuesta simulada.
+  Sin llamada real a la API ni prueba en pantalla. `check:agent-sheet` falla
+  como antes (`create-budget/Header.tsx` borrado).

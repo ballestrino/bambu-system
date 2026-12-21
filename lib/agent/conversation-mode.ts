@@ -9,5 +9,6 @@ export const toDbAgentMode = (mode: AgentMode) => mode.toUpperCase() as DbAgentM
 // Tal como se registró: el historial de costos.
 export const fromDbRecordedMode = (mode: DbAgentMode) => mode.toLowerCase() as RecordedAgentMode;
 
-// Los tres modos de la base están activos y conservan su selección.
+// La selección guardada. Si es un modo de OpenAI, el cliente usa otro
+// (use-agent-session.ts).
 export const fromDbAgentMode = (mode: DbAgentMode): AgentMode => fromDbRecordedMode(mode);

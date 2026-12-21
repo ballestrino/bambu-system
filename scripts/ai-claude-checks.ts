@@ -8,7 +8,7 @@ import { buildAgentInstructionParts } from "../lib/agent/system-prompt";
 import { AGENT_SKILLS } from "../lib/agent/skills";
 import type { AgentUIMessage } from "../lib/agent/messages";
 import { buildAgentCallSettings } from "../lib/ai/call-settings";
-import { AGENT_MODEL_CHOICES, defaultModeForChoice, findModelChoice } from "../lib/ai/model-choices";
+import { AGENT_MODEL_CHOICES, defaultModeForChoice, findModelChoice, isSelectableMode } from "../lib/ai/model-choices";
 import { hasProviderCredentials, resolveModelSpec } from "../lib/ai/model-spec";
 import { estimateUsageCost } from "../lib/ai/pricing";
 import { getAnthropicProvider } from "../lib/ai/providers";
@@ -18,33 +18,32 @@ import { EMPTY_USAGE } from "../lib/ai/usage";
 // Imported by check-ai-gateway.ts. Runs before its environment cleanup, so
 // every check passes its env explicitly.
 
-// --- Claude modes: Haiku 5.5 with high and xhigh, Sonnet 5.5 with high and
-// Opus 5.5 with medium, straight to Anthropic or through the gateway.
+// --- Claude modes: Haiku 5.5 with high and xhigh, Sonnet 5.6 with high and
+// Opus 5.6 with medium, straight to Anthropic or through the gateway.
 assert.deepEqual(resolveModelSpec("haiku_high", {}), {
   mode: "haiku_high", provider: "anthropic", modelId: "claude-haiku-5-5", reasoning: "high",
 });
 assert.equal(resolveModelSpec("haiku_xhigh", {}).reasoning, "xhigh");
 assert.deepEqual(
   [resolveModelSpec("sonnet_high", {}), resolveModelSpec("opus_medium", {})].map(({ modelId, reasoning }) => [modelId, reasoning]),
-  [["claude-sonnet-5-5", "high"], ["claude-opus-5-5", "medium"]]
+  [["claude-sonnet-5-6", "high"], ["claude-opus-5-6", "medium"]]
 );
 const gateway = resolveModelSpec("haiku_high", { AI_PROVIDER: "gateway" });
 assert.deepEqual([gateway.provider, gateway.modelId], ["gateway", "anthropic/claude-haiku-5-5"]);
 assert.throws(() => resolveModelSpec("haiku_high", { AI_MODEL_HAIKU_HIGH: "anthropic/claude-haiku-5-5" }), /AI_PROVIDER=gateway/);
 
-// --- The picker: models with their efforts, Haiku 5.5 Alto recommended.
+// --- The picker: only Claude models with their efforts, Haiku 5.5 Alto
+// recommended.
 assert.deepEqual(
   AGENT_MODEL_CHOICES.map((choice) => [choice.label, choice.modes.map((mode) => resolveModelSpec(mode, {}).reasoning)]),
   [
     ["Haiku 5.5", ["high", "xhigh"]],
-    ["Sonnet 5.5", ["high"]],
-    ["Opus 5.5", ["medium"]],
-    ["Luna 6", ["xhigh"]],
-    ["Sol 6.1", ["low", "medium"]],
+    ["Sonnet 5.6", ["high"]],
+    ["Opus 5.6", ["medium"]],
   ]
 );
 assert.equal(defaultModeForChoice(findModelChoice("haiku_xhigh")), "haiku_high");
-assert.equal(defaultModeForChoice(findModelChoice("alto")), "medio");
+(["bajo", "medio", "alto"] as const).forEach((mode) => assert.equal(isSelectableMode(mode), false));
 
 // --- Credentials: a mode without its vendor key is shown disabled.
 assert.equal(hasProviderCredentials("anthropic", {}), false);
@@ -53,12 +52,14 @@ assert.equal(hasProviderCredentials("openai", { ANTHROPIC_API_KEY: "key" }), fal
 assert.equal(hasProviderCredentials("gateway", { VERCEL: "1" }), true);
 
 // --- Prices from platform.claude.com (2026-10-09). 8,000 uncached + 2,000
-// cached + 1,000 output; Opus and Sonnet 5.5 read cache at 0.05x input.
+// cached + 1,000 output; Opus and Sonnet 5.5 and 5.6 read cache at 0.05x input.
 const usage = { ...EMPTY_USAGE, inputTokens: 10_000, cachedInputTokens: 2_000, outputTokens: 1_000, reasoningTokens: 400 };
 assert.deepEqual(estimateUsageCost("claude-haiku-5-5", usage, {}), { costUsd: 0.00132, priced: true });
 assert.deepEqual(estimateUsageCost("anthropic/claude-haiku-5-5", usage, {}), { costUsd: 0.00132, priced: true });
 assert.deepEqual(estimateUsageCost("claude-sonnet-5-5", usage, {}), { costUsd: 0.0262, priced: true });
 assert.deepEqual(estimateUsageCost("claude-opus-5-5", usage, {}), { costUsd: 0.0524, priced: true });
+assert.deepEqual(estimateUsageCost("claude-sonnet-5-6", usage, {}), { costUsd: 0.0262, priced: true });
+assert.deepEqual(estimateUsageCost("anthropic/claude-opus-5-6", usage, {}), { costUsd: 0.0524, priced: true });
 // 5-minute cache writes cost 1.25x input.
 assert.deepEqual(
   estimateUsageCost("claude-opus-5-5", { ...EMPTY_USAGE, inputTokens: 1e6, cacheWriteTokens: 1e6 }, {}),
@@ -67,7 +68,7 @@ assert.deepEqual(
 
 // --- Call settings: effort, summarized adaptive thinking that drops a stale
 // block instead of failing, parallel tools, prompt caching and the
-// pseudonymous user id. Opus and Sonnet 5.5 fall back on a refusal.
+// pseudonymous user id. Opus and Sonnet fall back on a refusal.
 const previousKey = process.env.ANTHROPIC_API_KEY;
 delete process.env.ANTHROPIC_API_KEY;
 assert.throws(() => getAnthropicProvider(), /Falta configurar ANTHROPIC_API_KEY/);

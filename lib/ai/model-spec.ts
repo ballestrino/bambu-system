@@ -1,3 +1,4 @@
+import { isSelectableMode } from "@/lib/ai/model-choices";
 import {
   AGENT_MODE_IDS,
   AGENT_REASONING_LEVELS,
@@ -125,11 +126,9 @@ export const hasProviderCredentials = (provider: AiProvider, env: AiEnv = proces
     ? hasGatewayCredentials(env)
     : Boolean(readAiEnv(env, PROVIDER_KEY_NAMES[provider]));
 
-// AI_DEFAULT_MODE manda. Sin él, Haiku 5.5 Alto; si Anthropic no tiene clave
-// todavía, Bajo (Luna 6), para que una conversación nueva no falle.
+// AI_DEFAULT_MODE manda si nombra un modo del selector. Sin él, o con uno de
+// OpenAI (ya no se ofrecen), Haiku 5.5 Alto.
 export const resolveDefaultMode = (env: AiEnv = process.env): AgentMode => {
   const configured = readChoice(env, "AI_DEFAULT_MODE", AGENT_MODE_IDS);
-  if (configured) return configured;
-  const spec = resolveModelSpec(DEFAULT_AGENT_MODE, env);
-  return hasProviderCredentials(spec.provider, env) ? DEFAULT_AGENT_MODE : "bajo";
+  return configured && isSelectableMode(configured) ? configured : DEFAULT_AGENT_MODE;
 };

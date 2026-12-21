@@ -36,7 +36,7 @@ este documento describe lo que ya existe y se actualiza con cada feature.
   por mensaje; el modelo los lee como tabla y `compareHoursSheet` los compara
   con las visitas de cada empleada (ver "Planillas de horas").
 - Claude (feature 25): Haiku 5.5 (Alto y Extra alto, el recomendado y por
-  defecto), Sonnet 5.5 (Alto) y Opus 5.5 (Medio) junto a los de OpenAI. El
+  defecto), Sonnet 5.6 (Alto) y Opus 5.6 (Medio); los de OpenAI ya no se ofrecen. El
   composer elige modelo y después esfuerzo, con el costo por mensaje de cada
   uno (ver "Modos" y "Claude").
 - Correo (feature 32): el agente lee en vivo las casillas de Hostinger
@@ -1048,23 +1048,31 @@ Lugar / cliente, Entrada, Salida, Horas y Extra.
 ## Modos
 
 Cada modo es un modelo con un esfuerzo. El selector del composer muestra el
-modelo (agrupado por proveedor) y después los esfuerzos de ese modelo
+modelo (solo Claude desde el 2026-12-21) y después los esfuerzos de ese modelo
 (`lib/ai/model-choices.ts`), cada uno con su costo por mensaje.
 
 | Modo (id) | Modelo | Esfuerzo | Uso |
 | --- | --- | --- | --- |
 | `haiku_high` (default, recomendado) | `claude-haiku-5-5` | `high` | Rápido y económico, el de todos los días |
 | `haiku_xhigh` | `claude-haiku-5-5` | `xhigh` | Haiku pensando más |
-| `sonnet_high` | `claude-sonnet-5-5` | `high` | Correos y presupuestos complejos |
-| `opus_medium` | `claude-opus-5-5` | `medium` | Análisis exigentes |
-| `bajo` | `gpt-6-luna` | `xhigh` | Económico y razona a fondo |
-| `medio` | `gpt-6.1-sol` | `low` | Sol 6.1 para tareas más exigentes |
-| `alto` | `gpt-6.1-sol` | `medium` | Más razonamiento para análisis y presupuestos complejos |
+| `sonnet_high` | `claude-sonnet-5-6` | `high` | Correos y presupuestos complejos |
+| `opus_medium` | `claude-opus-5-6` | `medium` | Análisis exigentes |
+| `bajo` (fuera del selector) | `gpt-6-luna` | `xhigh` | Historial |
+| `medio` (fuera del selector) | `gpt-6.1-sol` | `low` | Historial |
+| `alto` (fuera del selector) | `gpt-6.1-sol` | `medium` | Historial |
 | Título (interno) | `gpt-6-luna` | `medium` | Nombre corto de la conversación, con `after()` |
 
+- Desde el 2026-12-21 Sonnet y Opus son 5.6 y el selector no ofrece los
+  modelos de OpenAI (`SELECTABLE_MODE_IDS`). Una conversación guardada en
+  Bajo, Medio o Alto, o un navegador que recordaba uno, sigue con el modo por
+  defecto; los mensajes y costos viejos no cambian. `AI_DEFAULT_MODE` con uno
+  de esos tres equivale a no configurarlo. OpenAI sigue en los títulos y el
+  dictado: `OPENAI_API_KEY` hace falta igual.
+- Opus 5.6 exige retención de datos de 30 días en la organización de
+  Anthropic: con retención cero da 400 (volver con
+  `AI_MODEL_OPUS_MEDIUM=claude-opus-5-5`).
 - Desde el 2026-10-09 el default es Haiku 5.5 Alto. Sin `ANTHROPIC_API_KEY`
-  (o sin gateway) el default es Bajo, para que una conversación nueva no
-  falle, y los modelos de Claude se ven deshabilitados con "Falta configurar
+  (o sin gateway) los modelos se ven deshabilitados con "Falta configurar
   ANTHROPIC_API_KEY". `AI_DEFAULT_MODE` manda salvo que el navegador
   recuerde otro: desde la 68, una conversación nueva arranca con el último
   modo elegido (`localStorage` `bambu.agent.mode`) si sigue disponible.
@@ -1141,11 +1149,11 @@ Reglas:
 
 | Variable | Default | Efecto |
 | --- | --- | --- |
-| `OPENAI_API_KEY` | — | Requerida con `AI_PROVIDER=openai`: modos de OpenAI, título y dictado |
-| `ANTHROPIC_API_KEY` | — | Modos de Claude con `AI_PROVIDER=openai`. Sin ella se ven deshabilitados y el default es Bajo |
+| `OPENAI_API_KEY` | — | Requerida con `AI_PROVIDER=openai`: título y dictado |
+| `ANTHROPIC_API_KEY` | — | Modos de Claude con `AI_PROVIDER=openai`. Sin ella se ven deshabilitados |
 | `AI_PROVIDER` | `openai` | `openai` (directo: cada modelo a su proveedor, Responses API de OpenAI o Messages API de Anthropic) o `gateway` (Vercel AI Gateway) |
 | `AI_GATEWAY_API_KEY` | — | Clave del gateway. Sin ella se usa el OIDC del proyecto de Vercel: existe en los deploys y en local después de `vercel env pull`. El token local vence a las 12 horas; vencido, la llamada falla hasta volver a correr `vercel env pull` |
-| `AI_DEFAULT_MODE` | `haiku_high` (`bajo` sin clave de Anthropic) | Cualquier id de la tabla de modos |
+| `AI_DEFAULT_MODE` | `haiku_high` | Un modo del selector; uno de OpenAI se ignora |
 | `AI_MODEL_<MODO>` | tabla de modos | Id del modelo del modo, en mayúsculas (`BAJO`, `HAIKU_HIGH`…). Un id `claude-*` va a Anthropic |
 | `AI_REASONING_<MODO>` | tabla de modos | `provider-default`, `none`, `minimal`, `low`, `medium`, `high` o `xhigh` |
 | `HOSTINGER_IMAP_HOST`, `HOSTINGER_IMAP_PORT`, `HOSTINGER_IMAP_SECURE` | —, 993, `true` | Servidor IMAP de las dos casillas |
@@ -1181,17 +1189,18 @@ AI_PRICE_ANTHROPIC_CLAUDE_SONNET_5=3,0.3,15,3.75
 
 - `@ai-sdk/anthropic` 4.0.75 (la última que pnpm aceptaba el 2026-10-09 por
   `minimumReleaseAge`; ya conoce `claude-haiku-5-5`, el `effort` con `xhigh`
-  y `blockBinding`), a la Messages API con `ANTHROPIC_API_KEY`.
+  y `blockBinding`; a los 5.6 los trata como Opus 5 y Sonnet 5, y el pedido
+  sale igual. 4.0.127 es la primera que los conoce), a la Messages API con `ANTHROPIC_API_KEY`.
 - Opciones (`buildAnthropicOptions`, `lib/ai/call-settings.ts`): pensamiento
   `adaptive` con `display: "summarized"` (se ve como el razonamiento de
   OpenAI), el `effort` del modo, tools en paralelo
   (`disableParallelToolUse: false`), `cacheControl` arriba (OpenAI cachea
   solo; Claude necesita la marca, y cada paso del turno lee de caché lo del
   anterior), `metadata.userId` seudónimo y, en Opus y
-  Sonnet 5.5, `fallbacks: "default"`: un "refusal" de sus safeguards se
+  Sonnet, `fallbacks: "default"`: un "refusal" de sus safeguards se
   reintenta en otro modelo dentro de la llamada (Haiku no tiene fallback).
 - Claude no apaga el razonamiento: `none` y `minimal` van como `low`. Opus y
-  Sonnet 5.5 rechazan `tool_choice` forzado: el agente usa `auto`, y la salida
+  Sonnet rechazan `tool_choice` forzado: el agente usa `auto`, y la salida
   estructurada de `draftEmail` va con `output_format` nativo (el SDK lo elige
   para estos modelos).
 - Caché en partes (62, `lib/agent/prompt-cache.ts`): las instrucciones van
@@ -1204,8 +1213,8 @@ AI_PRICE_ANTHROPIC_CLAUDE_SONNET_5=3,0.3,15,3.75
   real de Sonnet 5.5 con 6 pasos de ~36k tokens pagó el 73 % en la escritura
   de caché del primer paso.
 - Pensamiento ligado: Claude ata cada bloque al modelo y a la conversación
-  exacta que lo produjo, y en cuentas creadas desde el 2026-08-31 reenviar un
-  bloque sobre un historial cambiado da 400. El historial del agente no es
+  exacta que lo produjo, y reenviar un bloque sobre un historial cambiado da
+  400 (con 5.6, en todas las cuentas). El historial del agente no es
   append-only (propuestas vivas en el prompt y en las salidas `propose*`,
   imágenes viejas como aviso, ventana de 24), así que
   `prepareHistoryForModel` (`lib/agent/model-history.ts`) no le reenvía a
@@ -1233,10 +1242,12 @@ en USD por millón de tokens:
 | `claude-haiku-5-5` | 0.10 | 0.01 | 0.125 | 0.50 |
 | `claude-sonnet-5-5` | 2.00 | 0.10 | 2.50 | 10.00 |
 | `claude-opus-5-5` | 4.00 | 0.20 | 5.00 | 20.00 |
+| `claude-sonnet-5-6` | 2.00 | 0.10 | 2.50 | 10.00 |
+| `claude-opus-5-6` | 4.00 | 0.20 | 5.00 | 20.00 |
 
 - Claude, de <https://platform.claude.com/docs/en/about-claude/pricing>
   (2026-10-09). La escritura es la de 5 minutos (1,25 veces la entrada), la
-  que usa el agente; Opus y Sonnet 5.5 leen de caché a 0,05 veces la entrada.
+  que usa el agente; Opus y Sonnet 5.5 y 5.6 leen de caché a 0,05 veces la entrada.
   Haiku 5.5 cobra 5 veces más con prompts de más de 100K tokens: no se modela,
   el historial queda muy por debajo. Con el gateway, `anthropic/<id>` comparte
   precio con el id directo.
@@ -1294,13 +1305,12 @@ en USD por millón de tokens:
   `CREATE_VISITS`.
 
 - `pnpm check:ai-gateway`: los siete modos y los modelos del selector, Claude
-  directo y por gateway, el default (Haiku con clave, Bajo sin ella), las
+  directo y por gateway, el default (Haiku), las
   credenciales por proveedor, los precios de Claude, las opciones de
   Anthropic (esfuerzo, pensamiento, caché, fallback) y el historial sin el
   razonamiento anterior (`scripts/ai-claude-checks.ts`); modos de OpenAI
   (Bajo Luna 6 xhigh, Medio Sol 6.1
-  low y Alto Sol 6.1 medium, los tres aceptados en ruta y entorno, una
-  conversación conserva su selección, el historial conserva el modo,
+  low y Alto Sol 6.1 medium, fuera del selector pero aceptados en la ruta, el historial conserva el modo,
   el enum de la base con todos los modos y las etiquetas de
   cada generación, en `scripts/ai-mode-checks.ts`), overrides, prefijo del
   gateway, errores de entorno, identificador de seguridad estable y distinto
