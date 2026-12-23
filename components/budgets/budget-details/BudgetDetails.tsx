@@ -8,6 +8,8 @@ import { BudgetFormValues, defaultBudgetValues } from "@/schemas/BudgetSchema";
 import { BudgetDetailsContributions } from "@/components/budgets/budget-details/budget-details-contributions";
 import { BudgetDetailsProducts } from "@/components/budgets/budget-details/budget-details-products";
 import { readBudgetExtras } from "@/lib/budget-extras";
+import { marginsFromTotals } from "@/lib/budget-margin";
+import { formatMarginPair } from "@/lib/budget-margin-level";
 
 type BudgetDetailsOption = Partial<Omit<BudgetFormValues, "extras">> & {
     extras?: unknown;
@@ -52,7 +54,8 @@ export const BudgetDetails = ({ option, title }: BudgetDetailsProps) => {
         hourlyPriceNoTaxWithProducts
     } = totals;
 
-    const revenuePct = Number(values.revenue_percent) || 0;
+    // Ganancia del servicio: margen sobre precio y recargo sobre costo.
+    const serviceMargins = formatMarginPair(marginsFromTotals(totals).service);
     const ivaPct = Number(values.iva) || 0;
     const hasProducts = option.has_products;
 
@@ -130,7 +133,7 @@ export const BudgetDetails = ({ option, title }: BudgetDetailsProps) => {
                         <span>${costBasisNoProducts.toFixed(2)}</span>
                     </div>
                     <div className="flex justify-between text-sm text-green-600">
-                        <span>Ganancia ({revenuePct}%)</span>
+                        <span>Ganancia ({serviceMargins})</span>
                         <span>${revenueAmountService.toFixed(2)}</span>
                     </div>
                     {iraeAmountService > 0 && (

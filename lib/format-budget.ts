@@ -17,6 +17,9 @@ interface BudgetOption {
     irae_percent?: number | null;
     leave_contribution?: number | null;
     overhead_per_hour?: number | null;
+    margin_mode?: string;
+    price_margin?: number | null;
+    cost_markup?: number | null;
 }
 
 export interface BudgetContext {
@@ -50,10 +53,10 @@ function formatExtraCosts(source: ExtraCostsSource): string {
         : '     - Sin extras';
     const bseText = hasBse(source.bse_contribution)
         ? `${source.bse_contribution}% del sueldo nominal`
-        : 'sin calcular (presupuesto anterior al BSE; calculateBse lo agrega sacándolo del margen, con el mismo precio)';
+        : 'sin calcular (presupuesto anterior al BSE; calculateBse lo agrega sacándolo de la ganancia, con el mismo precio)';
     const iraeText = hasIrae(source.irae_percent)
         ? `${source.irae_percent}% de lo facturado sin IVA, incluido en el precio`
-        : 'sin calcular (presupuesto anterior al IRAE: su precio no lo incluye; calculateIrae lo agrega sacándolo del margen, con el mismo precio)';
+        : 'sin calcular (presupuesto anterior al IRAE: su precio no lo incluye; calculateIrae lo agrega sacándolo de la ganancia, con el mismo precio)';
     const leaveText = hasBudgetValue(source.leave_contribution)
         ? `${source.leave_contribution}% de la mano de obra`
         : 'sin sumar (presupuesto anterior a la licencia: su precio no la cubre)';
@@ -61,6 +64,21 @@ function formatExtraCosts(source: ExtraCostsSource): string {
         ? `$${source.overhead_per_hour} por hora del mes`
         : 'sin sumar (presupuesto anterior: su precio no los cubre)';
     return `   Extras del mes:\n${extrasText}\n   Licencia: ${leaveText}\n   Gastos generales: ${overheadText}\n   BSE: ${bseText}\n   IRAE: ${iraeText}`;
+}
+
+// Los dos porcentajes guardados de la opción, con su nombre: el modelo no
+// tiene que decir "margen" a secas.
+function formatOptionMargins(opt: BudgetOption): string {
+    const priceMargin = typeof opt.price_margin === "number" ? opt.price_margin : null;
+    const costMarkup = typeof opt.cost_markup === "number" ? opt.cost_markup : null;
+    if (priceMargin === null && costMarkup === null) return "";
+    const parts = [
+        priceMargin === null ? null : `margen sobre precio ${priceMargin.toFixed(2)}%`,
+        costMarkup === null ? null : `recargo sobre costo ${costMarkup.toFixed(2)}%`,
+    ].filter(Boolean).join(" · ");
+    const mode = opt.margin_mode === "price_margin" ? "margen sobre precio" : "recargo sobre costo";
+    return `
+     - Ganancia: ${parts} (se calculó por ${mode})`;
 }
 
 function formatScope(visits?: number, visitType?: string, hours?: number): string {
@@ -114,7 +132,7 @@ export function formatBudgetForAI(budget: BudgetContext): string {
             return `   OPCIÓN ${index + 1} - ${type}:
      - Precio SIN IVA: $${priceNoIva.toFixed(2)}
      - Monto IVA (${rawIvaRate}%): $${ivaAmount.toFixed(2)}
-     - Precio FINAL (Con IVA): $${totalPrice.toFixed(2)}`;
+     - Precio FINAL (Con IVA): $${totalPrice.toFixed(2)}${formatOptionMargins(opt)}`;
         }).join('\n\n');
     } 
     else {
@@ -139,7 +157,7 @@ export function formatBudgetForAI(budget: BudgetContext): string {
         optionsText = `   CONFIGURACIÓN ACTUAL DEL FORMULARIO (${type}):
      - Precio SIN IVA: $${priceNoIva.toFixed(2)}
      - Monto IVA (${rawIvaRate}%): $${ivaAmount.toFixed(2)}
-     - Precio FINAL (Con IVA): $${totalPrice.toFixed(2)}`;
+     - Precio FINAL (Con IVA): ${totalPrice.toFixed(2)}`;
     }
 
     return `

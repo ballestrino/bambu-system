@@ -26,7 +26,7 @@ export const CREATOR_STEPS = [
     id: "precio",
     label: "Precio",
     description: "Elegí qué número fijás vos; los otros dos se calculan. El IRAE se suma al precio.",
-    fields: ["revenue_percent", "irae_percent", "iva"],
+    fields: ["revenue_percent", "margin_mode", "irae_percent", "iva"],
   },
   {
     id: "aportes",

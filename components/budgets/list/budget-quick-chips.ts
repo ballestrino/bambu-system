@@ -65,6 +65,16 @@ export const BUDGET_QUICK_CHIP_GROUPS: BudgetQuickChipGroup[] = [
   },
   { key: "hours", label: "Horas", chips: [hours(2), hours(3), hours(4), hours(6)] },
   {
+    // Por el margen sobre precio de cualquier opción, con los cortes de Configuración.
+    key: "margin",
+    label: "Margen",
+    chips: [
+      exactChip("margin-low", "Bajo (amarillo)", { marginLevel: "low" }),
+      exactChip("margin-very-low", "Muy bajo (naranja)", { marginLevel: "very_low" }),
+      exactChip("margin-critical", "Crítico (rojo)", { marginLevel: "critical" }),
+    ],
+  },
+  {
     key: "updated",
     label: "Actualizado",
     chips: [recent(7, "Últimos 7 días"), recent(30, "Últimos 30 días")],

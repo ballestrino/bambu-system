@@ -1,5 +1,6 @@
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import type { MarginRangeKey } from "./use-budget-filters"
 
 interface PricesFiltersProps {
     minPrice: string
@@ -14,7 +15,14 @@ interface PricesFiltersProps {
     setMinNominalHour: (val: string) => void
     maxNominalHour: string
     setMaxNominalHour: (val: string) => void
+    marginRanges: Record<MarginRangeKey, string>
+    setMarginRange: (key: MarginRangeKey, value: string) => void
 }
+
+const MARGIN_RANGES = [
+    { label: "Margen sobre precio (%)", min: "minPriceMargin", max: "maxPriceMargin" },
+    { label: "Recargo sobre costo (%)", min: "minCostMarkup", max: "maxCostMarkup" },
+] as const
 
 export function PricesFilters({
     minPrice,
@@ -28,7 +36,9 @@ export function PricesFilters({
     minNominalHour,
     setMinNominalHour,
     maxNominalHour,
-    setMaxNominalHour
+    setMaxNominalHour,
+    marginRanges,
+    setMarginRange,
 }: PricesFiltersProps) {
     return (
         <div className="space-y-4 animate-in fade-in-50 duration-300">
@@ -54,7 +64,7 @@ export function PricesFilters({
             </div>
 
             <div className="grid gap-2">
-                <Label>Ganancia</Label>
+                <Label>Ganancia ($)</Label>
                 <div className="flex items-center gap-2">
                     <Input
                         placeholder="Min"
@@ -73,6 +83,17 @@ export function PricesFilters({
                     />
                 </div>
             </div>
+
+            {MARGIN_RANGES.map((range) => (
+                <div className="grid gap-2" key={range.label}>
+                    <Label>{range.label}</Label>
+                    <div className="flex items-center gap-2">
+                        <Input placeholder="Min" type="number" value={marginRanges[range.min]} onChange={(e) => setMarginRange(range.min, e.target.value)} className="h-8" />
+                        <span className="text-muted-foreground">-</span>
+                        <Input placeholder="Max" type="number" value={marginRanges[range.max]} onChange={(e) => setMarginRange(range.max, e.target.value)} className="h-8" />
+                    </div>
+                </div>
+            ))}
 
             <div className="grid gap-2">
                 <Label>Hora Nominal</Label>

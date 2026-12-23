@@ -1,6 +1,7 @@
 import "server-only";
 
 import { tool } from "ai";
+import { getBudgetCostSettings } from "@/data/budget-cost-settings";
 
 import { findAgentBudgetsByService, getAgentBudget, type AgentBudget } from "@/data/agent/budgets";
 import { addToolGrounding } from "@/lib/agent/grounding";
@@ -107,7 +108,7 @@ export const createProposalTools = (ctx: AgentToolContext) => ({
       runTool("proposeCreateBudget", async () => {
         const base = await resolveBudgetBase(ctx, input);
         if ("error" in base) return toolError("not_found", base.error);
-        const built = buildCreateBudgetProposal({ base, ...input });
+        const built = buildCreateBudgetProposal({ base, ...input, thresholds: await getBudgetCostSettings() });
         if (!built.ok) return toolError(built.code, built.message);
         if (built.summary.slug && (await getAgentBudget({ slug: built.summary.slug }))) {
           return slugTaken(built.summary.slug);
@@ -125,7 +126,7 @@ export const createProposalTools = (ctx: AgentToolContext) => ({
       runTool("proposeUpdateBudget", async () => {
         const target = await loadTarget(ctx, input.budgetSlug);
         if (!target.ok) return target.error;
-        const built = buildUpdateBudgetProposal({ budget: target.budget, ...input });
+        const built = buildUpdateBudgetProposal({ budget: target.budget, ...input, thresholds: await getBudgetCostSettings() });
         if (!built.ok) return toolError(built.code, built.message);
         const { newSlug } = built.payload;
         if (newSlug !== target.budget.slug && (await getAgentBudget({ slug: newSlug }))) {

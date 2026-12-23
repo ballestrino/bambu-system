@@ -5,6 +5,7 @@ import { useFormContext, useWatch } from "react-hook-form";
 
 import { BudgetCompositionBar } from "@/components/budgets/common/budget-composition-bar";
 import { BudgetCostFloorNotice } from "@/components/budgets/create-budget/budget-cost-floor-notice";
+import { BudgetMarginNotice } from "@/components/budgets/create-budget/budget-margin-notice";
 import { buildBudgetSummary, formatBudgetDecimal, formatBudgetMoney, formatBudgetNumber } from "@/components/budgets/create-budget/budget-summary-model";
 import { BudgetSummaryRows } from "@/components/budgets/create-budget/budget-summary-rows";
 import { CreatorSegmented } from "@/components/budgets/create-budget/creator-ui";
@@ -56,6 +57,7 @@ export const BudgetSummaryPanel = () => {
         </div>
       </div>
       <BudgetCostFloorNotice />
+      <BudgetMarginNotice />
       <BudgetCompositionBar segments={summary.segments} />
       <BudgetSummaryRows className="border-t border-ops-border" rows={summary.rows} />
       <p className="text-xs leading-relaxed text-ops-text-muted">

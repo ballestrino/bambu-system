@@ -1,11 +1,17 @@
 import { calculateBudgetTotals } from "@/lib/budget-calculations";
+import { storedOptionMarginColumns } from "@/lib/budget-option-margins";
 import type { BudgetFormValues } from "@/schemas/BudgetSchema";
 
 // Las opciones que guardan crear y editar: con productos (solo si hay) y sin
 // productos (siempre). Un aporte apagado se guarda en 0; el BSE y el IRAE van
 // tal cual (null es un presupuesto guardado antes, sin calcular). La ganancia
-// guardada es la de después del IRAE: el IRAE va arriba del precio.
+// guardada es la de después del IRAE: el IRAE va arriba del precio. Cada
+// opción guarda con qué se pidió el precio y sus dos porcentajes de ganancia.
 export const buildBudgetOptionRows = (values: BudgetFormValues) => {
+    const withMargins = <T extends Parameters<typeof storedOptionMarginColumns>[0]>(row: T) => ({
+        ...row,
+        ...storedOptionMarginColumns(row),
+    });
     const { priceNoTaxService, revenueAmountService, revenueAmountProducts } = calculateBudgetTotals(values);
     const shared = {
         visits: values.visits,
@@ -24,12 +30,13 @@ export const buildBudgetOptionRows = (values: BudgetFormValues) => {
         transportation_cost: values.transportation_cost,
         extras: values.extras,
         revenue_percent: values.revenue_percent,
+        margin_mode: values.margin_mode,
         iva: values.iva,
     };
 
     return [
         ...(values.products_price > 0
-            ? [{
+            ? [withMargins({
                 ...shared,
                 has_products: true,
                 products_price: values.products_price,
@@ -37,9 +44,9 @@ export const buildBudgetOptionRows = (values: BudgetFormValues) => {
                 products_revenue_percent: values.products_revenue_percent,
                 price: values.price,
                 profit: revenueAmountService + revenueAmountProducts,
-            }]
+            })]
             : []),
-        {
+        withMargins({
             ...shared,
             has_products: false,
             products_price: 0,
@@ -47,6 +54,6 @@ export const buildBudgetOptionRows = (values: BudgetFormValues) => {
             products_revenue_percent: 0,
             price: priceNoTaxService + (priceNoTaxService * (values.iva / 100)),
             profit: revenueAmountService,
-        },
+        }),
     ];
 };

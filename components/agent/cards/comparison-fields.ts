@@ -45,12 +45,12 @@ export const COMPARISON_FIELDS: readonly ComparisonField[] = [
   { id: "extras", label: "Extras", value: (c) => formatMoney(c.extras) },
   { id: "products", label: "Productos (costo)", value: (c) => formatMoney(c.products) },
   { id: "cost", label: "Costo total", value: (c, o) => formatMoney(pick(c, o).cost) },
-  { id: "margin", label: "Margen sobre el costo", value: (c) => formatPercent(c.revenuePercent) },
+  { id: "margin", label: "Recargo sobre costo", value: (c) => formatPercent(c.revenuePercent) },
   { id: "net", label: "Precio sin IVA", strong: true, value: (c, o) => formatMoney(pick(c, o).net) },
   { id: "final", label: "Precio con IVA", value: (c, o) => formatMoney(pick(c, o).final) },
   { id: "hourly", label: "Precio hora sin IVA", value: (c, o) => formatMoney(pick(c, o).hourlyNet) },
   { id: "profit", label: "Ganancia mensual", strong: true, value: (c, o) => formatMoney(pick(c, o).profit) },
-  { id: "profitPercent", label: "% de ganancia", value: (c, o) => formatPercent(pick(c, o).profitPercent) },
+  { id: "profitPercent", label: "Margen sobre precio", value: (c, o) => formatPercent(pick(c, o).profitPercent) },
 ];
 
 export const COMPARISON_FIELD_IDS = COMPARISON_FIELDS.map((field) => field.id);

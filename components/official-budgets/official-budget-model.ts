@@ -9,6 +9,8 @@ import {
   type DetailStats,
 } from "@/components/budgets/budget-details/budget-detail-model";
 import { percentLabel } from "@/components/budgets/budget-details/budget-detail-facts";
+import { marginPair } from "@/lib/budget-margin";
+import { formatMarginPair } from "@/lib/budget-margin-level";
 import {
   formatBudgetMoney,
   formatBudgetNumber,
@@ -57,6 +59,8 @@ export const buildOfficialDetailOption = (option: OfficialBudgetOptionDto, withI
   const costBase = option.calculatedServiceCostBasis + products;
   const irae = option.netPrice * ((option.iraePercent ?? 0) / 100);
   const rounding = option.netPrice - (costBase + gain + productGain + irae);
+  // Con el precio publicado: lo que queda después del costo y el IRAE.
+  const margins = marginPair(option.netPrice - irae - costBase, option.netPrice, costBase);
   const m = formatBudgetMoney;
 
   const rows = [
@@ -68,8 +72,8 @@ export const buildOfficialDetailOption = (option: OfficialBudgetOptionDto, withI
   if (extras >= 1) rows.push(row("extras", "Extras", m(extras), "normal", "extra"));
   if (products > 0) rows.push(row("products", "Productos", m(products)));
   rows.push(row("cost", "Costo base", m(costBase), "total"));
-  rows.push(row("gain", products > 0 ? "Ganancia del servicio" : "Ganancia", `+ ${m(gain)}`, "gain", `${formatBudgetNumber(option.serviceRevenuePercent)}%`));
-  if (productGain > 0) rows.push(row("product-gain", "Ganancia de productos", `+ ${m(productGain)}`, "gain", `${formatBudgetNumber(option.productsRevenuePercent)}%`));
+  rows.push(row("gain", products > 0 ? "Ganancia del servicio" : "Ganancia", `+ ${m(gain)}`, "gain", formatMarginPair(margins)));
+  if (productGain > 0) rows.push(row("product-gain", "Ganancia de productos", `+ ${m(productGain)}`, "gain", `${formatBudgetNumber(option.productsRevenuePercent)}% sobre los productos`));
   if (irae > 0) rows.push(row("irae", "IRAE", `+ ${m(irae)}`, "normal", `${formatBudgetNumber(option.iraePercent ?? 0)}% del precio`));
   if (Math.abs(rounding) >= 1) rows.push(row("rounding", "Ajuste al precio oficial", `${rounding > 0 ? "+" : "−"} ${m(Math.abs(rounding))}`));
   rows.push(row("price", "Precio sin IVA", m(option.netPrice), "total"));
@@ -96,6 +100,7 @@ export const buildOfficialDetailOption = (option: OfficialBudgetOptionDto, withI
     productsCost: products,
     ivaPct: option.ivaPercent,
     totalHours: option.monthlyWorkload,
+    margins,
   };
 };
 
@@ -107,7 +112,9 @@ export const officialStats = (option: OfficialBudgetOptionDto): DetailStats => (
 
 export const officialServiceFacts = (option: OfficialBudgetOptionDto, products: OfficialBudgetOptionDto | null): DetailFact[] => {
   const { extras } = costsOf(option);
-  const productGain = products ? ` · ${formatBudgetNumber(products.productsRevenuePercent)}% productos` : "";
+  const productGain = products && products.productsRevenuePercent > 0 ? ` · productos ${formatBudgetNumber(products.productsRevenuePercent)}% sobre su costo` : "";
+  const irae = option.netPrice * ((option.iraePercent ?? 0) / 100);
+  const margins = marginPair(option.netPrice - irae - option.calculatedServiceCostBasis, option.netPrice, option.calculatedServiceCostBasis);
 
   return [
     { label: "Frecuencia", value: `${VISIT_TYPE_LABELS[option.visitType] ?? "Visitas"} · ${formatVisits(option.visits, option.visitType)}` },
@@ -116,7 +123,7 @@ export const officialServiceFacts = (option: OfficialBudgetOptionDto, products: 
     { label: "Hora nominal", value: formatBudgetMoney(option.nominalHour) },
     { label: "Transporte", value: `${formatBudgetMoney(option.transportationCost)} por mes` },
     { label: "Extras", value: extras >= 1 ? `${formatBudgetMoney(extras)} por mes` : "Sin extras" },
-    { label: "Ganancia", value: `${formatBudgetNumber(option.serviceRevenuePercent)}% servicio${productGain}` },
+    { label: "Ganancia", value: `${formatMarginPair(margins)}${productGain}` },
   ];
 };
 

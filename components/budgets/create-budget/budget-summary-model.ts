@@ -2,6 +2,8 @@ import {
   calculateBudgetTotals,
   type BudgetCalculationValues,
 } from "@/lib/budget-calculations";
+import { marginsFromTotals } from "@/lib/budget-margin";
+import { formatMarginPair } from "@/lib/budget-margin-level";
 
 export const formatBudgetMoney = (amount: number) =>
   `$ ${Math.round(amount).toLocaleString("es-UY")}`;
@@ -49,6 +51,9 @@ const listExtras = (value: unknown) =>
 export const buildBudgetSummary = (values: BudgetCalculationValues, withProducts: boolean) => {
   const totals = calculateBudgetTotals(values);
   const revenuePct = Number(values.revenue_percent) || 0;
+  // Margen sobre precio y recargo sobre costo de cada opción.
+  const optionMargins = marginsFromTotals(totals);
+  const margins = (withProducts ? optionMargins.withProducts : null) ?? optionMargins.service;
   const ivaPct = Number(values.iva) || 22;
   const price = withProducts ? totals.totalPreTaxWithProducts : totals.priceNoTaxService;
   const iva = withProducts ? totals.totalIvaWithProducts : totals.ivaAmountService;
@@ -76,9 +81,9 @@ export const buildBudgetSummary = (values: BudgetCalculationValues, withProducts
   ];
   if (withProducts) rows.push(row("products", "Productos", formatBudgetMoney(totals.products)));
   rows.push(row("cost", "Costo base", formatBudgetMoney(totals.costBasisNoProducts + (withProducts ? totals.products : 0)), "total"));
-  rows.push(row("gain", withProducts ? "Ganancia del servicio" : "Ganancia", `+ ${formatBudgetMoney(totals.revenueAmountService)}`, "gain", `${formatBudgetNumber(revenuePct)}%`));
+  rows.push(row("gain", withProducts ? "Ganancia del servicio" : "Ganancia", `+ ${formatBudgetMoney(totals.revenueAmountService)}`, "gain", formatMarginPair(margins)));
   if (withProducts && totals.revenueAmountProducts > 0) {
-    rows.push(row("product-gain", "Ganancia de productos", `+ ${formatBudgetMoney(totals.revenueAmountProducts)}`, "gain", `${formatBudgetNumber(totals.productRevenuePct)}%`));
+    rows.push(row("product-gain", "Ganancia de productos", `+ ${formatBudgetMoney(totals.revenueAmountProducts)}`, "gain", `${formatBudgetNumber(totals.productRevenuePct)}% sobre los productos`));
   }
   if (irae > 0) rows.push(row("irae", "IRAE", `+ ${formatBudgetMoney(irae)}`, "normal", `${formatBudgetNumber(totals.iraePercent)}% del precio`));
   rows.push(row("price", "Precio sin IVA", formatBudgetMoney(price), "total"));
@@ -108,6 +113,8 @@ export const buildBudgetSummary = (values: BudgetCalculationValues, withProducts
     price,
     priceWithIva: price + iva,
     productsPrice: totals.totalPreTaxWithProducts,
+    margins,
+    optionMargins,
     revenuePct,
     rows,
     segments,

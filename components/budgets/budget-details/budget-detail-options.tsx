@@ -1,6 +1,8 @@
 "use client";
 
 import { BudgetCompositionBar } from "@/components/budgets/common/budget-composition-bar";
+import { useBudgetCostSettings } from "@/components/budgets/common/budget-cost-settings-context";
+import { BudgetMarginWarning } from "@/components/budgets/common/budget-margin-warning";
 import type { DetailOption } from "@/components/budgets/budget-details/budget-detail-model";
 import { formatBudgetDecimal, formatBudgetMoney } from "@/components/budgets/create-budget/budget-summary-model";
 import { BudgetSummaryRows } from "@/components/budgets/create-budget/budget-summary-rows";
@@ -20,6 +22,7 @@ const OPTION_COPY = {
 
 const OptionCard = ({ option, withIva }: { option: DetailOption; withIva: boolean }) => {
   const copy = OPTION_COPY[option.key];
+  const thresholds = useBudgetCostSettings();
   const caption =
     option.key === "products"
       ? `Servicio + ${formatBudgetMoney(option.productsCost)} en productos`
@@ -53,6 +56,7 @@ const OptionCard = ({ option, withIva }: { option: DetailOption; withIva: boolea
         <BudgetCompositionBar segments={option.segments} />
       </div>
       <BudgetSummaryRows rows={option.rows} />
+      {option.margins ? <BudgetMarginWarning priceMargin={option.margins.priceMargin} thresholds={thresholds} /> : null}
     </article>
   );
 };

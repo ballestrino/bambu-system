@@ -26,10 +26,11 @@ import "./agent-proposal-card-checks";
 // same base and changes, categories survive, and the card shows before/after.
 const update = buildUpdateBudgetProposal({ budget, name: null, description: null, changes: { ...noChanges, revenue_percent: 40 } });
 assert.ok(update.ok);
-const expected = applyBudgetChanges(budgetOptionToFormValues(budget), { revenue_percent: 40 }).values;
+// Pedir un recargo guarda que se calculó por recargo sobre costo.
+const expected = { ...applyBudgetChanges(budgetOptionToFormValues(budget), { revenue_percent: 40 }).values, margin_mode: "cost_markup" as const };
 assert.deepEqual(runBudgetCalculation(update.payload.values), runBudgetCalculation(expected));
 assert.deepEqual(update.payload.values.categoryIds, ["cat_1", "cat_2"]);
-assert.deepEqual(update.summary.changes.map((change) => change.field), ["revenue_percent"]);
+assert.deepEqual(update.summary.changes.map((change) => change.field), ["revenue_percent", "margin_mode"]);
 assert.deepEqual(update.summary.before, runBudgetCalculation(fixtureBase));
 assert.equal(update.summary.after?.revenuePercent, 40);
 assert.deepEqual(

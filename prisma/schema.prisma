@@ -235,12 +235,21 @@ model BudgetOption {
 
   // Revenues
   products_revenue_percent Float
+  // Recargo sobre costo del servicio: el precio sale de este.
   revenue_percent          Float
+  // Con qué se pidió el precio: margen sobre precio o recargo sobre costo.
+  // Las opciones guardadas antes son cost_markup.
+  margin_mode              BudgetMarginMode @default(cost_markup)
 
   // Price
-  price  Float
-  profit Float? @default(0) // Made optional with default for easier migration, though ideally should be calculated
-  iva    Float
+  price        Float
+  profit       Float? @default(0) // Made optional with default for easier migration, though ideally should be calculated
+  iva          Float
+  // Ganancia ÷ precio sin IVA y ganancia ÷ costo, en %, de esta opción (con
+  // productos, precio y costo los incluyen). Salen del precio y los costos
+  // guardados; null sin precio o sin costo.
+  price_margin Float?
+  cost_markup  Float?
 
   // Relations
   budgetId    String
@@ -252,6 +261,11 @@ model BudgetOption {
   updatedAt DateTime @updatedAt
 
   has_products Boolean @default(true)
+}
+
+enum BudgetMarginMode {
+  price_margin
+  cost_markup
 }
 
 enum OfficialBudgetStatus {
@@ -755,13 +769,17 @@ model OpsCostSettings {
 // piso de costo (aviso del Generador y "Bajo costo" de los oficiales). Una sola
 // fila: id "default". Sin fila, los de BudgetSchema.
 model BudgetCostSettings {
-  id              String   @id @default("default")
-  nominalHour     Decimal  @db.Decimal(14, 2)
-  leavePercent    Decimal  @db.Decimal(8, 4)
-  overheadPerHour Decimal  @db.Decimal(14, 2)
-  updatedById     String?
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  id                    String   @id @default("default")
+  nominalHour           Decimal  @db.Decimal(14, 2)
+  leavePercent          Decimal  @db.Decimal(8, 4)
+  overheadPerHour       Decimal  @db.Decimal(14, 2)
+  // Cortes del aviso de margen bajo, en % de margen sobre precio.
+  marginLowPercent      Decimal  @default(20) @db.Decimal(6, 2)
+  marginVeryLowPercent  Decimal  @default(15) @db.Decimal(6, 2)
+  marginCriticalPercent Decimal  @default(10) @db.Decimal(6, 2)
+  updatedById           String?
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
 }
 
 model Chat {

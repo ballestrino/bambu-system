@@ -11,6 +11,7 @@ import { hasBse } from "@/lib/budget-bse";
 import { hasIrae } from "@/lib/budget-irae";
 import { readBudgetExtras, sumBudgetExtras } from "@/lib/budget-extras";
 import { hasBudgetValue } from "@/lib/budget-real-cost";
+import { MARGIN_MODE_LABELS, readMarginMode } from "@/lib/budget-margin";
 import type { BudgetFormValues } from "@/schemas/BudgetSchema";
 
 // Piezas del resumen que muestra la tarjeta de una propuesta: qué cambia,
@@ -35,9 +36,9 @@ export const FIELD_LABELS: Record<"name" | "description" | (typeof CHANGEABLE_FI
   hours_per_visit: "Horas por visita",
   employees: "Empleadas",
   nominal_hour: "Hora nominal",
-  revenue_percent: "Margen del servicio",
+  revenue_percent: "Recargo sobre costo",
   products_price: "Productos",
-  products_revenue_percent: "Margen de productos",
+  products_revenue_percent: "Recargo sobre productos",
   transportation_cost: "Transporte",
   extras: "Extras",
   bse_contribution: "BSE (%)",
@@ -51,6 +52,7 @@ export const FIELD_LABELS: Record<"name" | "description" | (typeof CHANGEABLE_FI
   personal_contribution: "Aportes personales (%)",
   leave_contribution: "Licencia (%)",
   overhead_per_hour: "Gastos generales ($/h)",
+  margin_mode: "Calcular por",
 };
 
 const DIFF_FIELDS = ["name", "description", ...CHANGEABLE_FIELDS] as const;
@@ -60,6 +62,7 @@ const DIFF_FIELDS = ["name", "description", ...CHANGEABLE_FIELDS] as const;
 // licencia o unos gastos generales null, "sin sumar".
 const comparable = (field: (typeof DIFF_FIELDS)[number], value: unknown): ProposalValue => {
   if (field === "extras") return describeExtras(value);
+  if (field === "margin_mode") return MARGIN_MODE_LABELS[readMarginMode(value)];
   if (field === "bse_contribution" && !hasBse(value)) return "sin calcular";
   if (field === "irae_percent" && !hasIrae(value)) return "sin calcular";
   if ((field === "leave_contribution" || field === "overhead_per_hour") && !hasBudgetValue(value)) return "sin sumar";

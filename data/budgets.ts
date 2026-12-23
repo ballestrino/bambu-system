@@ -4,6 +4,9 @@ import { db } from "@/lib/db"
 import { getBudgetAdminSession } from "@/lib/budget-admin"
 import { BudgetFilters } from "@/components/budgets/interfaces/budget-filters"
 import { budgetStatusWhere, buildBudgetListWhere } from "@/data/budget-list-where"
+import { getBudgetCostSettings } from "@/data/budget-cost-settings"
+import { findBudgetPageSortedByMargin } from "@/data/budget-list-sort"
+import { DEFAULT_MARGIN_THRESHOLDS } from "@/lib/budget-margin-level"
 
 import {
     generatorBudgetListInclude,
@@ -32,19 +35,23 @@ export const getBudgets = async (
             return { error: admin.error };
         }
 
-        const { status, ...listFilters } = filters ?? {};
-        const baseWhere = buildBudgetListWhere(query, listFilters);
+        const { status, sort, ...listFilters } = filters ?? {};
+        // Los cortes del nivel de margen son los de Configuración.
+        const thresholds = listFilters.marginLevel ? await getBudgetCostSettings() : DEFAULT_MARGIN_THRESHOLDS;
+        const baseWhere = buildBudgetListWhere(query, listFilters, thresholds);
         const statusWhere = budgetStatusWhere(status);
         const whereClause = statusWhere ? { AND: [baseWhere, statusWhere] } : baseWhere;
 
         const [budgets, totalCount, allCount, officialCount] = await Promise.all([
-            db.budget.findMany({
-                where: whereClause,
-                orderBy: { updatedAt: 'desc' },
-                include: generatorBudgetListInclude,
-                skip: (page - 1) * limit,
-                take: limit,
-            }),
+            sort && sort !== "updated"
+                ? findBudgetPageSortedByMargin(whereClause, sort, page, limit)
+                : db.budget.findMany({
+                    where: whereClause,
+                    orderBy: { updatedAt: 'desc' },
+                    include: generatorBudgetListInclude,
+                    skip: (page - 1) * limit,
+                    take: limit,
+                }),
             db.budget.count({ where: whereClause }),
             db.budget.count({ where: baseWhere }),
             db.budget.count({ where: { AND: [baseWhere, budgetStatusWhere("official")!] } }),

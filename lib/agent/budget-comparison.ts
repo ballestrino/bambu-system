@@ -11,8 +11,8 @@ export type ComparisonBase = {
   slug: string | null;
 };
 
-// El % de ganancia es sobre el precio sin IVA; el margen del presupuesto es
-// sobre el costo. Con un decimal: es para comparar, no para cotizar.
+// profitPercent es el margen sobre precio (ganancia ÷ precio sin IVA);
+// revenuePercent, el recargo sobre costo. Con un decimal: es para comparar, no para cotizar.
 const profitPercent = (profit: number, net: number) =>
   net > 0 ? Math.round((profit / net) * 1000) / 10 : null;
 

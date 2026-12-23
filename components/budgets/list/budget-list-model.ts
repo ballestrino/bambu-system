@@ -5,6 +5,13 @@ import {
 } from "@/components/budgets/create-budget/budget-summary-model";
 import type { GeneratorBudgetListItem } from "@/components/budgets/interfaces/generator-budget";
 import { calculateEffectiveVisits } from "@/lib/budget-calculations";
+import {
+  DEFAULT_MARGIN_THRESHOLDS,
+  formatMarginPercent,
+  marginLevel,
+  marginWarning,
+  type MarginThresholds,
+} from "@/lib/budget-margin-level";
 
 type ListOption = GeneratorBudgetListItem["budgetOptions"][number];
 
@@ -21,7 +28,26 @@ const serviceLabel = (option: ListOption) => {
   return `${formatBudgetNumber(option.visits)} días al mes · ${formatBudgetNumber(option.hours_per_visit)} hs`;
 };
 
-export const buildBudgetRow = (budget: GeneratorBudgetListItem) => {
+// Los porcentajes guardados de una opción: margen sobre precio (el que se
+// pinta) y recargo sobre costo. Sin calcular todavía, "—".
+const optionMargin = (option: ListOption | undefined, thresholds: MarginThresholds) => {
+  if (!option || option.price_margin === null) return null;
+  const warning = marginWarning(option.price_margin, thresholds);
+  return {
+    level: marginLevel(option.price_margin, thresholds),
+    priceMargin: formatMarginPercent(option.price_margin),
+    costMarkup: option.cost_markup === null ? null : formatMarginPercent(option.cost_markup),
+    title: [
+      `Margen sobre precio ${formatMarginPercent(option.price_margin, 2)}`,
+      option.cost_markup === null ? null : `recargo sobre costo ${formatMarginPercent(option.cost_markup, 2)}`,
+      warning?.label ?? null,
+    ].filter(Boolean).join(" · "),
+  };
+};
+
+export type BudgetRowMargin = NonNullable<ReturnType<typeof optionMargin>>;
+
+export const buildBudgetRow = (budget: GeneratorBudgetListItem, thresholds: MarginThresholds = DEFAULT_MARGIN_THRESHOLDS) => {
   // Un presupuesto recién guardado entra a la lista sin sus opciones hasta que
   // la lista se vuelve a leer.
   const options = budget.budgetOptions ?? [];
@@ -34,7 +60,8 @@ export const buildBudgetRow = (budget: GeneratorBudgetListItem) => {
     description: budget.description,
     hourly: base && hours > 0 ? `$ ${formatBudgetDecimal(netPrice(base) / hours)}` : "—",
     id: budget.id,
-    margin: base ? `${formatBudgetNumber(base.revenue_percent, 1)}%` : "—",
+    margin: optionMargin(base, thresholds),
+    productsMargin: withProducts && withProducts !== base ? optionMargin(withProducts, thresholds) : null,
     name: budget.name,
     official: budget.officialBudget ?? null,
     people: base ? `${base.employees} ${base.employees === 1 ? "persona" : "personas"}` : "",

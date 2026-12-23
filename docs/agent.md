@@ -643,6 +643,17 @@ mano y `draftEmail` solo acepta importes que salieron de una tool.
   con el mismo precio (falla con `cannot_calculate_irae`, como
   `calculateBse` con `cannot_calculate_bse`). La ganancia de una opción
   guardada u oficial descuenta el IRAE de su precio.
+- Margen sobre precio y recargo sobre costo (feature 82): `revenue_percent`
+  es el recargo sobre costo (ganancia ÷ costo) y de él sale el precio. El
+  agente acepta `price_margin` (ganancia ÷ precio sin IVA; "margen" a secas
+  es este) y lo convierte con M ÷ (1 − M − IRAE); un recargo pedido distinto
+  del que había guarda `margin_mode` `cost_markup`. La salida de
+  `runBudgetCalculation` trae `margins` por opción (ganancia, los dos
+  porcentajes y el aviso de margen bajo con los cortes de Configuración →
+  Presupuestos, 20/15/10 por defecto); el prompt le pide nombrar siempre los
+  dos y decir el aviso. Las tarjetas y propuestas viejas sin `margins` los
+  arman con sus importes (`calculationMargins`). `margin_mode` no cuenta en
+  `changedFields`; la propuesta sí lo muestra ("Calcular por").
 
 Presupuestos iguales y pedidos de presupuesto:
 

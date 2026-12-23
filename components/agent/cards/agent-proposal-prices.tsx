@@ -1,5 +1,7 @@
+import { AgentMarginLines, describeOptionMargins } from "@/components/agent/cards/agent-margin-lines";
 import { changesLine } from "@/components/agent/cards/proposal-copy";
-import { formatChangeValue, formatMoney, formatPercent } from "@/components/agent/format";
+import { formatChangeValue, formatMoney } from "@/components/agent/format";
+import { calculationMargins } from "@/lib/agent/budget-margins";
 import type { BudgetCalculation } from "@/lib/agent/budget-calculation";
 import { calculationProfit } from "@/lib/agent/budget-profit";
 import type { ProposalSummary } from "@/lib/agent/proposals";
@@ -86,9 +88,16 @@ const changeRows = (summary: ProposalSummary): DiffRow[] =>
     after: formatChangeValue(change.field, change.after),
   }));
 
-// Lo que cambia además del precio: ganancia, hora y precio con IVA.
+// Lo que cambia además del precio: ganancia con sus dos porcentajes, hora y
+// precio con IVA.
 const priceRows = (before: BudgetCalculation, after: BudgetCalculation): DiffRow[] => [
   { key: "profit", label: "Ganancia al mes", before: formatMoney(calculationProfit(before).withoutProducts), after: formatMoney(calculationProfit(after).withoutProducts) },
+  {
+    key: "margins",
+    label: "Ganancia sin productos",
+    before: describeOptionMargins(calculationMargins(before).withoutProducts),
+    after: describeOptionMargins(calculationMargins(after).withoutProducts),
+  },
   { key: "hourly", label: "Hora sin IVA", before: formatMoney(before.withoutProducts.hourlyNet), after: formatMoney(after.withoutProducts.hourlyNet) },
   { key: "final", label: "Con IVA, sin productos", before: formatMoney(before.withoutProducts.final), after: formatMoney(after.withoutProducts.final) },
 ];
@@ -106,11 +115,9 @@ export function AgentProposalPrices({ summary }: { summary: ProposalSummary }) {
         {before ? (
           <DiffRows rows={[...extraChanges, ...priceRows(before, after)]} />
         ) : (
-          <ProfitLine
-            profit={calculationProfit(after).withoutProducts}
-            detail={`Hora ${formatMoney(after.withoutProducts.hourlyNet)} + IVA · margen ${formatPercent(after.revenuePercent)}`}
-          />
+          <ProfitLine profit={calculationProfit(after).withoutProducts} detail={`Hora ${formatMoney(after.withoutProducts.hourlyNet)} + IVA`} />
         )}
+        <AgentMarginLines calculation={after} />
       </>
     );
   }

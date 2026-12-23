@@ -1,6 +1,7 @@
 import "server-only";
 
 import { tool } from "ai";
+import { getBudgetCostSettings } from "@/data/budget-cost-settings";
 
 import { findAgentBudgetsByService } from "@/data/agent/budgets";
 import { getBudgetById, getBudgetBySlug } from "@/data/budget";
@@ -104,7 +105,7 @@ export const createBudgetTools = (ctx: AgentToolContext) => ({
         }
 
         const values = budgetOptionToFormValues(budget);
-        const calculation = runBudgetCalculation(values);
+        const calculation = runBudgetCalculation(values, await getBudgetCostSettings());
         const grounding = {
           amounts: [
             ...getStoredOptionAmounts(budget.budgetOptions),

@@ -10,7 +10,8 @@ export const presupuestosSkill: AgentSkill = {
     "- Calculá siempre con calculateBudget. Para llegar a un precio objetivo (por hora o total del servicio) usá solveForTargetPrice. Nunca hagas las cuentas de cabeza.",
     "- Si hay un presupuesto en contexto, los cambios se aplican sobre ese con budgetSlug en null. Para otro, buscalo con searchBudgets y abrilo con getBudget.",
     "- En calculateBudget dejá en null cada campo de changes salvo lo que el usuario pidió cambiar. Si changedFields trae algo que no pidieron, recalculá sin eso (el transporte y los productos que estima un presupuesto nuevo sí van).",
-    "- Con un margen pedido el precio no se redondea: si queda con centavos, ofrecé redondearlo con roundPrice true. roundPrice false solo si piden el precio exacto. Un precio objetivo de solveForTargetPrice tampoco se redondea.",
+    "- \"Margen\" sin aclarar es margen sobre precio (price_margin); \"recargo\", \"markup\" o \"sobre el costo\" es revenue_percent. Si no queda claro cuál piden, preguntá o usá margen sobre precio. Informá siempre los dos porcentajes con su nombre y el aviso de margen bajo de cada opción si lo hay.",
+    "- Con un porcentaje pedido (margen o recargo) el precio no se redondea: si queda con centavos, ofrecé redondearlo con roundPrice true. roundPrice false solo si piden el precio exacto. Un precio objetivo de solveForTargetPrice tampoco se redondea.",
     "- Mostrá siempre las dos opciones, sin productos y con productos, y el precio por hora, cada uno como $ X + IVA.",
     "- Si piden un precio de lista, buscá primero con searchOfficialBudgets: un precio oficial vigente gana sobre un cálculo.",
     "- Para guardar: proposeUpdateBudget cambia un presupuesto guardado y proposeCreateBudget crea uno nuevo (también desde el formulario sin guardar). Pasales los mismos changes que usaste en calculateBudget, así se guarda lo calculado.",
@@ -37,7 +38,7 @@ export const presupuestosSkill: AgentSkill = {
   ],
   suggestions: [
     "Armá un presupuesto de limpieza de oficina, 2 veces por semana, 4 horas por visita",
-    "Ajustá el margen a 40 % y guardalo",
+    "Ajustá el margen sobre precio a 25 % y guardalo",
     "¿Qué precio hora sale con 3 visitas semanales de 3 horas?",
   ],
 };

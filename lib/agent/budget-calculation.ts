@@ -4,64 +4,19 @@ import {
   calculateRevenuePercentForHourlyTarget,
   calculateRevenuePercentForServiceTarget,
 } from "@/lib/budget-calculations";
+import { describeCalculationMargins } from "@/lib/agent/budget-margins";
 import { roundProductsPrice } from "@/lib/agent/price-rounding";
+import { markupForPriceMargin, priceMarginForMarkup, readMarginMode } from "@/lib/budget-margin";
+import { DEFAULT_MARGIN_THRESHOLDS, type MarginThresholds } from "@/lib/budget-margin-level";
 import { roundMoney } from "@/lib/agent/tool-result";
 import { defaultBudgetValues, type BudgetFormValues } from "@/schemas/BudgetSchema";
-import { isSameBudgetValue, readBudgetExtras } from "@/lib/budget-extras";
+import { isSameBudgetValue } from "@/lib/budget-extras";
 import type { AgentBudgetChanges } from "@/schemas/agent-tools";
 
 // Cálculos del agente sobre las funciones del formulario. Puro: nunca
-// persiste, así "¿y si…?" no toca ningún presupuesto.
-export type BudgetOptionRow = Omit<BudgetFormValues,
-  | "name" | "description" | "categoryIds" | "incidence_enabled" | "company_enabled" | "personal_enabled"
-  | "extras" | "bse_contribution" | "irae_percent" | "leave_contribution" | "overhead_per_hour"
-> & { has_products: boolean; extras?: unknown } & Partial<Record<
-  "bse_contribution" | "irae_percent" | "leave_contribution" | "overhead_per_hour", number | null
->>;
-
-type BudgetRow = {
-  name: string;
-  description: string | null;
-  budgetOptions: BudgetOptionRow[];
-  budgetCategory?: { id: string }[];
-};
-
-// calculateBudgetTotals toma un IVA 0 como 22 (`Number(iva) || 22`). El agente
-// parte siempre del IVA que de verdad usa el cálculo, así sus insumos, sus
-// totales y lo que propone guardar dicen lo mismo.
-export const withEffectiveIva = (values: BudgetFormValues): BudgetFormValues =>
-  Number(values.iva) > 0 ? values : { ...values, iva: defaultBudgetValues.iva };
-
-// Igual que el formulario de edición: la opción con productos si existe, y un
-// aporte guardado en 0 es un aporte deshabilitado. El IVA, el efectivo.
-export const budgetOptionToFormValues = (budget: BudgetRow): BudgetFormValues => {
-  const option =
-    budget.budgetOptions.find((item) => item.has_products) ?? budget.budgetOptions[0];
-  const base = option ?? defaultBudgetValues;
-  return withEffectiveIva({
-    ...defaultBudgetValues,
-    visits: base.visits, visit_type: base.visit_type, hours_per_visit: base.hours_per_visit,
-    nominal_hour: base.nominal_hour, nominal_salary: base.nominal_salary, employees: base.employees,
-    incidence_contribution: base.incidence_contribution, company_contribution: base.company_contribution,
-    personal_contribution: base.personal_contribution,
-    // Una opción guardada sin BSE queda sin BSE (null), no con el 5% por defecto.
-    bse_contribution: option ? option.bse_contribution ?? null : defaultBudgetValues.bse_contribution,
-    // Ni IRAE: su precio no lo incluye.
-    irae_percent: option ? option.irae_percent ?? null : defaultBudgetValues.irae_percent,
-    leave_contribution: option ? option.leave_contribution ?? null : defaultBudgetValues.leave_contribution, // ni licencia
-    overhead_per_hour: option ? option.overhead_per_hour ?? null : defaultBudgetValues.overhead_per_hour,
-    transportation_cost: base.transportation_cost, products_price: base.products_price,
-    products_iva: base.products_iva, products_revenue_percent: base.products_revenue_percent,
-    extras: readBudgetExtras(base.extras), // el JSON guardado, leído sin confiar en su forma
-    revenue_percent: base.revenue_percent, price: base.price, iva: base.iva,
-    name: budget.name,
-    description: budget.description ?? undefined,
-    categoryIds: budget.budgetCategory?.map((category) => category.id) ?? [],
-    incidence_enabled: Number(base.incidence_contribution) > 0,
-    company_enabled: Number(base.company_contribution) > 0,
-    personal_enabled: Number(base.personal_contribution) > 0,
-  });
-};
+// persiste, así "¿y si…?" no toca ningún presupuesto. Las opciones guardadas
+// pasan al formulario en budget-form-values.ts.
+export { budgetOptionToFormValues, withEffectiveIva, type BudgetOptionRow } from "@/lib/agent/budget-form-values";
 
 // El precio por hora es una referencia: va redondeado a pesos (reglas de precio del agente).
 const priceOption = (net: number, iva: number, final: number, hourlyNet: number) => ({
@@ -73,7 +28,8 @@ const priceOption = (net: number, iva: number, final: number, hourlyNet: number)
 
 export type BudgetCalculation = ReturnType<typeof runBudgetCalculation>;
 
-export const runBudgetCalculation = (values: BudgetFormValues) => {
+// thresholds: los cortes del aviso de margen bajo (Configuración → Presupuestos).
+export const runBudgetCalculation = (values: BudgetFormValues, thresholds: MarginThresholds = DEFAULT_MARGIN_THRESHOLDS) => {
   const totals = calculateBudgetTotals(values);
   return {
     totalHours: Math.round(totals.totalHours * 100) / 100,
@@ -91,7 +47,11 @@ export const runBudgetCalculation = (values: BudgetFormValues) => {
     serviceCost: roundMoney(totals.costBasisNoProducts),
     serviceRevenue: roundMoney(totals.revenueAmountService),
     productsRevenue: roundMoney(totals.revenueAmountProducts),
+    // Recargo sobre costo del servicio (revenue_percent). No es el margen.
     revenuePercent: Number(values.revenue_percent) || 0,
+    // Con qué se pidió el precio, y los dos porcentajes de cada opción.
+    marginMode: readMarginMode(values.margin_mode),
+    margins: describeCalculationMargins(totals, thresholds),
     ivaPercent: Number(values.iva) || 22,
     withoutProducts: priceOption(
       totals.priceNoTaxService,
@@ -128,7 +88,11 @@ export const describeBudgetInputs = (values: BudgetFormValues) => ({
   hoursPerVisit: values.hours_per_visit,
   employees: values.employees,
   nominalHour: values.nominal_hour,
+  // revenuePercent es el recargo sobre costo; priceMarginPercent, el margen
+  // sobre precio del servicio; marginMode, con cuál se pidió.
   revenuePercent: values.revenue_percent,
+  priceMarginPercent: Math.round(priceMarginForMarkup(Number(values.revenue_percent) || 0, values.irae_percent) * 100) / 100,
+  marginMode: readMarginMode(values.margin_mode),
   productsPrice: values.products_price,
   productsRevenuePercent: values.products_revenue_percent,
   transportationCost: values.transportation_cost,
@@ -152,6 +116,7 @@ export const CHANGEABLE_FIELDS = [
   "products_price", "products_revenue_percent", "transportation_cost", "extras", "bse_contribution", "irae_percent", "iva",
   "incidence_enabled", "company_enabled", "personal_enabled",
   "incidence_contribution", "company_contribution", "personal_contribution", "leave_contribution", "overhead_per_hour",
+  "margin_mode",
 ] as const;
 
 // Aplica cambios como el formulario, que recalcula solo el precio final. Un
@@ -159,7 +124,7 @@ export const CHANGEABLE_FIELDS = [
 // múltiplos de $ 500 (roundPrice es de agent-pricing.ts). changedFields
 // compara con la base: un valor igual no cuenta y uno pisado queda a la vista.
 export const applyBudgetChanges = (values: BudgetFormValues, changes: AgentBudgetChanges) => {
-  const { estimateTransport, estimateProducts, ...fields } = changes;
+  const { estimateTransport, estimateProducts, price_margin: priceMargin, ...fields } = changes;
   const next: BudgetFormValues = { ...values };
   Object.entries(fields).forEach(([key, value]) => {
     if (key === "roundPrice" || key === "calculateBse" || key === "calculateIrae" || value === undefined || value === null) return;
@@ -168,12 +133,23 @@ export const applyBudgetChanges = (values: BudgetFormValues, changes: AgentBudge
   CONTRIBUTIONS.forEach(([enabledKey, percentKey]) => {
     if (next[enabledKey] && !(Number(next[percentKey]) > 0)) next[percentKey] = defaultBudgetValues[percentKey];
   });
+  // Un margen sobre precio pedido da el recargo con el IRAE ya aplicado. Un
+  // recargo pedido por el usuario lo marca applyAgentChanges: el redondeo y
+  // el precio objetivo también mueven revenue_percent y no cambian el modo.
+  if (priceMargin !== undefined && priceMargin !== null) {
+    next.revenue_percent = markupForPriceMargin(priceMargin, next.irae_percent);
+    next.margin_mode = "price_margin";
+  }
   const estimates = calculateEstimates(next);
   if (estimateTransport) next.transportation_cost = estimates.transportation_cost;
   if (estimateProducts) next.products_price = roundProductsPrice(estimates.products_price);
   next.price = Number(calculateBudgetTotals(next).totalFinalWithProducts.toFixed(2));
 
-  const changedFields = CHANGEABLE_FIELDS.filter((key) => !isSameBudgetValue(next[key], values[key]));
+  // margin_mode lo mueve solo un porcentaje pedido: no es otro cambio (la
+  // propuesta sí lo muestra, en describeChanges).
+  const changedFields = CHANGEABLE_FIELDS.filter(
+    (key) => key !== "margin_mode" && !isSameBudgetValue(next[key], values[key])
+  );
   return { values: next, changedFields };
 };
 

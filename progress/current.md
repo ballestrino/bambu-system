@@ -4,47 +4,45 @@ Status: active
 
 ## Active Feature
 
-- 81 `budget_real_cost` (2026-12-11), `blocked` hasta el push a
-  `origin/main` (lo decide el usuario).
-  - Hecho: migración aditiva `20261211120000_budget_real_cost`
-    (`BudgetOption.leave_contribution`, `overhead_per_hour`, tabla
-    `BudgetCostSettings`); Configuración → Presupuestos (hora nominal $ 236,81,
-    licencia 7 %, gastos generales $ 40/h); renglones Licencia (aportes) y
-    Gastos generales (costos directos) con "Sumar…" para los presupuestos de
-    antes; piso de costo `lib/budget-cost-floor.ts` con aviso en Precio y en
-    el resumen; "Bajo costo" en los oficiales activos; el agente arranca de la
-    configuración. Aguinaldo y vacacional quedó en 13,415 % (el informe decía 13,4).
-  - Verificado: `check:budget-real-cost` (nuevo), `check:budget-irae`,
-    `check:budget-bse`, `verify-budget-calculations`, `check:official-budgets`,
-    `check:agent-pricing`, `agent-tools`, `agent-budget-editor`,
-    `agent-proposals`, `agent-cost-estimate`, `budget-cache`, `profitability`,
-    tsc, ESLint, `next build`, harness. `check:budget-auth` falla como antes
-    (archivo borrado). Smoke con Postgres 16 + pgvector en Docker (descartado)
-    y `scripts/smoke-budget-real-cost-seed.ts`: Generador con costo $ 6.573 y
-    piso $ 392,13/h en el ejemplo del informe; editor de un presupuesto viejo
-    con el aviso y "Sumar gastos generales"; oficial de $ 60.000 marcado
-    "Bajo costo" (piso $ 385,43/h); guardar Configuración mueve el piso.
-  - 2026-12-11, con autorización del usuario: commit `6ad8bab`; migración
-    aplicada en producción (host `ep-billowing-paper` verificado) en una
-    transacción y registrada con la checksum CRLF. Verificado: 2 columnas,
-    tabla `BudgetCostSettings` (vacía: rigen los defaults), 538 opciones con
-    la misma suma de precios y ninguna con licencia ni gastos generales, 98
-    opciones oficiales, `prisma migrate status` al día. Mergeada a `main`
-    local; falta el push.
-  - 2026-12-11, review del merge `2fb1ba4` (rama `fix/81-review`, sin
-    commit): las tarjetas viejas del agente dejan licencia y gastos en null
-    (`valuesFromInputs`); el perfil del agente y `getBusinessProfile` leen
-    Configuración → Presupuestos; el agente puede cambiar
-    `leave_contribution` y `overhead_per_hour`; el piso de los oficiales suma
-    los extras (`officialExtrasCost`); Configuración rechaza un campo vacío;
-    `BudgetDetails.tsx` partido (173 líneas). "Presupuestos visible a no
-    admins" no aplica: `app/(private)/layout.tsx` ya exige ADMIN.
-    Verificado: `check:budget-real-cost` (casos nuevos), agent-tools,
-    agent-proposals, agent-budget-editor, agent-pricing, agent-cost-estimate,
-    agent-instructions, budget-bse, budget-irae, official-budgets,
-    official-budget-workspace, profitability, settings-auth, tsc, ESLint,
-    harness, `next build` (`prisma generate` falló por EPERM: el motor está
-    abierto por otro proceso; el esquema no cambió). Sin smoke en navegador.
+- 82 `budget_price_margin` (2026-12-11), `in_progress`: margen sobre precio
+  y recargo sobre costo, selector "Calcular por", los dos en todas partes y
+  aviso de margen bajo (20/15/10 en Configuración). Rama
+  `feature/82-price-margin`.
+  - Hecho: `lib/budget-margin.ts` (M ÷ (1 − M − IRAE), los dos porcentajes por
+    opción), `lib/budget-margin-level.ts` (niveles, rangos de la lista y
+    textos); migración aditiva `20261211130000_budget_price_margin`
+    (`BudgetOption.margin_mode` cost_markup por defecto, `price_margin`,
+    `cost_markup`; tres cortes en `BudgetCostSettings`);
+    `scripts/backfill-budget-margins.ts` completa los porcentajes con el precio
+    y los costos guardados (sin --apply no escribe y compara los precios).
+    Generador y editor: "Calcular por" (margen sobre precio por defecto), la
+    ganancia con los dos porcentajes y el aviso en vivo. Detalle, oficiales y
+    trabajos: "20,1% del precio · 26,1% sobre el costo" y aviso junto al
+    desglose. Lista: columna con el margen pintado del nivel, recargo debajo,
+    opción con productos con su color, orden por cualquiera de los dos,
+    atajos por nivel y rangos en Filtros. Panda: `price_margin` en changes,
+    `margins` con aviso en la salida, prompt y tarjetas con los dos nombres.
+    Configuración → Presupuestos: "Aviso de margen bajo". Redondeo del
+    agente: sigue subiendo al próximo $ 100 (como antes), no al más cercano.
+  - Verificado: `check:budget-margin` (nuevo: números del pedido, inversa,
+    productos, bordes 20/19,99/15/14,99/10/9,99, agente y prompt),
+    budget-real-cost, irae, bse, cache, `verify-budget-calculations`, agent
+    tools/proposals/budget-editor/pricing/cost-estimate/instructions/page/
+    memory/attachments/hours/visits, official-budgets, workspace,
+    profitability, settings-auth, billing, finance, job-export, web-forms,
+    tsc, ESLint, `next build`. `agent-sheet` y `budget-auth` fallan como
+    antes (archivos borrados). Copia de producción (solo lectura: 423
+    presupuestos, 624 opciones) en Postgres 16 + pgvector en Docker
+    (descartado): migración y backfill aplicados, 624 precios iguales al
+    centavo a producción, todas cost_markup; una opción con `visits` 0
+    ("Apartamento 3 horas cada dos semanas") da un margen sin sentido.
+    Navegador (`next start` en 3008): detalle con aviso en claro y oscuro,
+    lista ordenada y filtrada por nivel, Generador con aviso en vivo,
+    guardado por margen, editor de uno viejo en "Recargo sobre costo",
+    cortes de Configuración aplicados a la lista, celular. Sin probar: Panda
+    en vivo (la clave de Anthropic de `.env` da 401).
+  - Falta (con autorización): aplicar la migración y el backfill en
+    producción, commit y merge.
 
 - 78 `agent_push_notifications` (2026-11-30), `blocked` hasta la prueba en
   el iPhone:
@@ -244,6 +242,7 @@ Status: active
 - 70 `home_redesign_pending_visits`: mergeada a `main` y pusheada con
   autorización del usuario el 2026-11-25 (ver history). La 54 vuelve a
   `in_progress`.
+- 54 `budget_bse`: `blocked` otra vez mientras se hace la 82 (2026-12-11).
 - 54 `budget_bse` (2026-11-12): mergeada a `main` y pusheada con autorización
   del usuario el 2026-11-12. Sigue en progreso hasta el smoke en la app
   (estuvo en `blocked` mientras se hicieron la 55, de la 57 a la 60 y la
@@ -251,8 +250,8 @@ Status: active
 - 58, 59 y 60 mergeadas a `main` y pusheadas el 2026-11-17 con autorización
   del usuario (ver history). Pendiente de la 60: probar la hoja "Más" en el
   iPhone. La 57 (sin Literal E) también, el mismo día (ver history).
-- Entorno local (2026-12-01): `ANTHROPIC_API_KEY` de `.env` funciona otra vez
-  (un turno con Sonnet 5.5 en la 79); la de OpenAI está vencida.
+- Entorno local (2026-12-11): `ANTHROPIC_API_KEY` de `.env` da "invalid x-api-key"
+  (el 2026-12-01 andaba, en la 79); la de OpenAI está vencida.
 - Fuera de alcance: `check:agent-visits` falla en `main` porque
   `schemas/agent-tools.ts` tiene 217 líneas (el check pide 200).
 - Detalle de la 54:

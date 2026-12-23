@@ -5,6 +5,9 @@ import {
 import type { CreatorStepId } from "@/components/budgets/create-budget/creator-steps";
 import { hasBse } from "@/lib/budget-bse";
 import { hasIrae } from "@/lib/budget-irae";
+import { calculateBudgetTotals, type BudgetCalculationValues } from "@/lib/budget-calculations";
+import { marginsFromTotals, MARGIN_MODE_LABELS, readMarginMode } from "@/lib/budget-margin";
+import { formatMarginPair } from "@/lib/budget-margin-level";
 import { hasBudgetValue } from "@/lib/budget-real-cost";
 import { sumBudgetExtras } from "@/lib/budget-extras";
 import type { BudgetFormValues } from "@/schemas/BudgetSchema";
@@ -45,7 +48,8 @@ export const summarizeSection = (step: CreatorStepId, values: Values, slug: stri
     }
     case "precio":
       return [
-        `Ganancia ${formatBudgetNumber(Number(values.revenue_percent) || 0)}%`,
+        `Por ${MARGIN_MODE_LABELS[readMarginMode(values.margin_mode)].toLowerCase()}`,
+        `ganancia ${formatMarginPair(marginsFromTotals(calculateBudgetTotals(values as BudgetCalculationValues)).service)}`,
         hasIrae(values.irae_percent) ? `IRAE ${formatBudgetNumber(Number(values.irae_percent) || 0)}%` : "IRAE sin calcular",
         `IVA ${formatBudgetNumber(Number(values.iva) || 0)}%`,
       ].join(" · ");

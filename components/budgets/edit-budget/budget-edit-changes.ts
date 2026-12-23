@@ -6,6 +6,7 @@ import type { CreatorStepId } from "@/components/budgets/create-budget/creator-s
 import { hasBse } from "@/lib/budget-bse";
 import { hasIrae } from "@/lib/budget-irae";
 import { sumBudgetExtras } from "@/lib/budget-extras";
+import { MARGIN_MODE_LABELS, readMarginMode } from "@/lib/budget-margin";
 import type { BudgetFormValues } from "@/schemas/BudgetSchema";
 
 type Field = keyof BudgetFormValues;
@@ -68,8 +69,9 @@ const TRACKED: Tracked[] = [
   { field: "overhead_per_hour", format: setOrMissing((value) => `${money(value)} por hora`), label: "Gastos generales", section: "costos" },
   { field: "extras", format: extrasLabel, key: (value) => JSON.stringify(cleanExtras(value)), label: "Extras", section: "costos" },
   { field: "products_price", format: money, label: "Productos", section: "costos" },
-  { field: "products_revenue_percent", format: percent, label: "Ganancia de productos", section: "costos" },
-  { field: "revenue_percent", format: percent, label: "Ganancia", section: "precio" },
+  { field: "products_revenue_percent", format: percent, label: "Recargo sobre productos", section: "costos" },
+  { field: "margin_mode", format: (value) => MARGIN_MODE_LABELS[readMarginMode(value)], label: "Calcular por", section: "precio" },
+  { field: "revenue_percent", format: percent, label: "Recargo sobre costo", section: "precio" },
   { field: "irae_percent", format: iraePercent, label: "IRAE (%)", section: "precio" },
   { field: "iva", format: percent, label: "IVA", section: "precio" },
   { field: "personal_enabled", format: onOff, label: "Aportes personales", section: "aportes" },

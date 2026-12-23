@@ -10,6 +10,8 @@ import { hasBse } from "@/lib/budget-bse";
 import { calculateBudgetTotals } from "@/lib/budget-calculations";
 import { readBudgetExtras } from "@/lib/budget-extras";
 import { hasBudgetValue } from "@/lib/budget-real-cost";
+import { marginsFromTotals, MARGIN_MODE_LABELS, readMarginMode } from "@/lib/budget-margin";
+import { formatMarginPair } from "@/lib/budget-margin-level";
 import type { BudgetFormValues } from "@/schemas/BudgetSchema";
 
 // Números, datos y aportes del generador, desde los valores que carga el editor.
@@ -24,7 +26,10 @@ export const statsFromValues = (values: BudgetFormValues): DetailStats => ({
 
 export const serviceFactsFromValues = (values: BudgetFormValues, productsValues: BudgetFormValues | null): DetailFact[] => {
   const extras = readBudgetExtras(values.extras);
-  const productGain = productsValues ? ` · ${formatBudgetNumber(Number(productsValues.products_revenue_percent) || 0)}% productos` : "";
+  const productsPct = Number(productsValues?.products_revenue_percent) || 0;
+  const productGain = productsPct > 0 ? ` · productos ${formatBudgetNumber(productsPct)}% sobre su costo` : "";
+  const margins = marginsFromTotals(calculateBudgetTotals(values)).service;
+  const mode = MARGIN_MODE_LABELS[readMarginMode(values.margin_mode)].toLowerCase();
 
   return [
     { label: "Frecuencia", value: `${VISIT_TYPE_LABELS[values.visit_type] ?? "Visitas"} · ${formatVisits(Number(values.visits) || 0, values.visit_type)}` },
@@ -44,7 +49,7 @@ export const serviceFactsFromValues = (values: BudgetFormValues, productsValues:
         ? extras.map((extra) => `${extra.name} · ${formatBudgetMoney(Number(extra.amount) || 0)}`).join(", ")
         : "Sin extras",
     },
-    { label: "Ganancia", value: `${formatBudgetNumber(Number(values.revenue_percent) || 0)}% servicio${productGain}` },
+    { label: "Ganancia", value: `${formatMarginPair(margins)}${productGain} · calculado por ${mode}` },
   ];
 };
 

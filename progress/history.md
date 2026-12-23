@@ -2144,3 +2144,19 @@
 - Verificado: `check:billing` (asserts nuevos), tsc, ESLint, `pnpm build`,
   `pnpm harness`. Sin `smoke-billing-delivery` ni prueba en pantalla: el
   `.env` apunta a producción.
+
+## 2026-12-11 - Costo real en el Generador (feature 81)
+
+- Hora nominal, licencia (7 %) y gastos generales ($ 40/h) desde
+  Configuración → Presupuestos; renglones nuevos en el Generador con "Sumar…"
+  para los presupuestos de antes (null, precio sin cambios); piso de costo con
+  aviso en Precio y el resumen; "Bajo costo" en los oficiales activos; el
+  agente parte de la configuración. Migración aditiva
+  `20261211120000_budget_real_cost` aplicada en producción (host verificado,
+  538 opciones con la misma suma de precios).
+- Review del merge `2fb1ba4`: tarjetas viejas del agente sin licencia ni
+  gastos, el agente lee Configuración y puede cambiarlos, el piso de los
+  oficiales suma los extras, Configuración rechaza campos vacíos,
+  `BudgetDetails.tsx` partido. Merge `b87cbc7` pusheado a `origin/main`.
+- Verificado: checks de presupuestos y del agente, tsc, ESLint, harness,
+  `next build`. Sin smoke en navegador de la review.

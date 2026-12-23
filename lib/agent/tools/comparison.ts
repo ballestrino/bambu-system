@@ -1,6 +1,7 @@
 import "server-only";
 
 import { tool } from "ai";
+import { getBudgetCostSettings } from "@/data/budget-cost-settings";
 
 import { applyAgentChanges } from "@/lib/agent/agent-pricing";
 import { getCalculationAmounts, runBudgetCalculation } from "@/lib/agent/budget-calculation";
@@ -28,7 +29,7 @@ export const createComparisonTools = (ctx: AgentToolContext) => ({
 
           const { values, changedFields, keepPriceError } = applyAgentChanges(base, scenario.changes ?? {});
           if (keepPriceError) return toolError(keepPriceError.code, `${scenario.label}: ${keepPriceError.message}`);
-          const calculation = runBudgetCalculation(values);
+          const calculation = runBudgetCalculation(values, await getBudgetCostSettings());
           amounts.push(...getCalculationAmounts(calculation));
           columns.push(
             buildComparisonColumn({

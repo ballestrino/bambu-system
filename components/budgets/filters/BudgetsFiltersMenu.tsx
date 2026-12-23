@@ -91,6 +91,8 @@ export function BudgetsFiltersMenu() {
                                 setMinNominalHour={filters.setMinNominalHour}
                                 maxNominalHour={filters.maxNominalHour}
                                 setMaxNominalHour={filters.setMaxNominalHour}
+                                marginRanges={filters.marginRanges}
+                                setMarginRange={filters.setMarginRange}
                             />
                         )}
 

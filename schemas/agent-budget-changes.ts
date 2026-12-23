@@ -14,16 +14,26 @@ export const budgetChangesSchema = z.object({
   hours_per_visit: z.number().min(0).nullable().describe(`Horas por visita`),
   employees: z.number().int().min(1).nullable().describe(`Empleadas por visita`),
   nominal_hour: z.number().min(0).nullable().describe(`Costo de la hora nominal`),
-  revenue_percent: z.number().min(0).nullable().describe(`Margen del servicio en %`),
+  price_margin: z
+    .number()
+    .min(0)
+    .max(95)
+    .nullable()
+    .describe(`Margen sobre precio del servicio en % (ganancia ÷ precio sin IVA). "Margen" sin aclarar es este`),
+  revenue_percent: z
+    .number()
+    .min(0)
+    .nullable()
+    .describe(`Recargo sobre costo del servicio en % (ganancia ÷ costo). Solo si piden recargo, markup o "sobre el costo"`),
   products_price: z.number().min(0).nullable().describe(`Costo mensual de productos, 0 es sin productos`),
-  products_revenue_percent: z.number().min(0).nullable().describe(`Margen de productos en %`),
+  products_revenue_percent: z.number().min(0).nullable().describe(`Recargo sobre productos en %`),
   transportation_cost: z.number().min(0).nullable().describe(`Costo mensual de transporte`),
   extras: z
     .array(z.object({ name: z.string().trim().min(1).max(80), amount: z.number().min(0) }))
     .max(MAX_BUDGET_EXTRAS)
     .nullable()
     .describe(
-      `Extras del mes con nombre (un camión, un permiso): suman al costo y llevan margen. Es la lista completa que queda: para sumar uno mandá los que tiene más el nuevo; [] los quita`
+      `Extras del mes con nombre (un camión, un permiso): suman al costo y llevan la ganancia. Es la lista completa que queda: para sumar uno mandá los que tiene más el nuevo; [] los quita`
     ),
   bse_contribution: z
     .number()
@@ -34,13 +44,13 @@ export const budgetChangesSchema = z.object({
     .boolean()
     .nullable()
     .describe(
-      `true solo sin BSE (bsePercent null): pone el ${BSE_DEFAULT_PERCENT} % y lo saca del margen; el precio queda igual`
+      `true solo sin BSE (bsePercent null): pone el ${BSE_DEFAULT_PERCENT} % y lo saca de la ganancia; el precio queda igual`
     ),
   calculateIrae: z
     .boolean()
     .nullable()
     .describe(
-      `true solo sin IRAE (iraePercent null): pone el ${IRAE_DEFAULT_PERCENT} % de lo facturado sin IVA y lo saca de los márgenes; el precio queda igual`
+      `true solo sin IRAE (iraePercent null): pone el ${IRAE_DEFAULT_PERCENT} % de lo facturado sin IVA y lo saca de la ganancia; el precio queda igual`
     ),
   leave_contribution: z
     .number()
@@ -76,7 +86,7 @@ export const budgetChangesSchema = z.object({
     .boolean()
     .nullable()
     .describe(
-      "null sube el precio sin IVA al próximo múltiplo de $ 100, salvo que pidan un margen exacto; true lo redondea igual; false solo si piden el precio exacto"
+      "null sube el precio sin IVA al próximo múltiplo de $ 100, salvo que pidan un porcentaje exacto (margen o recargo); true lo redondea igual; false solo si piden el precio exacto"
     ),
 });
 

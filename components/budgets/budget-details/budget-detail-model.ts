@@ -6,6 +6,7 @@ import {
   type BudgetSummarySegment,
 } from "@/components/budgets/create-budget/budget-summary-model";
 import { budgetOptionToFormValues } from "@/lib/agent/budget-calculation";
+import type { MarginPair } from "@/lib/budget-margin";
 import type { BudgetFormValues } from "@/schemas/BudgetSchema";
 
 // Lo que dibujan las piezas del detalle. El generador lo arma con el cálculo
@@ -19,6 +20,9 @@ export type DetailOption = {
   productsCost: number;
   ivaPct: number;
   totalHours: number;
+  // Ganancia con margen sobre precio y recargo sobre costo, para el aviso de
+  // margen bajo. Sin esto (una versión oficial vieja) no hay aviso.
+  margins?: MarginPair;
 };
 
 export type DetailStats = { visitsHint: string; people: number; nominalHour: number };
@@ -89,6 +93,7 @@ export const buildDetailOption = (
     productsCost: Number(values.products_price) || 0,
     ivaPct: summary.ivaPct,
     totalHours: summary.totalHours,
+    margins: summary.margins,
   };
 };
 

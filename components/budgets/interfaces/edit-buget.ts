@@ -23,6 +23,8 @@ export interface BudgetOption {
     extras?: unknown;
     products_revenue_percent: number;
     revenue_percent: number;
+    // Las opciones de antes son cost_markup.
+    margin_mode?: "price_margin" | "cost_markup";
     price: number;
     iva: number;
 }

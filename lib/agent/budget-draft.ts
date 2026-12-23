@@ -2,6 +2,7 @@ import type { describeBudgetInputs } from "@/lib/agent/budget-calculation";
 import type { AgentProposalStatus } from "@/lib/agent/proposals";
 import { calculateBudgetTotals } from "@/lib/budget-calculations";
 import { defaultBudgetValues, type BudgetFormValues } from "@/schemas/BudgetSchema";
+import { readMarginMode } from "@/lib/budget-margin";
 
 // Presupuestos que armó el agente y que se pueden editar y guardar desde el
 // chat: los cálculos y las propuestas de crear. Puro: lo usan la acción de
@@ -72,6 +73,8 @@ export const valuesFromInputs = (inputs: BudgetInputs, name: string): BudgetForm
     employees: inputs.employees,
     nominal_hour: inputs.nominalHour,
     revenue_percent: inputs.revenuePercent,
+    // Una salida de antes de la feature 82 se calculó por recargo sobre costo.
+    margin_mode: readMarginMode(inputs.marginMode),
     products_price: inputs.productsPrice,
     products_revenue_percent: inputs.productsRevenuePercent,
     transportation_cost: inputs.transportationCost,

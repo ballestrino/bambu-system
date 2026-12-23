@@ -1,5 +1,8 @@
 import * as z from "zod";
 
+import { BUDGET_MARGIN_MODES, DEFAULT_MARGIN_MODE } from "@/lib/budget-margin";
+import { areMarginThresholdsOrdered, DEFAULT_MARGIN_THRESHOLDS } from "@/lib/budget-margin-level";
+
 export const VisitTypeEnum = z.enum(["days", "week", "month"]);
 
 // Un costo puntual del mes con nombre propio (un camión cisterna, un permiso).
@@ -46,6 +49,13 @@ export const BudgetCostSettingsSchema = z.object({
     z.number().min(0, "No puede ser negativo").max(50, "La licencia no puede pasar de 50%")
   ),
   overheadPerHour: settingNumber("los gastos generales").pipe(z.number().min(0, "No puede ser negativo").max(100000)),
+  // Cortes del aviso de margen bajo, en % de margen sobre precio.
+  marginLowPercent: settingNumber("el corte de margen bajo").pipe(z.number().min(0).max(100, "Hasta 100%")),
+  marginVeryLowPercent: settingNumber("el corte de margen muy bajo").pipe(z.number().min(0).max(100, "Hasta 100%")),
+  marginCriticalPercent: settingNumber("el corte de margen crítico").pipe(z.number().min(0).max(100, "Hasta 100%")),
+}).refine(areMarginThresholdsOrdered, {
+  message: "Los cortes tienen que bajar: bajo > muy bajo > crítico",
+  path: ["marginVeryLowPercent"],
 });
 
 export type BudgetCostSettingsValues = z.infer<typeof BudgetCostSettingsSchema>;
@@ -54,6 +64,7 @@ export const DEFAULT_BUDGET_COST_SETTINGS: BudgetCostSettingsValues = {
   nominalHour: NOMINAL_HOUR_DEFAULT,
   leavePercent: LEAVE_DEFAULT_PERCENT,
   overheadPerHour: OVERHEAD_DEFAULT_PER_HOUR,
+  ...DEFAULT_MARGIN_THRESHOLDS,
 };
 
 export const BudgetSchema = z.object({
@@ -93,7 +104,10 @@ export const BudgetSchema = z.object({
 
   // Revenues
   products_revenue_percent: z.coerce.number().min(0),
+  // Recargo sobre costo del servicio: el precio sale de este.
   revenue_percent: z.coerce.number().min(0),
+  // Con qué se pide el precio en pantalla. Por margen, el recargo sale de él.
+  margin_mode: z.enum(BUDGET_MARGIN_MODES).default(DEFAULT_MARGIN_MODE),
 
   // Price
   price: z.coerce.number().min(0),
@@ -137,6 +151,7 @@ export const defaultBudgetValues: BudgetFormValues = {
   extras: [],
   products_revenue_percent: 0,
   revenue_percent: 45,
+  margin_mode: DEFAULT_MARGIN_MODE,
   price: 7273.46,
   iva: 22, // Default IVA
   categoryIds: [],

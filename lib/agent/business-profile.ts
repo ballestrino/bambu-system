@@ -4,6 +4,7 @@ import {
   URUGUAY_PERSONAL_BPS_BASE_PERCENT,
 } from "@/lib/ops/finance/payroll-accruals";
 import { DEFAULT_OPS_TIMEZONE } from "@/lib/ops/timezone";
+import { priceMarginForMarkup } from "@/lib/budget-margin";
 import {
   DEFAULT_BUDGET_COST_SETTINGS,
   defaultBudgetValues,
@@ -35,7 +36,9 @@ export const BUSINESS_PROFILE = {
   budgetDefaults: {
     employees: defaultBudgetValues.employees,
     nominalHour: defaultBudgetValues.nominal_hour,
+    // Recargo sobre costo de un presupuesto nuevo y su margen sobre precio.
     revenuePercent: defaultBudgetValues.revenue_percent,
+    priceMarginPercent: Math.round(priceMarginForMarkup(defaultBudgetValues.revenue_percent, defaultBudgetValues.irae_percent) * 10) / 10,
     incidencePercent: defaultBudgetValues.incidence_contribution,
     companyPercent: defaultBudgetValues.company_contribution,
     personalPercent: defaultBudgetValues.personal_contribution,
@@ -59,6 +62,11 @@ export const businessProfileWith = (settings: BudgetCostSettingsValues = DEFAULT
     leavePercent: settings.leavePercent,
     overheadPerHour: settings.overheadPerHour,
   },
+  marginThresholds: {
+    low: settings.marginLowPercent,
+    veryLow: settings.marginVeryLowPercent,
+    critical: settings.marginCriticalPercent,
+  },
 });
 
 // Bloque del prompt. Cada línea es un dato que el agente puede citar sin
@@ -72,11 +80,13 @@ export const formatBusinessProfile = (settings?: BudgetCostSettingsValues) => {
     "- Régimen general de IVA desde el 16/11/2026: el IVA se suma al precio, por eso los precios para clientes van \"+ IVA\". La nota de Literal E ya no se usa: no la escribas, aunque aparezca en mensajes anteriores.",
     `- Visitas semanales: por mes se multiplican por ${profile.weeklyMultiplier.toLocaleString("es-UY")}.`,
     `- Transporte: $ ${profile.transportPerVisit} por visita y por empleada (boletos).`,
-    `- Productos: se estiman $ ${profile.productsPricePerFourHours} cada 4 horas de servicio, redondeado al múltiplo de $ ${profile.productsStep} más cercano (mínimo $ ${profile.productsStep}); margen opcional de ${percent(profile.productMarginPercent)}.`,
-    `- Precio: el total mensual del servicio sin IVA sube al próximo múltiplo de $ ${profile.priceStep} (menos de $ ${profile.priceStep} más) ajustando el margen, y el precio por hora se da redondeado a pesos. Lo hacen los cálculos: citá sus importes.`,
+    `- Productos: se estiman $ ${profile.productsPricePerFourHours} cada 4 horas de servicio, redondeado al múltiplo de $ ${profile.productsStep} más cercano (mínimo $ ${profile.productsStep}); recargo opcional de ${percent(profile.productMarginPercent)} sobre los productos (los nuevos van a costo).`,
+    `- Precio: el total mensual del servicio sin IVA sube al próximo múltiplo de $ ${profile.priceStep} (menos de $ ${profile.priceStep} más) ajustando el recargo, y el precio por hora se da redondeado a pesos. Lo hacen los cálculos: citá sus importes.`,
     `- Aportes BPS: patronales ${percent(profile.employerBpsPercent)}, personales ${percent(profile.personalBpsPercent)}.`,
-    `- Presupuesto nuevo por defecto: ${defaults.employees} ${defaults.employees === 1 ? "empleada" : "empleadas"} (si no dicen cuántas), hora nominal $ ${defaults.nominalHour}, margen ${percent(defaults.revenuePercent)}, incidencia ${percent(defaults.incidencePercent)}, aportes patronales ${percent(defaults.companyPercent)} y personales ${percent(defaults.personalPercent)}, licencia ${percent(defaults.leavePercent)} de la mano de obra y gastos generales $ ${defaults.overheadPerHour} por hora (contador, Biller, supervisión, deudas del BPS). La hora nominal, la licencia y los gastos generales son los de Configuración → Presupuestos, de donde parten los cálculos.`,
+    `- Presupuesto nuevo por defecto: ${defaults.employees} ${defaults.employees === 1 ? "empleada" : "empleadas"} (si no dicen cuántas), hora nominal $ ${defaults.nominalHour}, margen sobre precio ${percent(defaults.priceMarginPercent)} (recargo sobre costo ${percent(defaults.revenuePercent)}), incidencia ${percent(defaults.incidencePercent)}, aportes patronales ${percent(defaults.companyPercent)} y personales ${percent(defaults.personalPercent)}, licencia ${percent(defaults.leavePercent)} de la mano de obra y gastos generales $ ${defaults.overheadPerHour} por hora (contador, Biller, supervisión, deudas del BPS). La hora nominal, la licencia y los gastos generales son los de Configuración → Presupuestos, de donde parten los cálculos.`,
     "- Un presupuesto guardado sin licencia ni gastos generales (null) es anterior a ellos: su precio no los cubre. Sumarlos (leave_contribution, overhead_per_hour) sube el precio con la misma ganancia; solo si lo piden.",
+    `- Porcentajes de ganancia (ganancia = precio sin IVA − costo − IRAE): margen sobre precio = ganancia ÷ precio sin IVA (price_margin); recargo sobre costo = ganancia ÷ costo (revenue_percent). "Margen" a secas, o sin aclarar, es margen sobre precio. Usá revenue_percent solo si piden recargo, markup o "sobre el costo". Al informar, nombrá siempre los dos ("margen sobre precio 20,1 % · recargo sobre costo 26,1 %", de margins en el cálculo): nunca "margen" a secas.`,
+    `- Aviso de margen bajo, por el margen sobre precio de cada opción (Configuración → Presupuestos): menos de ${percent(profile.marginThresholds.low)} es margen bajo (amarillo), menos de ${percent(profile.marginThresholds.veryLow)} muy bajo (naranja) y menos de ${percent(profile.marginThresholds.critical)} crítico (rojo). Si margins trae warning, decilo en la respuesta con su texto antes de proponer guardar. Solo avisa: no impide guardar ni publicar.`,
     `- ${profile.payrollInArrears}`,
     `- Zona horaria: ${profile.timeZone}. Firma de los correos: ${profile.signature}.`,
   ].join("\n");
