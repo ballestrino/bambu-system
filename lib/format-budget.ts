@@ -1,10 +1,12 @@
+import { formatLineCostsForAI, formatTeamForAI, type BudgetLinesSource } from "@/lib/agent/budget-context-lines";
 import { hasBse } from "@/lib/budget-bse";
 import { hasIrae } from "@/lib/budget-irae";
 import { readBudgetExtras } from "@/lib/budget-extras";
+import { productsCostOf } from "@/lib/budget-lines";
 import { hasBudgetValue } from "@/lib/budget-real-cost";
 
 
-interface BudgetOption {
+interface BudgetOption extends BudgetLinesSource {
     has_products: boolean;
     price: number;
     iva: number;
@@ -12,6 +14,8 @@ interface BudgetOption {
     visits?: number;
     visit_type?: string;
     hours_per_visit?: number;
+    employees?: number;
+    nominal_hour?: number;
     extras?: unknown;
     bse_contribution?: number | null;
     irae_percent?: number | null;
@@ -116,8 +120,10 @@ export function formatBudgetForAI(budget: BudgetContext): string {
         // Assume scope is similar across options or take from the first one as representative
         // (In this domain, products usually don't change the visit frequency)
         const firstOpt = budget.budgetOptions[0];
-        scopeText = formatScope(firstOpt.visits, firstOpt.visit_type, firstOpt.hours_per_visit);
-        extraCostsText = formatExtraCosts(firstOpt);
+        scopeText = formatScope(firstOpt.visits, firstOpt.visit_type, firstOpt.hours_per_visit) + formatTeamForAI(firstOpt);
+        // Los productos están solo en la opción que los lleva.
+        const linesOpt = budget.budgetOptions.find((opt) => opt.has_products) ?? firstOpt;
+        extraCostsText = `${formatLineCostsForAI(linesOpt)}\n${formatExtraCosts(firstOpt)}`;
         
         optionsText = budget.budgetOptions.map((opt, index) => {
             const type = opt.has_products ? "Con Productos" : "Sin Productos";
@@ -136,14 +142,14 @@ export function formatBudgetForAI(budget: BudgetContext): string {
         }).join('\n\n');
     } 
     else {
-        scopeText = formatScope(budget.visits, budget.visit_type, budget.hours_per_visit);
-        extraCostsText = formatExtraCosts({
+        scopeText = formatScope(budget.visits, budget.visit_type, budget.hours_per_visit) + formatTeamForAI(budget);
+        extraCostsText = `${formatLineCostsForAI(budget)}\n${formatExtraCosts({
             extras: budget.extras,
             bse_contribution: budget.bse_contribution as number | null | undefined,
             irae_percent: budget.irae_percent as number | null | undefined,
             leave_contribution: budget.leave_contribution as number | null | undefined,
             overhead_per_hour: budget.overhead_per_hour as number | null | undefined,
-        });
+        })}`;
         
         // Form Data case: `price` is Final Price. `iva` is Rate.
         const rawPrice = Number(budget.price || 0);
@@ -151,7 +157,7 @@ export function formatBudgetForAI(budget: BudgetContext): string {
         
         const { priceNoIva, ivaAmount, totalPrice } = calculatePrices(rawPrice, rawIvaRate);
         
-        const hasProducts = Number(budget.products_price || 0) > 0;
+        const hasProducts = productsCostOf(budget) > 0;
         const type = hasProducts ? "Con Productos (Según configuración actual)" : "Sin Productos (Según configuración actual)";
 
         optionsText = `   CONFIGURACIÓN ACTUAL DEL FORMULARIO (${type}):

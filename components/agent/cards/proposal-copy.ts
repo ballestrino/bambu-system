@@ -2,6 +2,7 @@ import { addDays, format, isSameDay } from "date-fns";
 import { es } from "date-fns/locale";
 
 import { formatChangeValue, formatMoney } from "@/components/agent/format";
+import { isLineField } from "@/lib/agent/budget-line-diff";
 import type { ProposalDisplayStatus } from "@/lib/agent/proposal-outcome";
 import type { AgentProposalKind, ProposalResult, ProposalSummary } from "@/lib/agent/proposals";
 
@@ -74,9 +75,10 @@ export const proposalFigure = (kind: AgentProposalKind, summary: ProposalSummary
   return null;
 };
 
-// Lo que cambia, en el subtítulo de una tarjeta de cambiar: hasta dos.
+// Lo que cambia, en el subtítulo de una tarjeta de cambiar: hasta dos. Las
+// líneas de un presupuesto no entran: van en las filas.
 export const changesLine = (summary: ProposalSummary) =>
-  summary.changes.length > 0 && summary.changes.length <= 2
+  summary.changes.length > 0 && summary.changes.length <= 2 && !summary.changes.some((change) => isLineField(change.field))
     ? summary.changes
         .map((change) => `${change.label} ${formatChangeValue(change.field, change.before)} → ${formatChangeValue(change.field, change.after)}`)
         .join(" · ")

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 
+import "./agent-budget-lines-checks";
 import "./agent-matching-checks";
 import "./agent-price-format-checks";
 import "./agent-pricing-source-checks";

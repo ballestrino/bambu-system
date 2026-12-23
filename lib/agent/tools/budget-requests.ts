@@ -46,7 +46,9 @@ const priceGroup = async (group: BudgetRequestGroup) => {
   const officialOptions: PriceOption[] = exact
     .filter((match) => wantsOption(service, match.conditions.hasProducts))
     .map((match) => ({ hasProducts: match.conditions.hasProducts, net: match.prices.net, profit: match.profit }));
-  const latest = saved.rows[0];
+  // Uno que suma otras líneas de equipo no es el mismo servicio.
+  const same = saved.rows.filter((row) => !row.team.length);
+  const latest = same[0];
   const savedOptions: PriceOption[] = (latest?.prices ?? [])
     .filter((price) => wantsOption(service, price.hasProducts))
     .map((price) => ({ hasProducts: price.hasProducts, net: price.net, profit: price.profit ?? null }));
@@ -65,7 +67,7 @@ const priceGroup = async (group: BudgetRequestGroup) => {
       requests: group.requests,
       officialStatus: official?.status ?? "not_searched",
       suggestion,
-      savedMatches: saved.rows.slice(0, 3).map((row) => ({ name: row.name, slug: row.slug, prices: row.prices })),
+      savedMatches: same.slice(0, 3).map((row) => ({ name: row.name, slug: row.slug, prices: row.prices })),
     },
     grounding: { amounts: saved.grounding.amounts, sources },
   };

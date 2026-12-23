@@ -67,7 +67,8 @@ export const saveProposal = async (ctx: AgentToolContext, toolCallId: string, bu
 // tarjeta lo muestra y el usuario decide.
 const withSameServiceWarning = async (built: Proposal): Promise<Proposal> => {
   if (built.kind !== "CREATE_BUDGET" || !("values" in built.payload)) return built;
-  const warning = sameServiceWarning(await findAgentBudgetsByService(serviceFromValues(built.payload.values)));
+  const { values } = built.payload;
+  const warning = sameServiceWarning(await findAgentBudgetsByService(serviceFromValues(values)), values.team);
   return warning
     ? { ...built, summary: { ...built.summary, warnings: onlyText([...built.summary.warnings, warning]) } }
     : built;

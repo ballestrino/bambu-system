@@ -2,13 +2,16 @@ import { Calculator, FileText } from "lucide-react";
 
 import type { BudgetEditorTarget } from "@/components/agent/hooks/use-budget-editor";
 import { AgentBudgetActions } from "@/components/agent/cards/agent-budget-actions";
+import { AgentBudgetLines } from "@/components/agent/cards/agent-budget-lines";
 import { AgentCard, CardNote, CardRow } from "@/components/agent/cards/agent-card";
+import { changeRows, DiffRows } from "@/components/agent/cards/agent-diff-rows";
 import { AgentMarginLines } from "@/components/agent/cards/agent-margin-lines";
 import { AgentOpenBudgetButton } from "@/components/agent/cards/agent-open-budget-button";
 import { formatHours, formatMoney, formatPercent, formatVisits } from "@/components/agent/format";
 import type { BudgetTotalsCardData } from "@/components/agent/types";
 import type { BudgetCalculation } from "@/lib/agent/budget-calculation";
 import { valuesFromInputs } from "@/lib/agent/budget-draft";
+import { addedRolesText } from "@/lib/agent/budget-line-texts";
 import { calculationProfit } from "@/lib/agent/budget-profit";
 import { FIELD_LABELS } from "@/lib/agent/proposal-summary";
 import { priceMarginForMarkup } from "@/lib/budget-margin";
@@ -45,10 +48,11 @@ const describeInputs = (inputs: Inputs) =>
     formatVisits(inputs.visits, inputs.visitType),
     `${formatHours(inputs.hoursPerVisit)} por visita`,
     `${inputs.employees} ${inputs.employees === 1 ? "empleada" : "empleadas"}`,
+    addedRolesText(inputs.team),
     // Los dos porcentajes; una salida vieja no trae el margen sobre precio.
     `margen sobre precio ${formatPercent(inputs.priceMarginPercent ?? priceMarginForMarkup(inputs.revenuePercent, inputs.iraePercent))}`,
     `recargo sobre costo ${formatPercent(inputs.revenuePercent)}`,
-  ].join(" · ");
+  ].filter(Boolean).join(" · ");
 
 // Sin y con productos lado a lado: es lo primero que se compara. Manda el
 // precio sin IVA, con la ganancia debajo; el precio con IVA queda en gris.
@@ -143,10 +147,12 @@ export function AgentBudgetTotalsCard({ data, toolCallId }: { data: BudgetTotals
   const name = saved ? data.name : data.base.name;
   const slug = saved ? data.slug : data.base.slug;
   const labels: Record<string, string> = FIELD_LABELS;
-  const changed = saved ? [] : data.changedFields.map((field) => labels[field] ?? field);
+  const changed = saved ? [] : [...new Set(data.changedFields.map((field) => labels[field] ?? field))];
   const target = "target" in data ? data : null;
   // Las salidas anteriores a las reglas de precio no traen rounding.
   const rounding = "rounding" in data ? data.rounding : null;
+  // Ni las anteriores a las líneas, lineChanges.
+  const lineChanges = ("lineChanges" in data && data.lineChanges) || [];
 
   return (
     <AgentCard
@@ -172,6 +178,8 @@ export function AgentBudgetTotalsCard({ data, toolCallId }: { data: BudgetTotals
         </CardNote>
       )}
       <CostBreakdown calculation={data.calculation} />
+      {lineChanges.length > 0 && <DiffRows rows={changeRows(lineChanges)} />}
+      <AgentBudgetLines inputs={data.inputs} except={lineChanges.map((change) => change.field)} />
       {data.card === "budget-totals" && <AgentBudgetActions target={calculationTarget(data, toolCallId)} showSaved />}
     </AgentCard>
   );

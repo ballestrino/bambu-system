@@ -4,19 +4,22 @@ import {
   calculateRevenuePercentForHourlyTarget,
   calculateRevenuePercentForServiceTarget,
 } from "@/lib/budget-calculations";
+import { changedBudgetFields, syncLineCosts } from "@/lib/agent/budget-line-changes";
 import { describeCalculationMargins } from "@/lib/agent/budget-margins";
 import { roundProductsPrice } from "@/lib/agent/price-rounding";
-import { markupForPriceMargin, priceMarginForMarkup, readMarginMode } from "@/lib/budget-margin";
+import { markupForPriceMargin, readMarginMode } from "@/lib/budget-margin";
 import { DEFAULT_MARGIN_THRESHOLDS, type MarginThresholds } from "@/lib/budget-margin-level";
+import { hasExtraTeam, listTeamLines } from "@/lib/budget-team";
 import { roundMoney } from "@/lib/agent/tool-result";
 import { defaultBudgetValues, type BudgetFormValues } from "@/schemas/BudgetSchema";
-import { isSameBudgetValue } from "@/lib/budget-extras";
 import type { AgentBudgetChanges } from "@/schemas/agent-tools";
 
 // Cálculos del agente sobre las funciones del formulario. Puro: nunca
 // persiste, así "¿y si…?" no toca ningún presupuesto. Las opciones guardadas
 // pasan al formulario en budget-form-values.ts.
 export { budgetOptionToFormValues, withEffectiveIva, type BudgetOptionRow } from "@/lib/agent/budget-form-values";
+export { describeBudgetInputs } from "@/lib/agent/budget-inputs";
+export { CHANGEABLE_FIELDS } from "@/lib/agent/budget-line-changes";
 
 // El precio por hora es una referencia: va redondeado a pesos (reglas de precio del agente).
 const priceOption = (net: number, iva: number, final: number, hourlyNet: number) => ({
@@ -26,6 +29,19 @@ const priceOption = (net: number, iva: number, final: number, hourlyNet: number)
   hourlyNet: Math.round(hourlyNet),
 });
 
+// Las horas del mes y la mano de obra de cada línea del equipo, la principal
+// primero. Sin líneas sumadas va vacío: ya lo dicen los totales.
+const describeTeamCost = (values: BudgetFormValues, laborCost: number) => {
+  if (!hasExtraTeam(values.team)) return [];
+  const lines = listTeamLines(values);
+  const nominal = lines.reduce((total, line) => total + line.monthlyHours * line.nominalHour, 0);
+  return lines.map((line) => ({
+    role: line.role,
+    monthlyHours: Math.round(line.monthlyHours * 100) / 100,
+    laborCost: nominal > 0 ? roundMoney((laborCost * line.monthlyHours * line.nominalHour) / nominal) : 0,
+  }));
+};
+
 export type BudgetCalculation = ReturnType<typeof runBudgetCalculation>;
 
 // thresholds: los cortes del aviso de margen bajo (Configuración → Presupuestos).
@@ -34,6 +50,7 @@ export const runBudgetCalculation = (values: BudgetFormValues, thresholds: Margi
   return {
     totalHours: Math.round(totals.totalHours * 100) / 100,
     laborCost: roundMoney(totals.laborCost),
+    teamCost: describeTeamCost(values, totals.laborCost),
     contributions: roundMoney(totals.totalContribsExtra),
     transport: roundMoney(totals.transport),
     extras: roundMoney(totals.extrasCost),
@@ -80,52 +97,13 @@ const CONTRIBUTIONS = [
   ["personal_enabled", "personal_contribution"],
 ] as const;
 
-// Los insumos que ven el modelo y la UI, aportes incluidos: un campo que no se
-// muestra es un campo que el modelo termina adivinando.
-export const describeBudgetInputs = (values: BudgetFormValues) => ({
-  visits: values.visits,
-  visitType: values.visit_type,
-  hoursPerVisit: values.hours_per_visit,
-  employees: values.employees,
-  nominalHour: values.nominal_hour,
-  // revenuePercent es el recargo sobre costo; priceMarginPercent, el margen
-  // sobre precio del servicio; marginMode, con cuál se pidió.
-  revenuePercent: values.revenue_percent,
-  priceMarginPercent: Math.round(priceMarginForMarkup(Number(values.revenue_percent) || 0, values.irae_percent) * 100) / 100,
-  marginMode: readMarginMode(values.margin_mode),
-  productsPrice: values.products_price,
-  productsRevenuePercent: values.products_revenue_percent,
-  transportationCost: values.transportation_cost,
-  extras: values.extras,
-  // null: presupuesto anterior al BSE, sin calcular (se calcula con calculateBse).
-  bsePercent: values.bse_contribution ?? null,
-  // null: anterior al IRAE, su precio no lo incluye (se calcula con calculateIrae).
-  iraePercent: values.irae_percent ?? null,
-  leavePercent: values.leave_contribution ?? null, // null: anterior, su precio no los incluye
-  overheadPerHour: values.overhead_per_hour ?? null,
-  ivaPercent: values.iva,
-  contributions: {
-    incidence: values.incidence_enabled ? values.incidence_contribution : 0,
-    company: values.company_enabled ? values.company_contribution : 0,
-    personal: values.personal_enabled ? values.personal_contribution : 0,
-  },
-});
-
-export const CHANGEABLE_FIELDS = [
-  "visits", "visit_type", "hours_per_visit", "employees", "nominal_hour", "revenue_percent",
-  "products_price", "products_revenue_percent", "transportation_cost", "extras", "bse_contribution", "irae_percent", "iva",
-  "incidence_enabled", "company_enabled", "personal_enabled",
-  "incidence_contribution", "company_contribution", "personal_contribution", "leave_contribution", "overhead_per_hour",
-  "margin_mode",
-] as const;
-
 // Aplica cambios como el formulario, que recalcula solo el precio final. Un
 // aporte habilitado con 0 % toma el default y el estimado de productos va en
 // múltiplos de $ 500 (roundPrice es de agent-pricing.ts). changedFields
 // compara con la base: un valor igual no cuenta y uno pisado queda a la vista.
 export const applyBudgetChanges = (values: BudgetFormValues, changes: AgentBudgetChanges) => {
   const { estimateTransport, estimateProducts, price_margin: priceMargin, ...fields } = changes;
-  const next: BudgetFormValues = { ...values };
+  let next: BudgetFormValues = { ...values };
   Object.entries(fields).forEach(([key, value]) => {
     if (key === "roundPrice" || key === "calculateBse" || key === "calculateIrae" || value === undefined || value === null) return;
     (next as Record<string, unknown>)[key] = value;
@@ -143,13 +121,12 @@ export const applyBudgetChanges = (values: BudgetFormValues, changes: AgentBudge
   const estimates = calculateEstimates(next);
   if (estimateTransport) next.transportation_cost = estimates.transportation_cost;
   if (estimateProducts) next.products_price = roundProductsPrice(estimates.products_price);
+  next = syncLineCosts(next, changes);
   next.price = Number(calculateBudgetTotals(next).totalFinalWithProducts.toFixed(2));
 
   // margin_mode lo mueve solo un porcentaje pedido: no es otro cambio (la
   // propuesta sí lo muestra, en describeChanges).
-  const changedFields = CHANGEABLE_FIELDS.filter(
-    (key) => key !== "margin_mode" && !isSameBudgetValue(next[key], values[key])
-  );
+  const changedFields = changedBudgetFields(next, values).filter((field) => field !== "margin_mode");
   return { values: next, changedFields };
 };
 

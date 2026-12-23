@@ -1,4 +1,5 @@
-import { applyBudgetChanges, CHANGEABLE_FIELDS } from "@/lib/agent/budget-calculation";
+import { applyBudgetChanges } from "@/lib/agent/budget-calculation";
+import { changedBudgetFields, teamFrequencyError, type ChangeableField } from "@/lib/agent/budget-line-changes";
 import { BUSINESS_PROFILE } from "@/lib/agent/business-profile";
 import { applyBseKeepingPrice, BSE_KEEP_PRICE_ERRORS } from "@/lib/budget-bse";
 import { isSameBudgetValue } from "@/lib/budget-extras";
@@ -64,11 +65,11 @@ export const applyNicePrice = (values: BudgetFormValues) => {
 
 // Los valores por defecto son de 1 visita semanal de 4 horas: un presupuesto
 // nuevo estima transporte y productos con sus propias horas, salvo que vengan
-// los montos o se pida no estimarlos.
+// los montos o las líneas, o se pida no estimarlos.
 const withNewBudgetEstimates = (changes: AgentBudgetChanges): AgentBudgetChanges => ({
   ...changes,
-  estimateTransport: changes.estimateTransport ?? changes.transportation_cost == null,
-  estimateProducts: changes.estimateProducts ?? changes.products_price == null,
+  estimateTransport: changes.estimateTransport ?? (changes.transportation_cost == null && changes.transport_items == null),
+  estimateProducts: changes.estimateProducts ?? (changes.products_price == null && changes.product_items == null),
 });
 
 // Se redondea cuando el presupuesto es nuevo o cambia su precio sin IVA (el
@@ -85,11 +86,14 @@ const shouldRoundPrice = (
   return isNew || serviceNet(after) !== serviceNet(before);
 };
 
-type ChangedFields = (typeof CHANGEABLE_FIELDS)[number][];
+type ChangedFields = ChangeableField[];
 
-// calculateBse o calculateIrae que no se pudo aplicar: la tool lo devuelve
-// como error, con su código.
-export type KeepPriceError = { code: "cannot_calculate_bse" | "cannot_calculate_irae"; message: string };
+// calculateBse o calculateIrae que no se pudo aplicar, o una línea de equipo
+// con la frecuencia a medias: la tool lo devuelve como error, con su código.
+export type KeepPriceError = {
+  code: "cannot_calculate_bse" | "cannot_calculate_irae" | "invalid_team_frequency";
+  message: string;
+};
 
 export type AgentChangesResult = {
   values: BudgetFormValues;
@@ -115,7 +119,7 @@ const keepingPrice = (applied: Applied, kind: keyof typeof KEEP_PRICE): Applied 
     ...result.values,
     price: Number(calculateBudgetTotals(result.values).totalFinalWithProducts.toFixed(2)),
   };
-  const moved = CHANGEABLE_FIELDS.filter((key) => !isSameBudgetValue(values[key], applied.values[key]));
+  const moved = changedBudgetFields(values, applied.values);
   return { values, changedFields: [...new Set([...applied.changedFields, ...moved])], keepPriceError: null };
 };
 
@@ -135,6 +139,10 @@ export const applyAgentChanges = (
   changes: AgentBudgetChanges
 ): AgentChangesResult => {
   if (base.source === "edited") return { ...asEdited(base.values), keepPriceError: null };
+  const frequencyError = teamFrequencyError(changes.team);
+  if (frequencyError) {
+    return { values: base.values, changedFields: [], rounding: null, keepPriceError: { code: "invalid_team_frequency", message: frequencyError } };
+  }
   const isNew = base.source === "defaults";
   let step: Applied = {
     ...applyBudgetChanges(base.values, isNew ? withNewBudgetEstimates(changes) : changes),

@@ -16,7 +16,7 @@ export const PRICE_FORMAT_RULE =
   "Los precios de un servicio se escriben con el importe sin IVA seguido de \"+ IVA\": $ 54.100 + IVA. Nunca escribas \"Precio sin IVA\" y \"Precio con IVA\" ni el importe con IVA, salvo que lo pidan. El precio por hora va igual: $ 405 + IVA.";
 export const PRICE_RULE = [
   "Regla de precios (obligatoria):",
-  "- Nunca cites un importe que no venga de una fuente de esta conversación: searchOfficialBudgets con status exact, getOfficialBudget, el presupuesto (getBudget o el contexto), uno guardado igual (findMatchingBudgets) o un cálculo (calculateBudget, solveForTargetPrice, compareBudgets).",
+  "- Nunca cites un importe que no venga de una fuente de esta conversación: searchOfficialBudgets con status exact, getOfficialBudget, el presupuesto (getBudget o el contexto), uno guardado igual (findMatchingBudgets) un cálculo (calculateBudget, solveForTargetPrice, compareBudgets) o, para el costo de un producto, el catálogo (searchProducts).",
   "- Si no hay fuente, decilo y ofrecé calcularlo. No redondees ni ajustes importes a mano; lo único permitido es sacar los centavos, al peso más cercano, si las instrucciones del equipo lo piden.",
 ].join("\n");
 
