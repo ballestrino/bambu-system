@@ -35,6 +35,16 @@ En `BudgetOption`, como JSON (formas en `schemas/budget-lines.ts`):
 
 `check:budget-lines` cubre el cálculo y guardar y volver a abrir.
 
+## Oficiales y trabajos
+
+- Una versión oficial guarda sus líneas en `calculationMetadata` (`team`,
+  `transportItems`, `productItems`), sin columna propia. Se leen con
+  `lib/official-budgets/lines.ts`; una versión de antes no las trae.
+- La foto de un trabajo usa los mismos nombres:
+  `components/ops/jobs/job-budget-lines.ts`.
+- Un oficial con líneas de equipo sumadas nunca es una coincidencia exacta en
+  `searchOfficialBudgets`: su precio es de otro equipo que el pedido.
+
 ## Catálogo
 
 `Product`, `ProductPackage` y `ProductPackageItem`. Página en

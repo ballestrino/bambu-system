@@ -1,9 +1,11 @@
 import { calculateCostFloor, isBelowCostFloor } from "@/lib/budget-cost-floor";
+import { officialTeamSource } from "@/lib/official-budgets/lines";
+import type { BudgetTeamLine } from "@/schemas/budget-lines";
 import type { BudgetCostSettingsValues } from "@/schemas/BudgetSchema";
 
 // "Bajo costo" de un oficial: su precio hora del servicio (sin IVA ni
 // productos) contra el piso de costo con los valores de hoy, para las mismas
-// visitas, horas, personas, transporte y extras. Solo marca: el precio no
+// visitas, horas, equipo, transporte y extras. Solo marca: el precio no
 // cambia. Puro.
 
 export type OfficialFloorOption = {
@@ -12,6 +14,8 @@ export type OfficialFloorOption = {
   visitType: "days" | "week" | "month";
   hoursPerVisit: number;
   employees: number;
+  // Las líneas sumadas al equipo; una versión de antes no las trae.
+  team?: BudgetTeamLine[];
   transportationCost: number;
   monthlyWorkload: number;
   netPrice: number;
@@ -64,10 +68,7 @@ export const officialCostFloor = (
 
   const floor = calculateCostFloor(
     {
-      visits: option.visits,
-      visit_type: option.visitType,
-      hours_per_visit: option.hoursPerVisit,
-      employees: option.employees,
+      ...officialTeamSource(option),
       transportation_cost: option.transportationCost,
       extras: option.extrasCost > 0 ? [{ name: "Extras", amount: option.extrasCost }] : [],
     },

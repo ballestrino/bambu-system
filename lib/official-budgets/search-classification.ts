@@ -8,6 +8,8 @@ export type OfficialBudgetSearchCandidate = {
   visits: number;
   hoursPerVisit: number;
   employees: number;
+  // El equipo principal no es todo el equipo (un vidriero, una supervisora).
+  hasExtraTeam?: boolean;
   hasProducts: boolean;
 };
 
@@ -39,10 +41,13 @@ const serviceMatches = (
 const sameNumber = (left: number, right: number) =>
   Math.abs(left - right) < 0.0001;
 
+// Con líneas sumadas el precio es de otro equipo que el pedido: puede salir
+// como parcial, nunca como exacto (que habilita a citarlo).
 const optionMatches = (
   candidate: OfficialBudgetSearchCandidate,
   criteria: OfficialBudgetSearchCriteria
 ) =>
+  !candidate.hasExtraTeam &&
   candidate.visitType === criteria.frequency &&
   candidate.visits === criteria.visits &&
   sameNumber(candidate.hoursPerVisit, criteria.hoursPerVisit ?? -1) &&

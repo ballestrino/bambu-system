@@ -1,5 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm, type Resolver } from 'react-hook-form';
+import { withTicketsLine } from '@/components/budgets/create-budget/transport/transport-lines';
 import { calculateEstimates } from '@/lib/budget-calculations';
 import {
     BudgetSchema,
@@ -11,7 +12,7 @@ import { useRouter } from 'next/navigation';
 import { useCreateBudgetMutation } from '../../hooks/useCreateBudgetMutation';
 
 // Un presupuesto nuevo arranca con la hora nominal, la licencia y los gastos
-// generales de Configuración → Presupuestos.
+// generales de Configuración → Presupuestos, y con los boletos ya calculados.
 const startingValues = (settings: BudgetCostSettingsValues): BudgetFormValues => {
     const values = {
         ...defaultBudgetValues,
@@ -19,7 +20,8 @@ const startingValues = (settings: BudgetCostSettingsValues): BudgetFormValues =>
         leave_contribution: settings.leavePercent,
         overhead_per_hour: settings.overheadPerHour,
     };
-    return { ...values, transportation_cost: calculateEstimates(values).transportation_cost };
+    const { transportation_cost } = calculateEstimates(values);
+    return { ...values, transportation_cost, transport_items: withTicketsLine([], transportation_cost) };
 };
 
 export default function useCreateBudgetForm(settings: BudgetCostSettingsValues) {

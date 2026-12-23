@@ -5,6 +5,7 @@ import { ReceiptText } from "lucide-react";
 import {
   JobBudgetDetailSheet,
 } from "@/components/ops/jobs/job-budget-detail-sheet";
+import { jobTeamAndHours } from "@/components/ops/jobs/job-budget-lines";
 import { JobBudgetTaxModeToggle } from "@/components/ops/jobs/job-budget-tax-mode-toggle";
 import { useJobMutations } from "@/components/ops/hooks/useJobMutations";
 import { formatDateTime } from "@/components/ops/utils";
@@ -47,9 +48,7 @@ export const JobSummaryCard = ({ job }: { job: OpsJobDetail }) => {
   const servicePrice = getJobBudgetPrice(job);
   const servicePriceLabel = formatJobBudgetPrice(servicePrice);
   const taxModeLabel = getJobBudgetTaxModeLabel(job.budgetIncludesIva);
-  const teamAndHours = snapshotOption
-    ? `${snapshotOption.hoursPerVisit ?? "-"} hs por visita / ${snapshotOption.employees ?? "-"} persona(s)`
-    : "-";
+  const teamAndHours = snapshotOption ? jobTeamAndHours(snapshotOption) : "-";
   const imageDate =
     typeof snapshot?.capturedAt === "string"
       ? formatDateTime(snapshot.capturedAt)

@@ -3,7 +3,9 @@ import { rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+import { jobBudgetLines, jobTeamAndHours, mapSnapshotOptionToBudgetValues } from "@/components/ops/jobs/job-budget-lines";
 import { buildJobsWorkbook } from "@/components/ops/jobs/job-excel-export";
+import { calculateBudgetTotals } from "@/lib/budget-calculations";
 import {
   buildJobExportRows,
   type JobExportSource,
@@ -48,7 +50,39 @@ const jobs: JobExportSource[] = [
   },
 ];
 
+// Un trabajo con vidriero y transporte por líneas (feature 84): horas, personas
+// y totales cuentan todo. El primero de la lista es una foto de antes.
+const oldOption = (jobs[0].budgetSnapshot as { option: Record<string, unknown> }).option;
+const linesOption = {
+  ...oldOption,
+  extras: [{ name: "Camión", amount: 100 }],
+  productItems: [{ product_id: null, package_name: null, name: "Lavandina", presentation: "5 L", quantity: 2, unit_price: 75 }],
+  team: [{ role: "Vidriero", employees: 1, hours_per_visit: 2, nominal_hour: 450, visits: 1, visit_type: "month" }],
+  transportItems: [{ name: "Traslado de productos", amount: 1800 }, { name: "Viáticos", amount: 200 }],
+  transportationCost: 2000,
+};
+
+const checkLines = () => {
+  const [snapshotRow, optionRow] = buildJobExportRows([
+    { ...jobs[0], budgetSnapshot: { option: linesOption } },
+    { ...jobs[1], sourceBudgetOption: { employees: 2, hours_per_visit: 3, iva: 22, price: 1220, team: linesOption.team, visit_type: "week", visits: 2 } },
+  ]);
+  [snapshotRow, optionRow].forEach((row) => assert.deepEqual([row.totalHours, row.employees], [53.84, 3]));
+
+  assert.equal(jobTeamAndHours(oldOption), "51,84 hs al mes · 2 personas · 3 hs por visita");
+  assert.deepEqual(jobBudgetLines(oldOption), []);
+  assert.equal(jobTeamAndHours(linesOption), "53,84 hs al mes · 3 personas");
+  assert.deepEqual(jobBudgetLines(linesOption).map((item) => item.label), ["Equipo", "Transporte", "Productos"]);
+  assert.match(jobBudgetLines(linesOption)[0].value, /^Equipo principal .*\nVidriero · 1 persona · 2 hs/);
+
+  const totals = calculateBudgetTotals(mapSnapshotOptionToBudgetValues(linesOption));
+  assert.deepEqual([totals.transport, totals.products, totals.extrasCost], [2000, 150, 100]);
+  const oldTotals = calculateBudgetTotals(mapSnapshotOptionToBudgetValues(oldOption));
+  assert.deepEqual([oldTotals.totalHours, oldTotals.products, oldTotals.extrasCost], [2 * 4.32 * 3 * 2, 150, 0]);
+};
+
 const checkExport = async () => {
+  checkLines();
   const [pricedRow, emptyRow] = buildJobExportRows(jobs);
   assert.equal(pricedRow.price, 1000);
   assert.equal(pricedRow.totalHours, 51.84);
