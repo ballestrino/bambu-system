@@ -111,6 +111,7 @@ export const buildOfficialDetailOption = (option: OfficialBudgetOptionDto, withI
 };
 
 export const officialStats = (option: OfficialBudgetOptionDto): DetailStats => ({
+  addedLines: listTeamLines(officialTeamSource(option)).length - 1,
   visitsHint: `${formatVisits(option.visits, option.visitType)} · ${formatBudgetNumber(option.hoursPerVisit)} hs`,
   people: teamPeople(officialTeamSource(option)),
   nominalHour: option.nominalHour,
@@ -130,7 +131,7 @@ export const officialServiceFacts = (option: OfficialBudgetOptionDto, products: 
     { label: "Horas por visita", value: `${formatBudgetNumber(option.hoursPerVisit)} hs` },
     { label: "Empleados", value: String(option.employees) },
     { label: "Hora nominal", value: formatBudgetMoney(option.nominalHour) },
-    ...addedTeam.map((line) => ({ label: "También en el equipo", value: teamLineText(line) })),
+    ...addedTeam.map((line, index) => ({ label: `Equipo, línea ${index + 2}`, value: teamLineText(line) })),
     { label: "Transporte", value: `${formatBudgetMoney(option.transportationCost)} por mes${transportLines ? ` · ${transportLines}` : ""}` },
     { label: "Extras", value: extras >= 1 ? `${formatBudgetMoney(extras)} por mes` : "Sin extras" },
     ...(productLines ? [{ label: "Productos", value: productLines }] : []),

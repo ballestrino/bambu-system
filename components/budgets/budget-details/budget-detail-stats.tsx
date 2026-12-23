@@ -21,13 +21,11 @@ const Stat = ({ icon: Icon, label, value, hint }: { icon: LucideIcon; label: str
 
 type BudgetDetailStatsProps = {
   base: DetailOption;
-  // addedLines: las líneas sumadas al equipo principal, que no entran en la
-  // frecuencia ni en la hora nominal de stats.
-  stats: DetailStats & { addedLines?: number };
+  stats: DetailStats;
   withIva: boolean;
 };
 
-const addedLinesHint = (added = 0) => (added > 0 ? ` + ${added} ${added === 1 ? "línea" : "líneas"} de equipo` : "");
+const addedLinesHint = (added: number) => (added > 0 ? ` + ${added} ${added === 1 ? "línea" : "líneas"} de equipo` : "");
 
 // Los cuatro números del servicio solo: precio, precio hora, horas y equipo.
 export const BudgetDetailStats = ({ base, stats, withIva }: BudgetDetailStatsProps) => (

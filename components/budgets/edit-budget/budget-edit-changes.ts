@@ -48,10 +48,10 @@ const list = (value: unknown) => (Array.isArray(value) ? value : []);
 const linesKey = (value: unknown) => (Array.isArray(value) ? JSON.stringify(value) : "sin líneas");
 const teamLabel = (value: unknown) =>
   list(value).length ? list(value).map((line) => `${line?.role || "sin rol"} ${money(line?.nominal_hour)}`).join(", ") : "sin sumar";
-const lineCount = (text: (value: unknown) => string) => (value: unknown) =>
-  Array.isArray(value) ? text(value) || "ninguna" : "sin líneas";
 
 type Tracked = {
+  // El monto que es la suma de estas líneas: los dos son un solo cambio.
+  amount?: Field;
   field: Field;
   format: (value: unknown) => string;
   key?: (value: unknown) => string;
@@ -76,11 +76,11 @@ const TRACKED: Tracked[] = [
   { field: "nominal_hour", format: money, label: "Hora nominal", section: "equipo" },
   { field: "team", format: teamLabel, key: linesKey, label: "Otras líneas del equipo", section: "equipo" },
   { field: "transportation_cost", format: money, label: "Transporte", section: "costos" },
-  { field: "transport_items", format: lineCount(transportLinesText), key: linesKey, label: "Líneas de transporte", section: "costos" },
+  { amount: "transportation_cost", field: "transport_items", format: transportLinesText, key: linesKey, label: "Transporte", section: "costos" },
   { field: "overhead_per_hour", format: setOrMissing((value) => `${money(value)} por hora`), label: "Gastos generales", section: "costos" },
   { field: "extras", format: extrasLabel, key: (value) => JSON.stringify(cleanExtras(value)), label: "Extras", section: "costos" },
   { field: "products_price", format: money, label: "Productos", section: "costos" },
-  { field: "product_items", format: lineCount(productLinesText), key: linesKey, label: "Lista de productos", section: "costos" },
+  { amount: "products_price", field: "product_items", format: productLinesText, key: linesKey, label: "Productos", section: "costos" },
   { field: "products_revenue_percent", format: percent, label: "Recargo sobre productos", section: "costos" },
   { field: "margin_mode", format: (value) => MARGIN_MODE_LABELS[readMarginMode(value)], label: "Calcular por", section: "precio" },
   { field: "revenue_percent", format: percent, label: "Recargo sobre costo", section: "precio" },
@@ -96,13 +96,25 @@ const TRACKED: Tracked[] = [
   { field: "bse_contribution", format: bsePercent, label: "BSE (%)", section: "aportes" },
 ];
 
+const sameValue = (item: Tracked, saved: Values, current: Values) => {
+  const key = item.key ?? item.format;
+  return key(saved[item.field]) === key(current[item.field]);
+};
+
+const valueText = (item: Tracked, values: Values) => {
+  const text = item.format(values[item.field]);
+  if (!item.amount) return text;
+  const amount = money(values[item.amount]);
+  return text ? `${amount} (${text})` : amount;
+};
+
 // Lo que cambió respecto de lo guardado, comparado como se muestra: una
 // ganancia que difiere en el sexto decimal no es un cambio.
 export const listBudgetChanges = (saved: Values, current: Values, savedSlug: string, slug: string) => {
   const changes: BudgetEditChange[] = TRACKED.flatMap((item) => {
-    const key = item.key ?? item.format;
-    if (key(saved[item.field]) === key(current[item.field])) return [];
-    return [{ field: item.field, from: item.format(saved[item.field]), label: item.label, section: item.section, to: item.format(current[item.field]) }];
+    if (sameValue(item, saved, current)) return [];
+    if (TRACKED.some((lines) => lines.amount === item.field && !sameValue(lines, saved, current))) return [];
+    return [{ field: item.field, from: valueText(item, saved), label: item.label, section: item.section, to: valueText(item, current) }];
   });
   if (slug.trim() !== savedSlug) {
     changes.unshift({ field: "slug", from: `/${savedSlug}`, label: "Dirección", section: "detalle", to: `/${slug.trim()}` });

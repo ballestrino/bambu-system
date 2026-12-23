@@ -59,7 +59,7 @@ export const ProductLineRow = ({ autoFocus, catalogPrice, errors, item, onChange
           {item.presentation ? <p className="text-[12.5px] text-ops-text-muted">{item.presentation}</p> : null}
         </div>
       )}
-      <div className="flex basis-full gap-2 @xl/products:basis-auto">
+      <div className="flex min-w-0 basis-full gap-2 @xl/products:basis-auto">
         <label className="sr-only" htmlFor={`${id}-quantity`}>{`Cantidad de ${label}`}</label>
         <ProductNumberInput
           aria-invalid={Boolean(errors?.quantity)}

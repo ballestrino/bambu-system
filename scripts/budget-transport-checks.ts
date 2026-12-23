@@ -41,7 +41,17 @@ assert.deepEqual(changes(), []);
 form.setValue("transport_items", lines, { shouldDirty: true });
 form.setValue("transportation_cost", transportCostOf(form.getValues()));
 assert.deepEqual(form.getValues("transport_items"), lines);
-assert.deepEqual(changes(), ["transportation_cost", "transport_items"]);
+// El monto y sus líneas son un solo cambio, con los dos montos a la vista.
+assert.deepEqual(changes(), ["transport_items"]);
+const [transport] = listBudgetChanges(saved, form.getValues(), "oficina", "oficina");
+assert.equal(transport.label, "Transporte");
+assert.equal(transport.from, "$ 500");
+assert.equal(transport.to, "$ 2.000 (Traslado de productos $ 1.800, Viáticos $ 200)");
+// Un monto suelto que cambia sin líneas se sigue viendo.
+assert.deepEqual(
+  listBudgetChanges(saved, { ...saved, transportation_cost: 700 }, "a", "a").map((change) => `${change.label} ${change.from} → ${change.to}`),
+  ["Transporte $ 500 → $ 700"],
+);
 form.resetField("transport_items");
 form.resetField("transportation_cost");
 assert.equal(form.getValues("transport_items"), null);

@@ -25,7 +25,9 @@ export type DetailOption = {
   margins?: MarginPair;
 };
 
-export type DetailStats = { visitsHint: string; people: number; nominalHour: number };
+// addedLines: las líneas sumadas al equipo principal, que no entran en la
+// frecuencia ni en la hora nominal.
+export type DetailStats = { addedLines: number; visitsHint: string; people: number; nominalHour: number };
 
 export type DetailFact = { label: string; value: string };
 

@@ -20,7 +20,7 @@ import type { BudgetFormValues } from "@/schemas/BudgetSchema";
 
 export const percentLabel = (value: unknown) => `${formatBudgetNumber(Number(value) || 0, 3)}%`;
 
-export const statsFromValues = (values: BudgetFormValues): DetailStats & { addedLines: number } => ({
+export const statsFromValues = (values: BudgetFormValues): DetailStats => ({
   addedLines: listTeamLines(values).length - 1,
   visitsHint: `${formatVisits(Number(values.visits) || 0, values.visit_type)} · ${formatBudgetNumber(Number(values.hours_per_visit) || 0)} hs`,
   people: teamPeople(values),
