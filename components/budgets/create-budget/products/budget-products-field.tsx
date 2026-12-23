@@ -1,39 +1,23 @@
 "use client";
 
-import { useRef, useState } from "react";
 import { useFormContext, useWatch } from "react-hook-form";
-import { Calculator, Package } from "lucide-react";
+import { Package } from "lucide-react";
 
 import { formatBudgetNumber } from "@/components/budgets/create-budget/budget-summary-model";
-import {
-  CreatorAffixInput,
-  CreatorField,
-  creatorOutlineButtonClass,
-  CreatorSwitch,
-} from "@/components/budgets/create-budget/creator-ui";
-import { calculateEstimates, PRODUCT_MARGIN_PCT } from "@/lib/budget-calculations";
+import { CreatorSegmented, CreatorSwitch } from "@/components/budgets/create-budget/creator-ui";
+import { ProductsAmountField } from "@/components/budgets/create-budget/products/products-amount-field";
+import { chooseProductsWay } from "@/components/budgets/create-budget/products/products-choice";
+import { ProductsListField } from "@/components/budgets/create-budget/products/products-list-field";
+import { useProductsChoice } from "@/components/budgets/create-budget/products/use-products-choice";
+import { PRODUCT_MARGIN_PCT } from "@/lib/budget-calculations";
 import type { BudgetFormValues } from "@/schemas/BudgetSchema";
 
-const setOptions = { shouldDirty: true, shouldValidate: true } as const;
-
+// Los productos del mes, por monto o por lista. Apagarlos o cambiar de forma no
+// pierde lo cargado mientras el formulario está abierto.
 export const BudgetProductsField = () => {
-  const { control, getValues, register, setValue } = useFormContext<BudgetFormValues>();
-  const productMargin = useWatch({ control, name: "products_revenue_percent" });
-  const [includeProducts, setIncludeProducts] = useState(() => Number(getValues("products_price")) > 0);
-  const lastProductsPrice = useRef(Number(getValues("products_price")) || 0);
-
-  const estimateProducts = () =>
-    setValue("products_price", calculateEstimates(getValues()).products_price, setOptions);
-  // Apagar los productos guarda el costo para volver a prenderlos sin perderlo.
-  const toggleProducts = (checked: boolean) => {
-    setIncludeProducts(checked);
-    if (!checked) {
-      lastProductsPrice.current = Number(getValues("products_price")) || 0;
-      setValue("products_price", 0, setOptions);
-      return;
-    }
-    if (lastProductsPrice.current > 0) setValue("products_price", lastProductsPrice.current, setOptions);
-  };
+  const { control, setValue } = useFormContext<BudgetFormValues>();
+  const productMargin = Number(useWatch({ control, name: "products_revenue_percent" }));
+  const { apply, choice, itemErrors, priceError } = useProductsChoice();
 
   return (
     <div className="overflow-hidden rounded-xl border border-ops-border">
@@ -45,37 +29,46 @@ export const BudgetProductsField = () => {
           <p className="text-sm font-semibold text-ops-text">Incluye productos</p>
           <p className="text-[12.5px] text-ops-text-muted">Se arma una segunda opción con productos para comparar con el servicio solo.</p>
         </div>
-        <CreatorSwitch aria-label="Incluye productos" checked={includeProducts} onCheckedChange={toggleProducts} />
+        <CreatorSwitch aria-label="Incluye productos" checked={choice.on} onCheckedChange={(on) => apply({ ...choice, on })} />
       </div>
-      {includeProducts ? (
-        <div className="grid gap-4 border-t border-ops-border p-3.5 sm:grid-cols-2">
-          <CreatorField htmlFor="budget-products" label="Costo de productos">
-            <div className="flex gap-2">
-              <CreatorAffixInput
-                id="budget-products"
-                inputMode="decimal"
-                min={0}
-                prefix="$"
-                type="number"
-                wrapperClassName="flex-1"
-                {...register("products_price", { valueAsNumber: true })}
-              />
-              <button aria-label="Calcular productos" className={`${creatorOutlineButtonClass} w-11 px-0`} onClick={estimateProducts} type="button">
-                <Calculator className="size-4" />
-              </button>
-            </div>
-          </CreatorField>
-          <div className="flex min-h-11 items-center gap-3 self-end">
+      {choice.on ? (
+        <div className="flex flex-col gap-4 border-t border-ops-border p-3.5">
+          <CreatorSegmented
+            className="max-sm:w-full"
+            label="Cómo cargar los productos"
+            onChange={(way) => apply(chooseProductsWay(choice, way))}
+            options={[
+              { label: "Lista de productos", value: "list" },
+              { label: "Un monto", value: "amount" },
+            ]}
+            value={choice.way}
+          />
+          {choice.way === "list" ? (
+            <ProductsListField
+              errors={itemErrors}
+              items={choice.items}
+              onChange={(items, edited) => apply({ ...choice, items }, edited)}
+            />
+          ) : (
+            <ProductsAmountField
+              invalid={Boolean(priceError)}
+              onChange={(amount) => apply({ ...choice, amount })}
+              value={choice.amount ?? 0}
+            />
+          )}
+          <div className="flex min-h-11 items-center gap-3 border-t border-ops-border pt-3.5">
             <div className="min-w-0 flex-1">
               <p className="text-[13px] font-semibold text-ops-text">Ganancia sobre productos</p>
               <p className="text-[12.5px] text-ops-text-muted">
-                {Number(productMargin) > 0 ? `${formatBudgetNumber(Number(productMargin))}% sobre el costo` : "Apagada: se cobran al costo"}
+                {productMargin > 0 ? `${formatBudgetNumber(productMargin)}% sobre el costo` : "Apagada: se cobran al costo"}
               </p>
             </div>
             <CreatorSwitch
               aria-label="Ganancia sobre productos"
-              checked={Number(productMargin) > 0}
-              onCheckedChange={(checked) => setValue("products_revenue_percent", checked ? PRODUCT_MARGIN_PCT : 0, setOptions)}
+              checked={productMargin > 0}
+              onCheckedChange={(checked) =>
+                setValue("products_revenue_percent", checked ? PRODUCT_MARGIN_PCT : 0, { shouldDirty: true, shouldValidate: true })
+              }
             />
           </div>
         </div>
