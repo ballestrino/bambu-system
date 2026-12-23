@@ -2160,3 +2160,16 @@
   `BudgetDetails.tsx` partido. Merge `b87cbc7` pusheado a `origin/main`.
 - Verificado: checks de presupuestos y del agente, tsc, ESLint, harness,
   `next build`. Sin smoke en navegador de la review.
+
+## 2026-12-23 - Presupuestos por líneas, catálogo de productos e inicio (83 a 88)
+
+- Equipo, transporte y productos por líneas en un mismo presupuesto (columnas
+  JSON en `BudgetOption`: `team`, `transport_items`, `product_items`; null es
+  el monto suelto de antes y no cambia ningún precio guardado).
+- `/dashboard/products`: 34 productos con precio de Prolimpio del 2026-12-23,
+  sin IVA, editables, y paquetes con nombre que se suman a un presupuesto.
+- Inicio con accesos directos. Panda ve y propone las líneas y busca en el
+  catálogo (`searchProducts`).
+- Seis implementers en paralelo, integrados en `feature/83-88-lineas`. La
+  prueba en pantalla encontró y arregló tres detalles (commit `5be2d7e`).
+- Quedan `blocked`: falta autorizar migraciones, merge y push, junto con la 82.

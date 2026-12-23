@@ -1345,7 +1345,7 @@
         "Un presupuesto guardado antes no cambia de precio",
         "check:budget-lines, los checks de presupuestos y del agente, tsc y lint"
       ],
-      "status": "in_progress"
+      "status": "blocked"
     },
     {
       "id": 84,
@@ -1360,7 +1360,7 @@
         "Oficiales y trabajos muestran las líneas y calculan las horas y el piso con todo el equipo",
         "check:budget-lines, los checks de presupuestos y del agente, tsc y lint"
       ],
-      "status": "pending"
+      "status": "blocked"
     },
     {
       "id": 85,
@@ -1377,7 +1377,7 @@
         "Funciona a 1440 y 390 px, con vacío, carga y error",
         "check:products, tsc y lint"
       ],
-      "status": "pending"
+      "status": "blocked"
     },
     {
       "id": 86,
@@ -1392,7 +1392,7 @@
         "Apagar y prender Incluye productos no pierde la lista",
         "check:budget-lines, los checks de presupuestos y del agente, tsc y lint"
       ],
-      "status": "pending"
+      "status": "blocked"
     },
     {
       "id": 87,
@@ -1407,7 +1407,7 @@
         "Funciona a 1440 y 390 px, en claro y oscuro",
         "tsc y lint"
       ],
-      "status": "pending"
+      "status": "blocked"
     },
     {
       "id": 88,
@@ -1422,7 +1422,7 @@
         "Las tarjetas de propuesta muestran qué líneas cambian",
         "check:budget-lines, los checks de presupuestos y del agente, tsc y lint"
       ],
-      "status": "pending"
+      "status": "blocked"
     }
   ]
 }

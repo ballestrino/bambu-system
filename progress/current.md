@@ -4,18 +4,30 @@ Status: active
 
 ## Active Feature
 
-- 83 a 88 (2026-12-23), en paralelo por pedido explícito del usuario ("lanzalo
-  en simultáneo"): líneas de equipo (83), de transporte (84), catálogo de
-  productos (85), productos en presupuestos (86), inicio con accesos directos
-  (87) y Panda (88). El harness acepta una sola `in_progress`: la 83 lleva la
-  marca y las demás quedan `pending` hasta integrarlas. Contratos en
-  `docs/budget-lines.md`.
-  - Rama `feature/83-88-lineas` (worktree `.claude/worktrees/lineas`), que
-    arranca de una foto de la 82 sin commitear; el checkout principal no se
-    tocó. Una rama y un worktree por feature.
-  - Base común hecha: columnas y tablas (migración aditiva
-    `20261223120000_budget_lines_products`), cálculo, guardado y
-    `check:budget-lines`.
+- 83 a 88 (2026-12-23), `blocked` hasta la salida a producción: líneas de
+  equipo (83), de transporte (84), catálogo de productos (85), productos en
+  presupuestos (86), inicio con accesos directos (87) y Panda (88). En
+  paralelo por pedido explícito del usuario. Contratos en
+  `docs/budget-lines.md`; un informe por feature en `progress/impl_83.md` a
+  `impl_88.md`.
+  - Todo junto en `feature/83-88-lineas` (worktree
+    `.claude/worktrees/lineas`), que arranca del commit `34b5a40`, una foto de
+    la 82. El checkout principal no se tocó: la 82 sigue ahí sin commitear.
+  - Decisión que falta, del usuario: autorizar la salida de la 82 y de estas.
+    Orden: migraciones en producción (`20261211130000_budget_price_margin`,
+    `20261223120000_budget_lines_products`, `20261223130000_default_products`,
+    aditivas), `scripts/backfill-budget-margins.ts --apply`, merge a `main` y
+    push. Las columnas van antes que el deploy: el código nuevo las lee.
+  - Verificado: tsc, ESLint, harness, `next build` y todos los checks menos
+    `check:budget-auth` y `check:agent-sheet`, que ya fallaban en la base.
+    `check:ai-gateway` no se corrió. En pantalla, con el build y un Postgres
+    local, a 1440 y 390 px, claro y oscuro: crear, guardar, reabrir, detalle,
+    lista, oficial v2, trabajo desde el presupuesto, catálogo, paquete,
+    inicio; uno de antes abre sin cambios y con el mismo precio; una
+    propuesta de Panda con líneas confirmada desde la tarjeta.
+  - Sin probar: Panda con el modelo de verdad, y Excel e impresión en pantalla.
+  - A mirar: gastos generales ($ 40/h) ya dice que incluye supervisión; una
+    supervisora como línea la suma otra vez.
 - La 82 queda `blocked`: hecha y verificada, espera autorización para la
   migración, el backfill, el commit y el merge.
 
