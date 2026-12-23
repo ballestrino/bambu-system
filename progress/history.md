@@ -2173,3 +2173,13 @@
 - Seis implementers en paralelo, integrados en `feature/83-88-lineas`. La
   prueba en pantalla encontró y arregló tres detalles (commit `5be2d7e`).
 - Quedan `blocked`: falta autorizar migraciones, merge y push, junto con la 82.
+
+## 2026-12-23 - Precio del boleto, conversor nominal y catálogo en Panda (89 y 90)
+
+- "Calcular boletos" pide el precio del boleto. Al lado de cada hora nominal del
+  Generador, un botón la calcula desde lo que se cobra en mano.
+- Panda calcula boletos con un precio, convierte de en mano a nominal y propone
+  crear o cambiar productos y paquetes, con confirmación en la tarjeta.
+- `confirm-proposal.ts` quedó sin las escrituras de presupuestos: están en
+  `lib/agent/budget-proposal-execute.ts`.
+- Quedan `blocked` con 82 a 88: falta autorizar migraciones, merge y push.

@@ -1423,6 +1423,36 @@
         "check:budget-lines, los checks de presupuestos y del agente, tsc y lint"
       ],
       "status": "blocked"
+    },
+    {
+      "id": 89,
+      "name": "ticket_price_and_nominal_converter",
+      "title": "Boletos con precio y conversor nominal en el Generador",
+      "area": "budgets",
+      "description": "Pedido del usuario (2026-12-23). \"Calcular boletos\" pide el precio del boleto, y cada hora nominal del Generador tiene a mano el conversor de en mano a nominal. Ver docs/budget-lines.md.",
+      "acceptance": [
+        "\"Calcular boletos\" pide el precio, muestra viajes × precio y cambia solo la línea Boletos",
+        "La hora nominal principal y la de cada línea sumada tienen un botón que la calcula desde lo que se cobra en mano y la carga",
+        "Enter en los dos cuadros aplica el valor y no guarda el presupuesto",
+        "Herramientas y el Generador usan la misma cuenta",
+        "check:budget-lines, tsc, lint y prueba en pantalla"
+      ],
+      "status": "blocked"
+    },
+    {
+      "id": 90,
+      "name": "agent_product_catalog",
+      "title": "Panda: boletos con precio, hora nominal y catálogo",
+      "area": "agent",
+      "description": "Pedido del usuario (2026-12-23): que Panda tenga las herramientas nuevas. Calcula los boletos con un precio, pasa de en mano a nominal y propone crear o cambiar productos y paquetes. Ver docs/agent.md.",
+      "acceptance": [
+        "ticket_price cambia solo la línea Boletos",
+        "convertNominalHour usa la cuenta del Generador",
+        "proposeSaveProduct y proposeSavePackage no escriben: se confirman en su tarjeta y corren las acciones de Productos",
+        "Un precio sin decir si es con IVA no se propone, y una propuesta vieja no pisa un cambio posterior",
+        "check:agent-proposals, check:agent-pricing, check:agent-tools, tsc, lint y prueba en pantalla"
+      ],
+      "status": "blocked"
     }
   ]
 }

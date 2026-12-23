@@ -4,6 +4,18 @@ Status: active
 
 ## Active Feature
 
+- 89 y 90 (2026-12-23), `blocked` hasta la misma salida a producción: precio
+  del boleto y conversor de en mano a nominal en el Generador (89); Panda con
+  `ticket_price`, `convertNominalHour`, `proposeSaveProduct` y
+  `proposeSavePackage` (90). Misma rama que 83 a 88.
+  - Migración nueva, aditiva: `20261223140000_agent_catalog_proposals` (dos
+    valores del enum `AgentProposalKind`), después de las de 83 a 88.
+  - Verificado: tsc, ESLint, harness, `next build` y todos los checks menos
+    `check:budget-auth` y `check:agent-sheet` (leen archivos borrados antes) y
+    `check:ai-gateway`, sin correr. En pantalla, con Postgres local: los dos
+    cuadros a 1280 px claro y 390 px oscuro; cuatro propuestas del catálogo
+    confirmadas juntas, tres guardadas y una vieja frenada.
+  - Sin probar: Panda con el modelo de verdad.
 - 83 a 88 (2026-12-23), `blocked` hasta la salida a producción: líneas de
   equipo (83), de transporte (84), catálogo de productos (85), productos en
   presupuestos (86), inicio con accesos directos (87) y Panda (88). En
@@ -16,7 +28,7 @@ Status: active
   - Decisión que falta, del usuario: autorizar la salida de la 82 y de estas.
     Orden: migraciones en producción (`20261211130000_budget_price_margin`,
     `20261223120000_budget_lines_products`, `20261223130000_default_products`,
-    aditivas), `scripts/backfill-budget-margins.ts --apply`, merge a `main` y
+    `20261223140000_agent_catalog_proposals`, aditivas), `scripts/backfill-budget-margins.ts --apply`, merge a `main` y
     push. Las columnas van antes que el deploy: el código nuevo las lee.
   - Verificado: tsc, ESLint, harness, `next build` y todos los checks menos
     `check:budget-auth` y `check:agent-sheet`, que ya fallaban en la base.
