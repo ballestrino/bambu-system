@@ -1,5 +1,7 @@
 import { BudgetFormValues } from "@/schemas/BudgetSchema";
 import { sumBudgetExtras } from "@/lib/budget-extras";
+import { productsCostOf, transportCostOf } from "@/lib/budget-lines";
+import { listTeamLines, teamMonthlyHours, teamMonthlyTrips } from "@/lib/budget-team";
 import { readIraeRate } from "@/lib/budget-price-targets";
 
 export const PRODUCT_MARGIN_PCT = 15;
@@ -10,31 +12,19 @@ export {
     type HourlyTargetResult,
 } from "@/lib/budget-price-targets";
 
-export const calculateEffectiveVisits = (visits: number, type: string) => {
-    if (type === "week") {
-        return visits * 4.32;
-    }
-    return visits;
-};
+export { calculateEffectiveVisits } from "@/lib/budget-visits";
 
-// Los extras llegan como el formulario los tiene o como el JSON guardado en la
-// opción: se leen sin confiar en su forma.
-export type BudgetCalculationValues = Partial<Omit<BudgetFormValues, "extras">> & {
-    extras?: unknown;
-};
+// Los extras y las líneas de equipo, transporte y productos llegan como el
+// formulario los tiene o como el JSON guardado en la opción: se leen sin
+// confiar en su forma.
+type LineFields = "extras" | "team" | "transport_items" | "product_items";
+export type BudgetCalculationValues = Partial<Omit<BudgetFormValues, LineFields>> &
+    Partial<Record<LineFields, unknown>>;
 
 export const calculateEstimates = (values: BudgetCalculationValues) => {
-    const visits = Number(values.visits) || 0;
-    const hours = Number(values.hours_per_visit) || 0;
-    const employees = Number(values.employees) || 1;
-    const visitType = values.visit_type || "days";
-
-    const effectiveVisits = calculateEffectiveVisits(visits, visitType);
-    
-    // Transporte: visitas del mes × empleados × $ 52. Productos: $ 175 cada 4 horas.
-    const transportCost = effectiveVisits * employees * 52;
-    const totalHours = effectiveVisits * hours * employees;
-    const productPrice = (totalHours / 4) * 175;
+    // Transporte: viajes del mes de todo el equipo × $ 52. Productos: $ 175 cada 4 horas.
+    const transportCost = teamMonthlyTrips(values) * 52;
+    const productPrice = (teamMonthlyHours(values) / 4) * 175;
 
     return {
         transportation_cost: Number(transportCost.toFixed(2)),
@@ -44,13 +34,8 @@ export const calculateEstimates = (values: BudgetCalculationValues) => {
 
 export const calculateBudgetTotals = (values: BudgetCalculationValues) => {
     // 1. Safe Defaults
-    const visits = Number(values.visits) || 0;
-    const visitType = values.visit_type || "days";
-    const hours = Number(values.hours_per_visit) || 0;
-    const rate = Number(values.nominal_hour) || 0;
-    const employees = Number(values.employees) || 1;
-    const transport = Number(values.transportation_cost) || 0;
-    const products = Number(values.products_price) || 0;
+    const transport = transportCostOf(values);
+    const products = productsCostOf(values);
     const extrasCost = sumBudgetExtras(values.extras);
     const revenuePct = Number(values.revenue_percent) || 0;
     const productRevenuePct = Number(values.products_revenue_percent) || 0;
@@ -58,19 +43,16 @@ export const calculateBudgetTotals = (values: BudgetCalculationValues) => {
     // IRAE: % de lo facturado sin IVA. Se suma al precio y la ganancia queda igual.
     const iraeRate = readIraeRate(values.irae_percent);
 
-    // 2. Base Calculations
-    const effectiveVisits = calculateEffectiveVisits(visits, visitType);
-    
+    // 2. Base Calculations: cada línea del equipo con sus horas y su hora nominal.
+    const team = listTeamLines(values);
+
     // Aportes personales apagados: la hora nominal se descuenta 18,1%.
     const personalContributionsEnabled = values.personal_enabled ?? false;
-    let effectiveRate = rate;
+    const effectiveRate = (rate: number) => (personalContributionsEnabled ? rate : rate * (1 - 0.181));
 
-    if (!personalContributionsEnabled) {
-        effectiveRate = rate * (1 - 0.181);
-    }
-    
-    const totalHours = effectiveVisits * hours * employees;
-    const laborCost = totalHours * effectiveRate;
+    const totalHours = team.reduce((total, line) => total + line.monthlyHours, 0);
+    const laborCost = team.reduce((total, line) => total + line.monthlyHours * effectiveRate(line.nominalHour), 0);
+    const nominalPayroll = team.reduce((total, line) => total + line.monthlyHours * line.nominalHour, 0);
 
     // 3. Contributions (personal ones are inside the rate, not added)
     const personalPct = personalContributionsEnabled ? (Number(values.personal_contribution) || 0) / 100 : 0;
@@ -84,7 +66,7 @@ export const calculateBudgetTotals = (values: BudgetCalculationValues) => {
     // BSE: % del sueldo nominal (horas × hora nominal), sin el descuento de
     // los aportes personales apagados. null (presupuesto anterior al BSE) no suma.
     const bsePct = (Number(values.bse_contribution) || 0) / 100;
-    const bseVal = totalHours * rate * bsePct;
+    const bseVal = nominalPayroll * bsePct;
 
     // Licencia: % de la mano de obra, como aguinaldo y salario vacacional.
     // null (presupuesto anterior a la licencia) no suma.

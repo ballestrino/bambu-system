@@ -1329,7 +1329,100 @@
         "No stored price or published official version changes; existing options read cost_markup",
         "check:budget-margin, existing budget and agent checks, tsc, lint, build and a browser smoke on a throwaway Postgres"
       ],
+      "status": "blocked"
+    },
+    {
+      "id": 83,
+      "name": "budget_team_lines",
+      "title": "Presupuestos: varias líneas de equipo con rol y tarifa propios",
+      "area": "budgets",
+      "description": "Pedido del usuario (2026-12-23). Un mismo presupuesto puede tener distintas empleadas con distintas tarifas y otros roles (vidriero, supervisora). Al equipo principal se le suman líneas con rol, personas, horas por visita, hora nominal y, si van distinto, su frecuencia. Ver docs/budget-lines.md.",
+      "acceptance": [
+        "El paso Equipo y horas deja sumar, editar y quitar líneas con rol, personas, horas y hora nominal, en escritorio y celular",
+        "Una línea puede ir con otra frecuencia que el servicio (vidriero una vez por mes)",
+        "Horas del mes, mano de obra, aportes, BSE, gastos generales, boletos y piso de costo cuentan todas las líneas",
+        "La lista calcula el precio hora con las horas de todo el equipo",
+        "Un presupuesto guardado antes no cambia de precio",
+        "check:budget-lines, los checks de presupuestos y del agente, tsc y lint"
+      ],
       "status": "in_progress"
+    },
+    {
+      "id": 84,
+      "name": "budget_transport_lines",
+      "title": "Presupuestos: transporte en varias líneas",
+      "area": "budgets",
+      "description": "Pedido del usuario (2026-12-23). El transporte se carga en las líneas que hagan falta, cada una con su nombre y monto (traslado de productos $ 1.800, viáticos $ 200). Incluye mostrar las líneas de equipo, transporte y productos en los oficiales y en los trabajos. Ver docs/budget-lines.md.",
+      "acceptance": [
+        "Se pueden agregar, editar y quitar líneas de transporte; ninguna es fija",
+        "Calcular boletos carga su línea con los viajes de todo el equipo",
+        "Un presupuesto con un monto suelto se abre como una línea y su precio no cambia",
+        "Oficiales y trabajos muestran las líneas y calculan las horas y el piso con todo el equipo",
+        "check:budget-lines, los checks de presupuestos y del agente, tsc y lint"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": 85,
+      "name": "product_catalog",
+      "title": "Productos: catálogo con precios de Prolimpio y paquetes",
+      "area": "products",
+      "description": "Pedido del usuario (2026-12-23). Vista nueva /dashboard/products con productos cargados por defecto (precios de Prolimpio), alta y edición a mano, y paquetes de productos con nombre. Ver docs/budget-lines.md.",
+      "acceptance": [
+        "La página abre con los productos por defecto, con su precio, su proveedor y la fecha del precio",
+        "Se puede agregar, editar y archivar un producto; el precio se escribe con o sin IVA",
+        "Se puede crear, editar y borrar un paquete con nombre y cantidades, y ver su total",
+        "Entrada Productos en la barra lateral y en Más",
+        "Solo admins; validación con Zod en el servidor",
+        "Funciona a 1440 y 390 px, con vacío, carga y error",
+        "check:products, tsc y lint"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": 86,
+      "name": "budget_product_lines",
+      "title": "Presupuestos: elegir productos y paquetes del catálogo",
+      "area": "budgets",
+      "description": "Pedido del usuario (2026-12-23). En Costos directos los productos se arman con productos sueltos, paquetes o líneas a mano, con cantidad y precio; el monto suelto y el estimado por horas siguen disponibles. Ver docs/budget-lines.md.",
+      "acceptance": [
+        "Se puede sumar un paquete entero, un producto del catálogo o uno a mano",
+        "Cambiar cantidad o precio en el presupuesto no toca el catálogo, y al revés",
+        "Un presupuesto con un monto suelto se abre igual y su precio no cambia",
+        "Apagar y prender Incluye productos no pierde la lista",
+        "check:budget-lines, los checks de presupuestos y del agente, tsc y lint"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": 87,
+      "name": "home_shortcuts",
+      "title": "Inicio con accesos directos",
+      "area": "home",
+      "description": "Pedido del usuario (2026-12-23). La pantalla que se abre al entrar decía solo \"Estas logeado como …\". Pasa a tener accesos directos a lo que se usa todos los días. Ver docs/budget-lines.md.",
+      "acceptance": [
+        "Un admin ve un saludo y accesos directos a crear presupuesto, visitas, trabajos, Panda, facturación, formularios, productos y el resto de las secciones",
+        "Las secciones salen de la misma lista que la barra lateral",
+        "La cuenta sin permisos y quien no inició sesión ven lo mismo que antes",
+        "Funciona a 1440 y 390 px, en claro y oscuro",
+        "tsc y lint"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": 88,
+      "name": "agent_budget_lines",
+      "title": "Panda: líneas de equipo, transporte y productos",
+      "area": "agent",
+      "description": "Pedido del usuario (2026-12-23). El agente ve las líneas de un presupuesto y puede cambiarlas en sus cálculos y propuestas, y consultar el catálogo de productos y los paquetes. Ver docs/budget-lines.md.",
+      "acceptance": [
+        "getBudget, calculateBudget y el contexto muestran las líneas de equipo, transporte y productos",
+        "Puede sumar, cambiar o quitar líneas; pedir un transporte o un costo de productos en un solo monto reemplaza las líneas",
+        "Una tool de solo lectura busca productos y paquetes del catálogo",
+        "Las tarjetas de propuesta muestran qué líneas cambian",
+        "check:budget-lines, los checks de presupuestos y del agente, tsc y lint"
+      ],
+      "status": "pending"
     }
   ]
 }

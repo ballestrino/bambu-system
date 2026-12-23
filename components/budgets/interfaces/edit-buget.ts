@@ -6,6 +6,10 @@ export interface BudgetOption {
     nominal_hour: number;
     nominal_salary: number;
     employees: number;
+    // JSON guardado: se leen con lib/budget-team.ts y lib/budget-lines.ts.
+    team?: unknown;
+    transport_items?: unknown;
+    product_items?: unknown;
     incidence_contribution: number;
     company_contribution: number;
     personal_contribution: number;

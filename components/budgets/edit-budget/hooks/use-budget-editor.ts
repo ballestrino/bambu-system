@@ -5,7 +5,7 @@ import { useForm, useWatch, type FieldErrors, type Resolver } from "react-hook-f
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 
-import { dropEmptyExtras, useBudgetPriceSync } from "@/components/budgets/create-budget/hooks/use-budget-form-helpers";
+import { dropEmptyLines, useBudgetPriceSync } from "@/components/budgets/create-budget/hooks/use-budget-form-helpers";
 import { listBudgetChanges, type BudgetEditChange } from "@/components/budgets/edit-budget/budget-edit-changes";
 import { useUpdateBudgetMutation } from "@/components/budgets/hooks/useUpdateBudgetMutation";
 import type { ExistingBudget } from "@/components/budgets/interfaces/edit-buget";
@@ -52,7 +52,7 @@ export const useBudgetEditor = (budget: ExistingBudget) => {
   };
 
   const save = (onInvalid: (errors: FieldErrors<BudgetFormValues>) => void) => {
-    dropEmptyExtras(form);
+    dropEmptyLines(form);
     void form.handleSubmit(submit, onInvalid)();
   };
 

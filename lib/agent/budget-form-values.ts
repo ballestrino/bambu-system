@@ -1,12 +1,17 @@
 import { readBudgetExtras } from "@/lib/budget-extras";
+import { readProductItems, readTransportItems } from "@/lib/budget-lines";
+import { readBudgetTeam } from "@/lib/budget-team";
 import { DEFAULT_MARGIN_MODE, readMarginMode } from "@/lib/budget-margin";
 import { defaultBudgetValues, type BudgetFormValues } from "@/schemas/BudgetSchema";
 
 // Una opción guardada como la ve el formulario. Puro.
 export type BudgetOptionRow = Omit<BudgetFormValues,
   | "name" | "description" | "categoryIds" | "incidence_enabled" | "company_enabled" | "personal_enabled"
-  | "extras" | "bse_contribution" | "irae_percent" | "leave_contribution" | "overhead_per_hour" | "margin_mode"
-> & { has_products: boolean; extras?: unknown; margin_mode?: string | null } & Partial<Record<
+  | "extras" | "team" | "transport_items" | "product_items" | "bse_contribution" | "irae_percent" | "leave_contribution" | "overhead_per_hour" | "margin_mode"
+> & {
+  has_products: boolean; extras?: unknown; team?: unknown; transport_items?: unknown; product_items?: unknown;
+  margin_mode?: string | null;
+} & Partial<Record<
   "bse_contribution" | "irae_percent" | "leave_contribution" | "overhead_per_hour", number | null
 >>;
 
@@ -44,6 +49,8 @@ export const budgetOptionToFormValues = (budget: BudgetRow): BudgetFormValues =>
     transportation_cost: base.transportation_cost, products_price: base.products_price,
     products_iva: base.products_iva, products_revenue_percent: base.products_revenue_percent,
     extras: readBudgetExtras(base.extras), // el JSON guardado, leído sin confiar en su forma
+    team: readBudgetTeam(base.team), transport_items: readTransportItems(base.transport_items),
+    product_items: readProductItems(base.product_items),
     revenue_percent: base.revenue_percent, price: base.price, iva: base.iva,
     // Una opción guardada antes de elegir se calculó por recargo sobre costo.
     margin_mode: option ? readMarginMode(option.margin_mode) : DEFAULT_MARGIN_MODE,

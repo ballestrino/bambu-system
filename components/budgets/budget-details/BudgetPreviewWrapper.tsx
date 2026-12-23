@@ -6,6 +6,8 @@ import { BudgetFormValues, defaultBudgetValues } from "@/schemas/BudgetSchema";
 import { useEffect, useMemo, useState } from "react";
 import type { BudgetOption } from "@prisma/client";
 import { readBudgetExtras } from "@/lib/budget-extras";
+import { readProductItems, readTransportItems } from "@/lib/budget-lines";
+import { readBudgetTeam } from "@/lib/budget-team";
 
 interface BudgetPreviewWrapperProps {
     budget: {
@@ -31,6 +33,9 @@ export const BudgetPreviewWrapper = ({ budget }: BudgetPreviewWrapperProps) => {
         ...defaultBudgetValues,
         ...(activeOption || {}),
         extras: readBudgetExtras(activeOption?.extras),
+        team: readBudgetTeam(activeOption?.team),
+        transport_items: readTransportItems(activeOption?.transport_items),
+        product_items: readProductItems(activeOption?.product_items),
         // Ensure enums and types match exactly if needed
     };
 
@@ -46,6 +51,9 @@ export const BudgetPreviewWrapper = ({ budget }: BudgetPreviewWrapperProps) => {
                 ...defaultBudgetValues,
                 ...activeOption,
                 extras: readBudgetExtras(activeOption.extras),
+                team: readBudgetTeam(activeOption.team),
+                transport_items: readTransportItems(activeOption.transport_items),
+                product_items: readProductItems(activeOption.product_items),
             });
         }
     }, [activeOption, form]);

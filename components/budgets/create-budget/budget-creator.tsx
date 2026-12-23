@@ -9,7 +9,7 @@ import { BudgetCreatorDesktop } from "@/components/budgets/create-budget/budget-
 import { BudgetCreatorMobile } from "@/components/budgets/create-budget/budget-creator-mobile";
 import { findStepWithError, type CreatorStepId } from "@/components/budgets/create-budget/creator-steps";
 import useCreateBudgetForm from "@/components/budgets/create-budget/hooks/useCreateBudgetForm";
-import { dropEmptyExtras, useBudgetPriceSync } from "@/components/budgets/create-budget/hooks/use-budget-form-helpers";
+import { dropEmptyLines, useBudgetPriceSync } from "@/components/budgets/create-budget/hooks/use-budget-form-helpers";
 import { useIsPhone } from "@/components/budgets/create-budget/hooks/use-is-phone";
 import type { BudgetCostSettingsValues, BudgetFormValues } from "@/schemas/BudgetSchema";
 
@@ -25,7 +25,7 @@ export const BudgetCreator = ({ settings }: { settings: BudgetCostSettingsValues
     toast.error("Revisá los campos marcados antes de guardar.");
   };
   const save = () => {
-    dropEmptyExtras(form);
+    dropEmptyLines(form);
     void form.handleSubmit(onSubmit, onInvalid)();
   };
 

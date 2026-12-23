@@ -4,6 +4,21 @@ Status: active
 
 ## Active Feature
 
+- 83 a 88 (2026-12-23), en paralelo por pedido explícito del usuario ("lanzalo
+  en simultáneo"): líneas de equipo (83), de transporte (84), catálogo de
+  productos (85), productos en presupuestos (86), inicio con accesos directos
+  (87) y Panda (88). El harness acepta una sola `in_progress`: la 83 lleva la
+  marca y las demás quedan `pending` hasta integrarlas. Contratos en
+  `docs/budget-lines.md`.
+  - Rama `feature/83-88-lineas` (worktree `.claude/worktrees/lineas`), que
+    arranca de una foto de la 82 sin commitear; el checkout principal no se
+    tocó. Una rama y un worktree por feature.
+  - Base común hecha: columnas y tablas (migración aditiva
+    `20261223120000_budget_lines_products`), cálculo, guardado y
+    `check:budget-lines`.
+- La 82 queda `blocked`: hecha y verificada, espera autorización para la
+  migración, el backfill, el commit y el merge.
+
 - 82 `budget_price_margin` (2026-12-11), `in_progress`: margen sobre precio
   y recargo sobre costo, selector "Calcular por", los dos en todas partes y
   aviso de margen bajo (20/15/10 en Configuración). Rama

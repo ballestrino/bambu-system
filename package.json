@@ -27,6 +27,7 @@
     "check:budget-irae": "tsx scripts/check-budget-irae.ts",
     "check:budget-real-cost": "tsx scripts/check-budget-real-cost.ts",
     "check:budget-margin": "tsx scripts/check-budget-margin.ts",
+    "check:budget-lines": "tsx scripts/check-budget-lines.ts",
     "check:budget-cache": "tsx scripts/check-budget-cache.ts",
     "check:employee-accruals": "tsx scripts/check-employee-accruals.ts",
     "check:finance": "tsx scripts/check-finance.ts",

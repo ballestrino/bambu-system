@@ -6,6 +6,7 @@ import type { CreatorStepId } from "@/components/budgets/create-budget/creator-s
 import { hasBse } from "@/lib/budget-bse";
 import { hasIrae } from "@/lib/budget-irae";
 import { sumBudgetExtras } from "@/lib/budget-extras";
+import { productLinesText, transportLinesText } from "@/components/budgets/common/budget-lines-text";
 import { MARGIN_MODE_LABELS, readMarginMode } from "@/lib/budget-margin";
 import type { BudgetFormValues } from "@/schemas/BudgetSchema";
 
@@ -42,6 +43,14 @@ const extrasLabel = (value: unknown) => {
   return `${extras.length} ${extras.length === 1 ? "extra" : "extras"} · ${formatBudgetMoney(sumBudgetExtras(extras))}`;
 };
 
+// Las líneas de equipo, transporte y productos se comparan por su contenido.
+const list = (value: unknown) => (Array.isArray(value) ? value : []);
+const linesKey = (value: unknown) => (Array.isArray(value) ? JSON.stringify(value) : "sin líneas");
+const teamLabel = (value: unknown) =>
+  list(value).length ? list(value).map((line) => `${line?.role || "sin rol"} ${money(line?.nominal_hour)}`).join(", ") : "sin sumar";
+const lineCount = (text: (value: unknown) => string) => (value: unknown) =>
+  Array.isArray(value) ? text(value) || "ninguna" : "sin líneas";
+
 type Tracked = {
   field: Field;
   format: (value: unknown) => string;
@@ -65,10 +74,13 @@ const TRACKED: Tracked[] = [
   { field: "hours_per_visit", format: (value) => `${number(value)} hs`, label: "Horas por visita", section: "equipo" },
   { field: "employees", format: number, label: "Empleados", section: "equipo" },
   { field: "nominal_hour", format: money, label: "Hora nominal", section: "equipo" },
+  { field: "team", format: teamLabel, key: linesKey, label: "Otras líneas del equipo", section: "equipo" },
   { field: "transportation_cost", format: money, label: "Transporte", section: "costos" },
+  { field: "transport_items", format: lineCount(transportLinesText), key: linesKey, label: "Líneas de transporte", section: "costos" },
   { field: "overhead_per_hour", format: setOrMissing((value) => `${money(value)} por hora`), label: "Gastos generales", section: "costos" },
   { field: "extras", format: extrasLabel, key: (value) => JSON.stringify(cleanExtras(value)), label: "Extras", section: "costos" },
   { field: "products_price", format: money, label: "Productos", section: "costos" },
+  { field: "product_items", format: lineCount(productLinesText), key: linesKey, label: "Lista de productos", section: "costos" },
   { field: "products_revenue_percent", format: percent, label: "Recargo sobre productos", section: "costos" },
   { field: "margin_mode", format: (value) => MARGIN_MODE_LABELS[readMarginMode(value)], label: "Calcular por", section: "precio" },
   { field: "revenue_percent", format: percent, label: "Recargo sobre costo", section: "precio" },

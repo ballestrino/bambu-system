@@ -4,6 +4,7 @@ import {
 } from "@/lib/budget-calculations";
 import { marginsFromTotals } from "@/lib/budget-margin";
 import { formatMarginPair } from "@/lib/budget-margin-level";
+import { hasExtraTeam } from "@/lib/budget-team";
 
 export const formatBudgetMoney = (amount: number) =>
   `$ ${Math.round(amount).toLocaleString("es-UY")}`;
@@ -37,14 +38,15 @@ export type BudgetSummarySegment = {
   pct: string;
 };
 
-// Extras tal como se van escribiendo: con monto, aunque todavía no tengan nombre.
-const listExtras = (value: unknown) =>
+// Extras y transporte tal como se van escribiendo: con monto, aunque todavía no
+// tengan nombre.
+const listAmounts = (value: unknown, key: string, unnamed: string) =>
   (Array.isArray(value) ? value : []).flatMap((item, index) => {
     const extra = (item ?? {}) as { amount?: unknown; name?: unknown };
     const amount = Number(extra.amount);
     if (!Number.isFinite(amount) || amount <= 0) return [];
-    const name = typeof extra.name === "string" && extra.name.trim() ? extra.name.trim() : "Extra sin nombre";
-    return [{ amount, key: `extra-${index}`, name }];
+    const name = typeof extra.name === "string" && extra.name.trim() ? extra.name.trim() : unnamed;
+    return [{ amount, key: `${key}-${index}`, name }];
   });
 
 // El resumen del creador sale del mismo cálculo que guarda la acción.
@@ -62,6 +64,7 @@ export const buildBudgetSummary = (values: BudgetCalculationValues, withProducts
   // Costo y ganancia de los productos: su IRAE va en el tramo del IRAE.
   const productsTotal = withProducts ? totals.products + totals.revenueAmountProducts : 0;
   const hourlyRate = totals.totalHours > 0 ? totals.laborCost / totals.totalHours : 0;
+  const transportLines = listAmounts(values.transport_items, "transport", "Transporte sin nombre");
   const row = (key: string, label: string, amount: string, tone: BudgetSummaryTone = "normal", hint?: string): BudgetSummaryRow => ({
     hint,
     key,
@@ -71,13 +74,21 @@ export const buildBudgetSummary = (values: BudgetCalculationValues, withProducts
   });
 
   const rows: BudgetSummaryRow[] = [
-    row("labor", "Mano de obra", formatBudgetMoney(totals.laborCost), "normal", `${formatBudgetNumber(totals.totalHours)} hs × ${formatBudgetMoney(hourlyRate)}`),
+    row(
+      "labor",
+      "Mano de obra",
+      formatBudgetMoney(totals.laborCost),
+      "normal",
+      `${formatBudgetNumber(totals.totalHours)} hs × ${formatBudgetMoney(hourlyRate)}${hasExtraTeam(values.team) ? " promedio" : ""}`
+    ),
     row("contributions", "Aportes y cargas", formatBudgetMoney(totals.totalContribsExtra)),
-    row("transport", "Transporte", formatBudgetMoney(totals.transport)),
+    ...(transportLines.length > 1
+        ? transportLines.map((line) => row(line.key, line.name, formatBudgetMoney(line.amount), "normal", "transporte"))
+        : [row("transport", "Transporte", formatBudgetMoney(totals.transport))]),
     ...(totals.overheadCost > 0
         ? [row("overhead", "Gastos generales", formatBudgetMoney(totals.overheadCost), "normal", `$ ${formatBudgetNumber(totals.overheadPerHour)} por hora`)]
         : []),
-    ...listExtras(values.extras).map((extra) => row(extra.key, extra.name, formatBudgetMoney(extra.amount), "normal", "extra")),
+    ...listAmounts(values.extras, "extra", "Extra sin nombre").map((extra) => row(extra.key, extra.name, formatBudgetMoney(extra.amount), "normal", "extra")),
   ];
   if (withProducts) rows.push(row("products", "Productos", formatBudgetMoney(totals.products)));
   rows.push(row("cost", "Costo base", formatBudgetMoney(totals.costBasisNoProducts + (withProducts ? totals.products : 0)), "total"));

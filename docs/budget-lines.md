@@ -1,0 +1,44 @@
+# Presupuestos por líneas y catálogo de productos
+
+Features 83 a 88 (pedido del usuario, 2026-12-23). Un presupuesto puede tener
+varias líneas de equipo, de transporte y de productos.
+
+## Datos
+
+En `BudgetOption`, como JSON (formas en `schemas/budget-lines.ts`):
+
+| Columna | Qué guarda | Sin líneas |
+| --- | --- | --- |
+| `team` | Las líneas sumadas al equipo principal: rol, personas, horas por visita, hora nominal y, si van distinto que el servicio, su frecuencia | `[]` |
+| `transport_items` | Nombre y monto del mes | `NULL`: vale `transportation_cost` |
+| `product_items` | Producto, presentación, cantidad, precio sin IVA y paquete | `NULL`: vale `products_price` |
+
+- El equipo principal son los campos de siempre (`employees`,
+  `hours_per_visit`, `nominal_hour`, `visits`).
+- `null` y `[]` no son lo mismo: `null` es el número suelto y `[]` es $ 0. Quien
+  escriba el número suelto tiene que dejar la lista en `null`.
+- Con lista, al guardar el número suelto queda igual a la suma.
+- Un producto se copia al presupuesto con su nombre y su precio: cambiar el
+  catálogo no mueve presupuestos guardados.
+- Los precios de productos van sin IVA (Bambú descuenta el de sus compras).
+
+## Cálculo
+
+- `lib/budget-team.ts`: horas del mes, personas y viajes. Nadie calcula
+  `visitas × horas × empleados` a mano: deja afuera a las líneas sumadas.
+- `lib/budget-lines.ts`: `transportCostOf`, `productsCostOf` y las lecturas del
+  JSON.
+- `calculateBudgetTotals` ya usa las dos. Aportes, licencia y BSE valen para
+  todas las líneas; el piso de costo usa la hora más alta entre la de la línea y
+  la de Configuración.
+- `components/budgets/common/budget-lines-text.ts`: las líneas en una frase.
+
+`check:budget-lines` cubre el cálculo y guardar y volver a abrir.
+
+## Catálogo
+
+`Product`, `ProductPackage` y `ProductPackageItem`. Página en
+`/dashboard/products`; lectura en `data/products.ts` y `useProductCatalog`.
+Los precios cargados salen de la tienda pública de Prolimpio
+(<https://www.prolimpio.com.uy>), que publica con IVA incluido: se guardan sin
+IVA, con la fecha en que se miraron.
