@@ -6,6 +6,7 @@ import {
   LayoutDashboard,
   List,
   Sparkles,
+  SprayCan,
   type LucideIcon,
 } from "lucide-react";
 
@@ -46,6 +47,12 @@ const budgetNavItems = [
     icon: List,
     match: (pathname: string) =>
       pathname.startsWith("/dashboard/budgets/categories"),
+  },
+  {
+    title: "Productos",
+    url: "/dashboard/products",
+    icon: SprayCan,
+    match: (pathname: string) => pathname.startsWith("/dashboard/products"),
   },
 ] satisfies DashboardNavItem[];
 

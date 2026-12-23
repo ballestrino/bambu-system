@@ -48,7 +48,22 @@ En `BudgetOption`, como JSON (formas en `schemas/budget-lines.ts`):
 ## Catálogo
 
 `Product`, `ProductPackage` y `ProductPackageItem`. Página en
-`/dashboard/products`; lectura en `data/products.ts` y `useProductCatalog`.
-Los precios cargados salen de la tienda pública de Prolimpio
-(<https://www.prolimpio.com.uy>), que publica con IVA incluido: se guardan sin
-IVA, con la fecha en que se miraron.
+`/dashboard/products` (`?view=packages` abre los paquetes); lectura en
+`data/products.ts` y `useProductCatalog`; acciones en `actions/products/`.
+
+- Los productos por defecto entran por la migración
+  `20261223130000_default_products`, con los precios de la tienda pública de
+  Prolimpio (<https://www.prolimpio.com.uy>) leídos el 2026-12-23. No se
+  actualizan solos: se editan a mano.
+- La tienda publica con IVA. Se guarda `round(precio / 1.22, 2)` y
+  `lib/products/product-price.ts` convierte en los dos sentidos: un precio
+  entero con IVA vuelve igual ($ 229 → $ 187,70 → $ 229).
+- Los bidones de 5 L incluyen $ 40 (con IVA) del envase retornable.
+- `priceCheckedAt` es la fecha del precio: cambia al cargar el producto o al
+  cambiarle el precio, no al corregir otro dato.
+- Un producto se archiva, no se borra. `products` trae los que se pueden usar;
+  los archivados van en `archivedProducts` y siguen en los paquetes que los
+  tenían (`archived: true`), pero no se pueden sumar a otro.
+- Un paquete se borra: los presupuestos guardan copia de sus productos.
+
+`check:products` cubre la conversión, los schemas y los productos por defecto.
