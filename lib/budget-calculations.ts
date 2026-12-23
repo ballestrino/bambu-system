@@ -1,7 +1,8 @@
 import { BudgetFormValues } from "@/schemas/BudgetSchema";
 import { sumBudgetExtras } from "@/lib/budget-extras";
 import { productsCostOf, transportCostOf } from "@/lib/budget-lines";
-import { listTeamLines, teamMonthlyHours, teamMonthlyTrips } from "@/lib/budget-team";
+import { listTeamLines, teamMonthlyHours } from "@/lib/budget-team";
+import { ticketsCost } from "@/lib/budget-tickets";
 import { readIraeRate } from "@/lib/budget-price-targets";
 
 export const PRODUCT_MARGIN_PCT = 15;
@@ -22,12 +23,11 @@ export type BudgetCalculationValues = Partial<Omit<BudgetFormValues, LineFields>
     Partial<Record<LineFields, unknown>>;
 
 export const calculateEstimates = (values: BudgetCalculationValues) => {
-    // Transporte: viajes del mes de todo el equipo × $ 52. Productos: $ 175 cada 4 horas.
-    const transportCost = teamMonthlyTrips(values) * 52;
+    // Transporte: viajes del mes de todo el equipo × el boleto de siempre. Productos: $ 175 cada 4 horas.
     const productPrice = (teamMonthlyHours(values) / 4) * 175;
 
     return {
-        transportation_cost: Number(transportCost.toFixed(2)),
+        transportation_cost: ticketsCost(values),
         products_price: Number(productPrice.toFixed(2))
     };
 };

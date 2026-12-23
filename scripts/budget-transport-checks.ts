@@ -4,9 +4,10 @@ import assert from "node:assert/strict";
 
 import { createFormControl } from "react-hook-form";
 
-import { shownTransportLines, withTicketsLine } from "../components/budgets/create-budget/transport/transport-lines";
+import { shownTransportLines } from "../components/budgets/create-budget/transport/transport-lines";
 import { listBudgetChanges } from "../components/budgets/edit-budget/budget-edit-changes";
 import { transportCostOf } from "../lib/budget-lines";
+import { ticketsCost, withTicketsLine } from "../lib/budget-tickets";
 import { defaultBudgetValues, type BudgetFormValues } from "../schemas/BudgetSchema";
 
 const lines = [{ name: "Traslado de productos", amount: 1800 }, { name: "Viáticos", amount: 200 }];
@@ -26,6 +27,11 @@ assert.deepEqual(withTickets, [...lines, { name: "Boletos", amount: 950.56 }]);
 assert.deepEqual(withTicketsLine(withTickets, 100), [...lines, { name: "Boletos", amount: 100 }]);
 assert.deepEqual(withTicketsLine([{ name: " boletos ", amount: 1 }], 9), [{ name: " boletos ", amount: 9 }]);
 assert.deepEqual(withTicketsLine([], 9), [{ name: "Boletos", amount: 9 }]);
+// El precio del boleto se pide: 3 visitas al mes de 2 personas son 6 viajes.
+const trips = { visits: 3, visit_type: "month" as const, employees: 2, team: [] };
+assert.equal(ticketsCost(trips, 60), 360);
+assert.equal(ticketsCost(trips, 47.5), 285);
+assert.equal(ticketsCost(trips), 312);
 // Un monto suelto se reemplaza: si no, los boletos contarían dos veces.
 assert.deepEqual(withTicketsLine(null, 9), [{ name: "Boletos", amount: 9 }]);
 

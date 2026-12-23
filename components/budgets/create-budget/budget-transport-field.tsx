@@ -1,16 +1,17 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useFormContext, useWatch } from "react-hook-form";
 import { Calculator, Plus } from "lucide-react";
 
 import { formatBudgetMoney, formatBudgetNumber } from "@/components/budgets/create-budget/budget-summary-model";
 import { creatorOutlineButtonClass } from "@/components/budgets/create-budget/creator-ui";
 import { BudgetTransportRow } from "@/components/budgets/create-budget/transport/budget-transport-row";
-import { isTicketsLine, shownTransportLines, withTicketsLine } from "@/components/budgets/create-budget/transport/transport-lines";
-import { calculateEstimates } from "@/lib/budget-calculations";
+import { BudgetTicketsPanel } from "@/components/budgets/create-budget/transport/budget-tickets-panel";
+import { shownTransportLines } from "@/components/budgets/create-budget/transport/transport-lines";
 import { transportCostOf } from "@/lib/budget-lines";
 import { teamMonthlyTrips } from "@/lib/budget-team";
+import { isTicketsLine, ticketsCost, withTicketsLine } from "@/lib/budget-tickets";
 import { MAX_TRANSPORT_LINES, type BudgetTransportItem } from "@/schemas/budget-lines";
 import type { BudgetFormValues } from "@/schemas/BudgetSchema";
 
@@ -18,12 +19,14 @@ import type { BudgetFormValues } from "@/schemas/BudgetSchema";
 // entera con setValue: useFieldArray convierte null en [] al montarse, y un
 // presupuesto con un monto suelto quedaría en $ 0 con solo abrirlo.
 export const BudgetTransportField = () => {
-  const { control, formState, getValues, register, setValue } = useFormContext<BudgetFormValues>();
+  const { control, formState, register, setValue } = useFormContext<BudgetFormValues>();
   const [visits, visit_type, employees, team, items, looseCost] = useWatch({
     control,
     name: ["visits", "visit_type", "employees", "team", "transport_items", "transportation_cost"],
   });
   const [focusedLine, setFocusedLine] = useState<number | null>(null);
+  const [isAskingPrice, setIsAskingPrice] = useState(false);
+  const ticketsButton = useRef<HTMLButtonElement>(null);
 
   // Sin un input propio, el formulario solo puede deshacer un campo registrado.
   useEffect(() => {
@@ -33,7 +36,8 @@ export const BudgetTransportField = () => {
 
   const lines = shownTransportLines({ transport_items: items, transportation_cost: looseCost });
   const total = transportCostOf({ transport_items: items, transportation_cost: looseCost });
-  const trips = teamMonthlyTrips({ visits, visit_type, employees, team });
+  const source = { visits, visit_type, employees, team };
+  const trips = teamMonthlyTrips(source);
   const errors = formState.errors.transport_items;
   const isFull = lines.length >= MAX_TRANSPORT_LINES;
 
@@ -44,7 +48,10 @@ export const BudgetTransportField = () => {
   };
   const edit = (index: number, patch: Partial<BudgetTransportItem>) =>
     change(lines.map((line, position) => (position === index ? { ...line, ...patch } : line)));
-  const calculateTickets = () => change(withTicketsLine(items, calculateEstimates(getValues()).transportation_cost));
+  const closeTickets = () => {
+    setIsAskingPrice(false);
+    ticketsButton.current?.focus();
+  };
 
   return (
     <div aria-labelledby="budget-transport-title" className="flex flex-col gap-2.5" role="group">
@@ -76,19 +83,31 @@ export const BudgetTransportField = () => {
           Agregar transporte
         </button>
         <button
+          aria-expanded={isAskingPrice}
           className={`${creatorOutlineButtonClass} flex-[1_1_180px]`}
           disabled={isFull && !lines.some(isTicketsLine)}
-          onClick={calculateTickets}
+          onClick={() => setIsAskingPrice((open) => !open)}
+          ref={ticketsButton}
           type="button"
         >
           <Calculator className="size-4" />
           Calcular boletos
         </button>
       </div>
-      <p className="text-[12.5px] text-ops-text-muted">
-        Boletos del equipo: {formatBudgetNumber(trips)} viajes en el mes × $ 52 = {formatBudgetMoney(trips * 52)}.
-        {!items && lines.length ? " Calcularlos reemplaza este monto suelto." : " Calcularlos no toca las otras líneas."}
-      </p>
+      {isAskingPrice ? (
+        <BudgetTicketsPanel
+          costOf={(price) => ticketsCost(source, price)}
+          note={!items && lines.length ? "Reemplaza el monto suelto." : "No toca las otras líneas."}
+          onApply={(price) => {
+            change(withTicketsLine(items, ticketsCost(source, price)));
+            closeTickets();
+          }}
+          onCancel={closeTickets}
+          trips={trips}
+        />
+      ) : (
+        <p className="text-[12.5px] text-ops-text-muted">Boletos del equipo: {formatBudgetNumber(trips)} viajes en el mes.</p>
+      )}
     </div>
   );
 };

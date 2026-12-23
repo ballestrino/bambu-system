@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm, type Resolver } from 'react-hook-form';
-import { withTicketsLine } from '@/components/budgets/create-budget/transport/transport-lines';
 import { calculateEstimates } from '@/lib/budget-calculations';
+import { withTicketsLine } from '@/lib/budget-tickets';
 import {
     BudgetSchema,
     defaultBudgetValues,
