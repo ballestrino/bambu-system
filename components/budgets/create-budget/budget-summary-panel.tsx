@@ -9,6 +9,7 @@ import { BudgetMarginNotice } from "@/components/budgets/create-budget/budget-ma
 import { buildBudgetSummary, formatBudgetDecimal, formatBudgetMoney, formatBudgetNumber } from "@/components/budgets/create-budget/budget-summary-model";
 import { BudgetSummaryRows } from "@/components/budgets/create-budget/budget-summary-rows";
 import { CreatorSegmented } from "@/components/budgets/create-budget/creator-ui";
+import { teamPeople } from "@/lib/budget-team";
 import type { BudgetFormValues } from "@/schemas/BudgetSchema";
 
 type SummaryView = "base" | "products";
@@ -25,7 +26,7 @@ export const BudgetSummaryPanel = () => {
   const [view, setView] = useState<SummaryView>("base");
   const hasProducts = Number(values.products_price) > 0;
   const summary = buildBudgetSummary(values, hasProducts && view === "products");
-  const people = Math.max(1, Number(values.employees) || 1);
+  const people = teamPeople(values);
 
   return (
     <section className="flex flex-col gap-[18px] rounded-[var(--ops-radius-panel)] border border-ops-border bg-ops-surface p-5">
