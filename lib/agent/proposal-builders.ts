@@ -19,6 +19,7 @@ import { slugifyBudgetName } from "@/lib/budget-slug";
 import { proposalBudgetValuesSchema, type ProposalPayloads } from "@/schemas/agent-proposals";
 import type { AgentBudgetChanges } from "@/schemas/agent-tools";
 import type { BudgetFormValues } from "@/schemas/BudgetSchema";
+import type { MarginThresholds } from "@/lib/budget-margin-level";
 
 // Arma las propuestas que guardan valores nuevos (crear y guardar cambios): el
 // payload que se ejecuta al confirmar y el resumen de la tarjeta, del que salen
@@ -56,6 +57,8 @@ export const buildCreateBudgetProposal = (input: {
   name: string | null;
   description: string | null;
   changes: AgentBudgetChanges;
+  // Cortes del aviso de margen bajo; sin ellos, los de siempre.
+  thresholds?: MarginThresholds;
 }): BuiltProposal<"CREATE_BUDGET"> => {
   const { base } = input;
   const name = (input.name ?? (base.source === "form" ? base.values.name : "")).trim();
@@ -67,7 +70,7 @@ export const buildCreateBudgetProposal = (input: {
   if (keepPriceError) return refuse(keepPriceError.code, keepPriceError.message);
   const parsed = proposalBudgetValuesSchema.safeParse(withText(values, name, input.description));
   if (!parsed.success) return refuseInvalid(parsed.error.issues);
-  const after = runBudgetCalculation(parsed.data);
+  const after = runBudgetCalculation(parsed.data, input.thresholds);
   const fromScratch = base.source === "defaults" || base.source === "edited";
   return {
     ok: true,
@@ -93,6 +96,7 @@ export const buildUpdateBudgetProposal = (input: {
   name: string | null;
   description: string | null;
   changes: AgentBudgetChanges;
+  thresholds?: MarginThresholds;
 }): BuiltProposal<"UPDATE_BUDGET"> => {
   const { budget } = input;
   const existing = budgetOptionToFormValues(budget);
@@ -106,8 +110,8 @@ export const buildUpdateBudgetProposal = (input: {
   const newSlug = name === budget.name ? budget.slug : slugifyBudgetName(name);
   if (!newSlug) return refuse("invalid_name", INVALID_NAME);
 
-  const before = runBudgetCalculation(existing);
-  const after = runBudgetCalculation(parsed.data);
+  const before = runBudgetCalculation(existing, input.thresholds);
+  const after = runBudgetCalculation(parsed.data, input.thresholds);
   const drift = hasPriceDrift(budget, before)
     ? "Los precios guardados no salen del cálculo actual: al guardar quedan los del cálculo, además del cambio pedido."
     : null;

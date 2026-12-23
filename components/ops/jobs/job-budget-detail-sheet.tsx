@@ -1,7 +1,7 @@
 "use client";
 
 import { BudgetDetails } from "@/components/budgets/budget-details/BudgetDetails";
-import type { BudgetFormValues } from "@/schemas/BudgetSchema";
+import { jobBudgetLines, mapSnapshotOptionToBudgetValues } from "@/components/ops/jobs/job-budget-lines";
 import { formatDate, formatDateTime } from "@/components/ops/utils";
 import {
   formatJobBudgetPrice,
@@ -19,39 +19,9 @@ const SummaryItem = ({
 }) => (
   <div className={className ?? "rounded-xl border border-black/5 bg-white p-3 text-sm dark:bg-background/70"}>
     <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</p>
-    <p className="mt-1 break-words font-medium text-[#18251D] dark:text-[#F0F3E8]">{value || "-"}</p>
+    <p className="mt-1 break-words whitespace-pre-line font-medium text-[#18251D] dark:text-[#F0F3E8]">{value || "-"}</p>
   </div>
 );
-
-export const mapSnapshotOptionToBudgetValues = (option: Record<string, unknown>) => ({
-  company_contribution: Number(option.companyContribution ?? 0),
-  company_enabled: Number(option.companyContribution ?? 0) > 0,
-  employees: Number(option.employees ?? 1),
-  has_products: Boolean(option.hasProducts),
-  hours_per_visit: Number(option.hoursPerVisit ?? 0),
-  incidence_contribution: Number(option.incidenceContribution ?? 0),
-  incidence_enabled: Number(option.incidenceContribution ?? 0) > 0,
-  iva: Number(option.iva ?? 0),
-  // Una foto de antes del IRAE no lo trae: su precio no lo incluye.
-  irae_percent: option.iraePercent == null ? null : Number(option.iraePercent),
-  // Ni el BSE, la licencia ni los gastos generales.
-  bse_contribution: option.bseContribution == null ? null : Number(option.bseContribution),
-  leave_contribution: option.leavePercent == null ? null : Number(option.leavePercent),
-  overhead_per_hour: option.overheadPerHour == null ? null : Number(option.overheadPerHour),
-  nominal_hour: Number(option.nominalHour ?? 0),
-  nominal_salary: Number(option.nominalSalary ?? 0),
-  personal_contribution: Number(option.personalContribution ?? 0),
-  personal_enabled: Number(option.personalContribution ?? 0) > 0,
-  price: Number(option.price ?? 0),
-  products_iva: Number(option.productsIva ?? 0),
-  products_price: Number(option.productsPrice ?? 0),
-  products_revenue_percent: Number(option.productsRevenuePercent ?? 0),
-  revenue_percent: Number(option.revenuePercent ?? 0),
-  transportation_cost: Number(option.transportationCost ?? 0),
-  visit_type:
-    option.visitType === "month" || option.visitType === "days" ? option.visitType : "week",
-  visits: Number(option.visits ?? 0),
-}) satisfies Partial<BudgetFormValues> & { has_products?: boolean };
 
 export const JobBudgetDetailSheet = ({
   budgetIncludesIva,
@@ -118,6 +88,14 @@ export const JobBudgetDetailSheet = ({
           value={getJobBudgetTaxModeLabel(budgetIncludesIva)}
         />
         <SummaryItem className="rounded-xl border border-[#C58A2A]/15 bg-white/85 p-3 text-sm dark:bg-background/60" label="Horas y equipo" value={teamAndHours} />
+        {(snapshotOption ? jobBudgetLines(snapshotOption) : []).map((item) => (
+          <SummaryItem
+            className="rounded-xl border border-[#C58A2A]/15 bg-white/85 p-3 text-sm dark:bg-background/60"
+            key={item.label}
+            label={item.label}
+            value={item.value}
+          />
+        ))}
       </div>
 
       <div className="mt-3 grid gap-3 sm:grid-cols-3">

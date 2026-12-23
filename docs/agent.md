@@ -106,7 +106,7 @@ este documento describe lo que ya existe y se actualiza con cada feature.
   `searchOfficialBudgets`, `listOfficialBudgets`, `getOfficialBudget`,
   `searchBudgets`, `findMatchingBudgets` (reglas de precio), `getBudget`,
   `calculateBudget`, `solveForTargetPrice`, `compareBudgets` (ver "Tabla
-  comparativa"),
+  comparativa"), `searchProducts` (ver "Líneas de un presupuesto"), `convertNominalHour`,
   `getFinancialSnapshot`, `getFinancialTrend`, `getJobProfitability`,
   `getPayrollSummary`, `compareHoursSheet` (ver "Planillas de horas"),
   `queryOperations` (visitas del mes o de un `day`),
@@ -643,6 +643,17 @@ mano y `draftEmail` solo acepta importes que salieron de una tool.
   con el mismo precio (falla con `cannot_calculate_irae`, como
   `calculateBse` con `cannot_calculate_bse`). La ganancia de una opción
   guardada u oficial descuenta el IRAE de su precio.
+- Margen sobre precio y recargo sobre costo (feature 82): `revenue_percent`
+  es el recargo sobre costo (ganancia ÷ costo) y de él sale el precio. El
+  agente acepta `price_margin` (ganancia ÷ precio sin IVA; "margen" a secas
+  es este) y lo convierte con M ÷ (1 − M − IRAE); un recargo pedido distinto
+  del que había guarda `margin_mode` `cost_markup`. La salida de
+  `runBudgetCalculation` trae `margins` por opción (ganancia, los dos
+  porcentajes y el aviso de margen bajo con los cortes de Configuración →
+  Presupuestos, 20/15/10 por defecto); el prompt le pide nombrar siempre los
+  dos y decir el aviso. Las tarjetas y propuestas viejas sin `margins` los
+  arman con sus importes (`calculationMargins`). `margin_mode` no cuenta en
+  `changedFields`; la propuesta sí lo muestra ("Calcular por").
 
 Presupuestos iguales y pedidos de presupuesto:
 
@@ -720,6 +731,53 @@ mueve ni borra.
   redactar dos respuestas usó 8 tools y US$ 0,016; el email del cliente salió
   del texto del formulario. comercial@ quedó sin probar: faltan sus
   variables.
+
+## Líneas de un presupuesto
+
+Feature 88. Los datos y el cálculo están en `docs/budget-lines.md`.
+
+- `changes` acepta `team` (las líneas sumadas al equipo principal),
+  `transport_items` y `product_items` (`schemas/agent-budget-lines.ts`). Como
+  `extras`: `null` es sin cambio y una lista es la que queda entera.
+- Pedir un monto suelto (`transportation_cost`, `products_price`) o un estimado
+  (`estimateTransport`, `estimateProducts`) saca la lista: si no, la lista
+  ganaría sin aviso. Una lista pedida gana sobre los dos y deja el monto suelto
+  igual a su suma (`syncLineCosts`, `lib/agent/budget-line-changes.ts`). Un
+  presupuesto nuevo no estima lo que vino en líneas.
+- `changedFields` cuenta el transporte y los productos una vez: la lista si
+  quedó una lista, el monto si quedó un monto.
+- Una línea con `visits` y sin `visit_type` (o al revés) vuelve como error
+  `invalid_team_frequency`: ese control no entra en el JSON Schema.
+- Las ven el modelo y la UI en los insumos (`describeBudgetInputs`), en el
+  contexto (`lib/agent/budget-context-lines.ts`) y en la comparativa, con
+  importes exactos: el modelo devuelve la lista con lo que leyó. `teamCost` del
+  cálculo trae horas y mano de obra por línea si hay líneas sumadas.
+- Las tarjetas muestran solo las líneas que cambian, antes y después
+  (`lib/agent/budget-line-diff.ts`). En un cálculo salen de `lineChanges`, que
+  el modelo no ve. Las salidas de antes no traen líneas y se abren igual.
+- `findMatchingBudgets` busca por el equipo principal: uno con otras líneas va
+  después y las trae en `team`. No cuenta como duplicado al crear (salvo que
+  tengan las mismas) ni da el precio de un pedido por correo.
+- `searchProducts` busca en el catálogo por palabras: hasta 5 paquetes y 15
+  productos, con los nombres de `product_items` para copiarlos. Sus precios
+  (costo sin IVA) se pueden citar.
+- `ticket_price` pone o cambia solo la línea "Boletos" (viajes del mes × ese
+  precio), como "Calcular boletos" del Generador. Si piden calcularlos sin
+  decir el precio, el agente lo pregunta.
+- `convertNominalHour` pasa una hora de en mano a nominal o al revés
+  (`lib/nominal-rate.ts`). No lleva tarjeta.
+- `proposeSaveProduct` y `proposeSavePackage` crean o cambian un producto o un
+  paquete del catálogo (`lib/agent/catalog-proposals.ts`). En los dos, `null`
+  es sin cambio y `""` borra un texto. Un precio sin `priceIncludesIva` no se
+  propone: el agente pregunta si es con IVA o sin IVA. Al confirmar corren las
+  acciones de la página de Productos (`lib/agent/catalog-proposal-execute.ts`)
+  y, si alguien lo tocó desde la propuesta, no se pisa. Archivar un producto y
+  borrar un paquete se hacen en la página.
+- Costo: unos 1.850 caracteres más en cada una de las cinco tools con
+  `changes`; en total, unos 9.900 (cerca de 3.000 tokens, estimados a 3,3
+  caracteres por token) por paso en General y en Presupuestos, casi siempre en
+  caché. Por eso las descripciones son cortas.
+- Check en `check:agent-pricing` (`scripts/agent-budget-lines-checks.ts`).
 
 ## Tarjetas compactas
 

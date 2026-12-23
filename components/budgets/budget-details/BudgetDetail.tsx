@@ -6,6 +6,8 @@ import { cn } from "@/lib/utils";
 import { defaultBudgetValues, type BudgetFormValues } from "@/schemas/BudgetSchema";
 import type { Prisma } from "@prisma/client";
 import { readBudgetExtras } from "@/lib/budget-extras";
+import { readProductItems, readTransportItems } from "@/lib/budget-lines";
+import { readBudgetTeam } from "@/lib/budget-team";
 
 type BudgetWithOptions = Prisma.BudgetGetPayload<{
     include: {
@@ -24,6 +26,9 @@ export function BudgetDetail({ budget }: BudgetDetailProps) {
             ...defaultBudgetValues,
             ...option,
             extras: readBudgetExtras(option.extras),
+            team: readBudgetTeam(option.team),
+            transport_items: readTransportItems(option.transport_items),
+            product_items: readProductItems(option.product_items),
             incidence_enabled: Number(option.incidence_contribution) > 0,
             company_enabled: Number(option.company_contribution) > 0,
             personal_enabled: Number(option.personal_contribution) > 0,

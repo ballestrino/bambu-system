@@ -2145,6 +2145,22 @@
   `pnpm harness`. Sin `smoke-billing-delivery` ni prueba en pantalla: el
   `.env` apunta a producción.
 
+## 2026-12-11 - Costo real en el Generador (feature 81)
+
+- Hora nominal, licencia (7 %) y gastos generales ($ 40/h) desde
+  Configuración → Presupuestos; renglones nuevos en el Generador con "Sumar…"
+  para los presupuestos de antes (null, precio sin cambios); piso de costo con
+  aviso en Precio y el resumen; "Bajo costo" en los oficiales activos; el
+  agente parte de la configuración. Migración aditiva
+  `20261211120000_budget_real_cost` aplicada en producción (host verificado,
+  538 opciones con la misma suma de precios).
+- Review del merge `2fb1ba4`: tarjetas viejas del agente sin licencia ni
+  gastos, el agente lee Configuración y puede cambiarlos, el piso de los
+  oficiales suma los extras, Configuración rechaza campos vacíos,
+  `BudgetDetails.tsx` partido. Merge `b87cbc7` pusheado a `origin/main`.
+- Verificado: checks de presupuestos y del agente, tsc, ESLint, harness,
+  `next build`. Sin smoke en navegador de la review.
+
 ## 2026-12-21 - Sonnet y Opus 5.6, selector solo con Claude
 
 - `sonnet_high` y `opus_medium` pasan a `claude-sonnet-5-6` y
@@ -2159,3 +2175,43 @@
   ESLint, build y el pedido armado para los 5.6 con una respuesta simulada.
   Sin llamada real a la API ni prueba en pantalla. `check:agent-sheet` falla
   como antes (`create-budget/Header.tsx` borrado).
+
+## 2026-12-23 - Presupuestos por líneas, catálogo de productos e inicio (83 a 88)
+
+- Equipo, transporte y productos por líneas en un mismo presupuesto (columnas
+  JSON en `BudgetOption`: `team`, `transport_items`, `product_items`; null es
+  el monto suelto de antes y no cambia ningún precio guardado).
+- `/dashboard/products`: 34 productos con precio de Prolimpio del 2026-12-23,
+  sin IVA, editables, y paquetes con nombre que se suman a un presupuesto.
+- Inicio con accesos directos. Panda ve y propone las líneas y busca en el
+  catálogo (`searchProducts`).
+- Seis implementers en paralelo, integrados en `feature/83-88-lineas`. La
+  prueba en pantalla encontró y arregló tres detalles (commit `5be2d7e`).
+
+## 2026-12-23 - Precio del boleto, conversor nominal y catálogo en Panda (89 y 90)
+
+- "Calcular boletos" pide el precio del boleto. Al lado de cada hora nominal del
+  Generador, un botón la calcula desde lo que se cobra en mano.
+- Panda calcula boletos con un precio, convierte de en mano a nominal y propone
+  crear o cambiar productos y paquetes, con confirmación en la tarjeta.
+- `confirm-proposal.ts` quedó sin las escrituras de presupuestos: están en
+  `lib/agent/budget-proposal-execute.ts`.
+
+## 2026-12-23 - Salida a producción de 82 a 90
+
+- Margen sobre precio y recargo sobre costo (82): los presupuestos nuevos se
+  calculan con margen sobre el precio; los guardados siguen en recargo sobre
+  costo. Los dos porcentajes y el aviso de margen bajo se ven en todas partes.
+- Con autorización del usuario, en la rama `production` de Neon (host y
+  `neon.branch_id` verificados): `20261211130000_budget_price_margin`,
+  `20261223120000_budget_lines_products`, `20261223130000_default_products` y
+  `20261223140000_agent_catalog_proposals`, en una transacción y registradas con
+  la checksum CRLF; ensayada antes en un Postgres local. 34 productos cargados.
+- `scripts/backfill-budget-margins.ts --apply`: 670 opciones completadas; la
+  segunda pasada no encontró nada. Los 670 precios quedaron idénticos (misma
+  huella antes y después). Una opción guardada con `visits` 0 (presupuesto
+  `cmmme20qt0001l204i11yz3vz`) da un margen que no sirve; su precio está bien.
+- Integrado con los dos commits de `origin/main` del 2026-12-21 (Sonnet y Opus
+  5.6). Sobre el código combinado: tsc, ESLint, harness, `next build` y 44
+  checks; `check:agent-sheet` y `check:budget-auth` fallan como antes.
+- Sin probar: Panda con el modelo de verdad, y Excel e impresión en pantalla.

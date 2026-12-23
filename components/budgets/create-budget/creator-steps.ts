@@ -14,19 +14,19 @@ export const CREATOR_STEPS = [
     id: "equipo",
     label: "Equipo y horas",
     description: "Con esto se calculan las horas del mes y la mano de obra.",
-    fields: ["visits", "visit_type", "hours_per_visit", "employees", "nominal_hour"],
+    fields: ["visits", "visit_type", "hours_per_visit", "employees", "nominal_hour", "team"],
   },
   {
     id: "costos",
     label: "Costos directos",
     description: "Transporte, gastos generales, extras del mes y, si corresponde, los productos del servicio.",
-    fields: ["transportation_cost", "overhead_per_hour", "extras", "products_price", "products_revenue_percent"],
+    fields: ["transportation_cost", "transport_items", "overhead_per_hour", "extras", "products_price", "product_items", "products_revenue_percent"],
   },
   {
     id: "precio",
     label: "Precio",
     description: "Elegí qué número fijás vos; los otros dos se calculan. El IRAE se suma al precio.",
-    fields: ["revenue_percent", "irae_percent", "iva"],
+    fields: ["revenue_percent", "margin_mode", "irae_percent", "iva"],
   },
   {
     id: "aportes",

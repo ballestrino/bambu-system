@@ -2,16 +2,20 @@
 
 import Link from "next/link";
 
+import { useBudgetCostSettings } from "@/components/budgets/common/budget-cost-settings-context";
 import { buildBudgetRow } from "@/components/budgets/list/budget-list-model";
+import { BudgetMarginCell } from "@/components/budgets/list/budget-margin-cell";
 import { BudgetRowActions, BudgetStatusBadge } from "@/components/budgets/list/budget-row-actions";
 import type { GeneratorBudgetListItem } from "@/components/budgets/interfaces/generator-budget";
 
 // Celular: una tarjeta por presupuesto con los números grandes y los botones
 // del pulgar abajo.
-export const BudgetsCards = ({ budgets }: { budgets: GeneratorBudgetListItem[] }) => (
+export const BudgetsCards = ({ budgets }: { budgets: GeneratorBudgetListItem[] }) => {
+  const thresholds = useBudgetCostSettings();
+  return (
   <ul className="flex flex-col">
     {budgets.map((budget) => {
-      const row = buildBudgetRow(budget);
+      const row = buildBudgetRow(budget, thresholds);
 
       return (
         <li className="flex flex-col gap-3 border-t border-ops-border px-4 py-4 first:border-t-0" key={row.id}>
@@ -33,7 +37,7 @@ export const BudgetsCards = ({ budgets }: { budgets: GeneratorBudgetListItem[] }
             </span>
             <span className="flex flex-col gap-0.5">
               <span className="text-[11.5px] text-ops-text-muted">Ganancia</span>
-              <span className="text-[15px] font-semibold tabular-nums text-ops-bamboo-strong">{row.margin}</span>
+              <BudgetMarginCell align="left" margin={row.margin} productsMargin={row.productsMargin} />
             </span>
           </Link>
           {row.productsPrice || row.categories.length ? (
@@ -51,4 +55,5 @@ export const BudgetsCards = ({ budgets }: { budgets: GeneratorBudgetListItem[] }
       );
     })}
   </ul>
-);
+  );
+};

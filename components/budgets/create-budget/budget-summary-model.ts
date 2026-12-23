@@ -2,6 +2,9 @@ import {
   calculateBudgetTotals,
   type BudgetCalculationValues,
 } from "@/lib/budget-calculations";
+import { marginsFromTotals } from "@/lib/budget-margin";
+import { formatMarginPair } from "@/lib/budget-margin-level";
+import { hasExtraTeam } from "@/lib/budget-team";
 
 export const formatBudgetMoney = (amount: number) =>
   `$ ${Math.round(amount).toLocaleString("es-UY")}`;
@@ -35,20 +38,24 @@ export type BudgetSummarySegment = {
   pct: string;
 };
 
-// Extras tal como se van escribiendo: con monto, aunque todavía no tengan nombre.
-const listExtras = (value: unknown) =>
+// Extras y transporte tal como se van escribiendo: con monto, aunque todavía no
+// tengan nombre.
+const listAmounts = (value: unknown, key: string, unnamed: string) =>
   (Array.isArray(value) ? value : []).flatMap((item, index) => {
     const extra = (item ?? {}) as { amount?: unknown; name?: unknown };
     const amount = Number(extra.amount);
     if (!Number.isFinite(amount) || amount <= 0) return [];
-    const name = typeof extra.name === "string" && extra.name.trim() ? extra.name.trim() : "Extra sin nombre";
-    return [{ amount, key: `extra-${index}`, name }];
+    const name = typeof extra.name === "string" && extra.name.trim() ? extra.name.trim() : unnamed;
+    return [{ amount, key: `${key}-${index}`, name }];
   });
 
 // El resumen del creador sale del mismo cálculo que guarda la acción.
 export const buildBudgetSummary = (values: BudgetCalculationValues, withProducts: boolean) => {
   const totals = calculateBudgetTotals(values);
   const revenuePct = Number(values.revenue_percent) || 0;
+  // Margen sobre precio y recargo sobre costo de cada opción.
+  const optionMargins = marginsFromTotals(totals);
+  const margins = (withProducts ? optionMargins.withProducts : null) ?? optionMargins.service;
   const ivaPct = Number(values.iva) || 22;
   const price = withProducts ? totals.totalPreTaxWithProducts : totals.priceNoTaxService;
   const iva = withProducts ? totals.totalIvaWithProducts : totals.ivaAmountService;
@@ -57,6 +64,7 @@ export const buildBudgetSummary = (values: BudgetCalculationValues, withProducts
   // Costo y ganancia de los productos: su IRAE va en el tramo del IRAE.
   const productsTotal = withProducts ? totals.products + totals.revenueAmountProducts : 0;
   const hourlyRate = totals.totalHours > 0 ? totals.laborCost / totals.totalHours : 0;
+  const transportLines = listAmounts(values.transport_items, "transport", "Transporte sin nombre");
   const row = (key: string, label: string, amount: string, tone: BudgetSummaryTone = "normal", hint?: string): BudgetSummaryRow => ({
     hint,
     key,
@@ -66,19 +74,27 @@ export const buildBudgetSummary = (values: BudgetCalculationValues, withProducts
   });
 
   const rows: BudgetSummaryRow[] = [
-    row("labor", "Mano de obra", formatBudgetMoney(totals.laborCost), "normal", `${formatBudgetNumber(totals.totalHours)} hs × ${formatBudgetMoney(hourlyRate)}`),
+    row(
+      "labor",
+      "Mano de obra",
+      formatBudgetMoney(totals.laborCost),
+      "normal",
+      `${formatBudgetNumber(totals.totalHours)} hs × ${formatBudgetMoney(hourlyRate)}${hasExtraTeam(values.team) ? " promedio" : ""}`
+    ),
     row("contributions", "Aportes y cargas", formatBudgetMoney(totals.totalContribsExtra)),
-    row("transport", "Transporte", formatBudgetMoney(totals.transport)),
+    ...(transportLines.length > 1
+        ? transportLines.map((line) => row(line.key, line.name, formatBudgetMoney(line.amount), "normal", "transporte"))
+        : [row("transport", "Transporte", formatBudgetMoney(totals.transport))]),
     ...(totals.overheadCost > 0
         ? [row("overhead", "Gastos generales", formatBudgetMoney(totals.overheadCost), "normal", `$ ${formatBudgetNumber(totals.overheadPerHour)} por hora`)]
         : []),
-    ...listExtras(values.extras).map((extra) => row(extra.key, extra.name, formatBudgetMoney(extra.amount), "normal", "extra")),
+    ...listAmounts(values.extras, "extra", "Extra sin nombre").map((extra) => row(extra.key, extra.name, formatBudgetMoney(extra.amount), "normal", "extra")),
   ];
   if (withProducts) rows.push(row("products", "Productos", formatBudgetMoney(totals.products)));
   rows.push(row("cost", "Costo base", formatBudgetMoney(totals.costBasisNoProducts + (withProducts ? totals.products : 0)), "total"));
-  rows.push(row("gain", withProducts ? "Ganancia del servicio" : "Ganancia", `+ ${formatBudgetMoney(totals.revenueAmountService)}`, "gain", `${formatBudgetNumber(revenuePct)}%`));
+  rows.push(row("gain", withProducts ? "Ganancia del servicio" : "Ganancia", `+ ${formatBudgetMoney(totals.revenueAmountService)}`, "gain", formatMarginPair(margins)));
   if (withProducts && totals.revenueAmountProducts > 0) {
-    rows.push(row("product-gain", "Ganancia de productos", `+ ${formatBudgetMoney(totals.revenueAmountProducts)}`, "gain", `${formatBudgetNumber(totals.productRevenuePct)}%`));
+    rows.push(row("product-gain", "Ganancia de productos", `+ ${formatBudgetMoney(totals.revenueAmountProducts)}`, "gain", `${formatBudgetNumber(totals.productRevenuePct)}% sobre los productos`));
   }
   if (irae > 0) rows.push(row("irae", "IRAE", `+ ${formatBudgetMoney(irae)}`, "normal", `${formatBudgetNumber(totals.iraePercent)}% del precio`));
   rows.push(row("price", "Precio sin IVA", formatBudgetMoney(price), "total"));
@@ -108,6 +124,8 @@ export const buildBudgetSummary = (values: BudgetCalculationValues, withProducts
     price,
     priceWithIva: price + iva,
     productsPrice: totals.totalPreTaxWithProducts,
+    margins,
+    optionMargins,
     revenuePct,
     rows,
     segments,

@@ -5,6 +5,7 @@ import { isVisitProposalKind, type VisitProposalKind } from "@/lib/agent/visit-p
 import { agentClientIdSchema } from "@/schemas/agent";
 import { changeInstructionsPayloadSchema } from "@/schemas/agent-instructions";
 import { saveMemoryPayloadSchema } from "@/schemas/agent-memory";
+import { savePackagePayloadSchema, saveProductPayloadSchema } from "@/schemas/agent-products";
 import { visitProposalPayloadSchemas } from "@/schemas/agent-visit-proposals";
 import { BudgetSchema } from "@/schemas/BudgetSchema";
 
@@ -42,6 +43,8 @@ export const proposalPayloadSchemas = {
   ...visitProposalPayloadSchemas,
   SAVE_MEMORY: saveMemoryPayloadSchema,
   CHANGE_INSTRUCTIONS: changeInstructionsPayloadSchema,
+  SAVE_PRODUCT: saveProductPayloadSchema,
+  SAVE_PACKAGE: savePackagePayloadSchema,
 } satisfies Record<AgentProposalKind, z.ZodType>;
 
 export type ProposalPayloads = {
@@ -58,9 +61,12 @@ export type ParsedMemoryProposal = Extract<ParsedProposal, { kind: "SAVE_MEMORY"
 
 export type ParsedInstructionsProposal = Extract<ParsedProposal, { kind: "CHANGE_INSTRUCTIONS" }>;
 
+// Las que cambian el catálogo de productos.
+export type ParsedCatalogProposal = Extract<ParsedProposal, { kind: "SAVE_PRODUCT" | "SAVE_PACKAGE" }>;
+
 export type ParsedBudgetProposal = Exclude<
   ParsedProposal,
-  { kind: VisitProposalKind | "SAVE_MEMORY" | "CHANGE_INSTRUCTIONS" }
+  ParsedVisitProposal | ParsedMemoryProposal | ParsedInstructionsProposal | ParsedCatalogProposal
 >;
 
 export const isVisitProposal = (proposal: ParsedProposal): proposal is ParsedVisitProposal =>
@@ -71,6 +77,9 @@ export const isMemoryProposal = (proposal: ParsedProposal): proposal is ParsedMe
 
 export const isInstructionsProposal = (proposal: ParsedProposal): proposal is ParsedInstructionsProposal =>
   proposal.kind === "CHANGE_INSTRUCTIONS";
+
+export const isCatalogProposal = (proposal: ParsedProposal): proposal is ParsedCatalogProposal =>
+  proposal.kind === "SAVE_PRODUCT" || proposal.kind === "SAVE_PACKAGE";
 
 // Las que cambian al agente mismo: su memoria y las reglas del equipo.
 export type ParsedTeamProposal = ParsedMemoryProposal | ParsedInstructionsProposal;

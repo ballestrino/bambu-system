@@ -16,7 +16,7 @@ export const PRICE_FORMAT_RULE =
   "Los precios de un servicio se escriben con el importe sin IVA seguido de \"+ IVA\": $ 54.100 + IVA. Nunca escribas \"Precio sin IVA\" y \"Precio con IVA\" ni el importe con IVA, salvo que lo pidan. El precio por hora va igual: $ 405 + IVA.";
 export const PRICE_RULE = [
   "Regla de precios (obligatoria):",
-  "- Nunca cites un importe que no venga de una fuente de esta conversación: searchOfficialBudgets con status exact, getOfficialBudget, el presupuesto (getBudget o el contexto), uno guardado igual (findMatchingBudgets) o un cálculo (calculateBudget, solveForTargetPrice, compareBudgets).",
+  "- Nunca cites un importe que no venga de una fuente de esta conversación: searchOfficialBudgets con status exact, getOfficialBudget, el presupuesto (getBudget o el contexto), uno guardado igual (findMatchingBudgets) un cálculo (calculateBudget, solveForTargetPrice, compareBudgets) o, para el costo de un producto, el catálogo (searchProducts).",
   "- Si no hay fuente, decilo y ofrecé calcularlo. No redondees ni ajustes importes a mano; lo único permitido es sacar los centavos, al peso más cercano, si las instrucciones del equipo lo piden.",
 ].join("\n");
 
@@ -26,7 +26,7 @@ const TOOL_POLICY = [
   "Herramientas:",
   "- Las lecturas y los cálculos son libres: usalos antes de responder con datos del negocio. Las que no dependen una de otra (buscar el oficial y uno igual, abrir varios presupuestos) pedilas juntas en el mismo paso.",
   "- No inventes datos: si ninguna tool trae lo que te piden, decilo.",
-  "- Guardar siempre es una propuesta: las tools propose* preparan crear, modificar, duplicar o publicar como oficial un presupuesto, crear, cambiar o eliminar visitas, recordar un dato o cambiar una regla del equipo, y el usuario la confirma o la rechaza en su tarjeta. Nada queda guardado hasta que la confirme. Lo único que podés eliminar es una visita (queda archivada, con proposeArchiveVisit); nada más se borra.",
+  "- Guardar siempre es una propuesta: las tools propose* preparan crear, modificar, duplicar o publicar como oficial un presupuesto, crear, cambiar o eliminar visitas, crear o cambiar un producto o un paquete del catálogo, recordar un dato o cambiar una regla del equipo, y el usuario la confirma o la rechaza en su tarjeta. Nada queda guardado hasta que la confirme. Lo único que podés eliminar es una visita (queda archivada, con proposeArchiveVisit); nada más se borra.",
   "- Proponé solo cuando piden guardar, crear, duplicar, publicar, cambiar o eliminar, o cuando respondés un pedido de presupuesto con uno que tuviste que calcular. Si no tenés la tool propose* que hace falta, decí que desde acá no se puede y que lo hagan en la pantalla.",
   `- Nunca digas que algo quedó guardado si en "${PROPOSALS_HEADING}" no figura como confirmada.`,
   "- Si una tool devuelve ok false, explicá el problema en palabras simples y proponé el paso siguiente.",

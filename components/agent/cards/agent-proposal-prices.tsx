@@ -1,11 +1,14 @@
+import { AgentBudgetLines } from "@/components/agent/cards/agent-budget-lines";
+import { changeRows, DiffRows, type DiffRow } from "@/components/agent/cards/agent-diff-rows";
+import { AgentMarginLines, describeOptionMargins } from "@/components/agent/cards/agent-margin-lines";
 import { changesLine } from "@/components/agent/cards/proposal-copy";
-import { formatChangeValue, formatMoney, formatPercent } from "@/components/agent/format";
+import { formatMoney } from "@/components/agent/format";
+import { calculationMargins } from "@/lib/agent/budget-margins";
 import type { BudgetCalculation } from "@/lib/agent/budget-calculation";
 import { calculationProfit } from "@/lib/agent/budget-profit";
 import type { ProposalSummary } from "@/lib/agent/proposals";
 
 type Box = { label: string; net: number; note: string };
-type DiffRow = { key: string; label: string; before: React.ReactNode; after: React.ReactNode };
 
 // "antes $ 23.200 · baja $ 800": cómo se mueve un precio al guardar.
 const movement = (before: number | undefined, after: number) => {
@@ -60,35 +63,16 @@ function ProfitLine({ profit, detail }: { profit: number | null | undefined; det
   );
 }
 
-// Antes → después, en una lista con bordes.
-export function DiffRows({ rows }: { rows: DiffRow[] }) {
-  return (
-    <div className="overflow-hidden rounded-[10px] border border-ops-border text-[13px] tabular-nums">
-      {rows.map((row) => (
-        <div key={row.key} className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 border-b border-ops-border px-3 py-2 last:border-b-0">
-          <span className="text-ops-text-muted">{row.label}</span>
-          <span className="text-right">
-            <span className="text-ops-text-muted">{row.before}</span>
-            {" → "}
-            <strong className="font-semibold">{row.after}</strong>
-          </span>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-const changeRows = (summary: ProposalSummary): DiffRow[] =>
-  summary.changes.map((change) => ({
-    key: change.field,
-    label: change.label,
-    before: formatChangeValue(change.field, change.before),
-    after: formatChangeValue(change.field, change.after),
-  }));
-
-// Lo que cambia además del precio: ganancia, hora y precio con IVA.
+// Lo que cambia además del precio: ganancia con sus dos porcentajes, hora y
+// precio con IVA.
 const priceRows = (before: BudgetCalculation, after: BudgetCalculation): DiffRow[] => [
   { key: "profit", label: "Ganancia al mes", before: formatMoney(calculationProfit(before).withoutProducts), after: formatMoney(calculationProfit(after).withoutProducts) },
+  {
+    key: "margins",
+    label: "Ganancia sin productos",
+    before: describeOptionMargins(calculationMargins(before).withoutProducts),
+    after: describeOptionMargins(calculationMargins(after).withoutProducts),
+  },
   { key: "hourly", label: "Hora sin IVA", before: formatMoney(before.withoutProducts.hourlyNet), after: formatMoney(after.withoutProducts.hourlyNet) },
   { key: "final", label: "Con IVA, sin productos", before: formatMoney(before.withoutProducts.final), after: formatMoney(after.withoutProducts.final) },
 ];
@@ -99,22 +83,21 @@ const priceRows = (before: BudgetCalculation, after: BudgetCalculation): DiffRow
 export function AgentProposalPrices({ summary }: { summary: ProposalSummary }) {
   const { before, after } = summary;
   if (after) {
-    const extraChanges = changesLine(summary) ? [] : changeRows(summary);
+    const extraChanges = changesLine(summary) ? [] : changeRows(summary.changes);
     return (
       <>
         <PriceBoxes boxes={calculationBoxes(after, before)} />
         {before ? (
           <DiffRows rows={[...extraChanges, ...priceRows(before, after)]} />
         ) : (
-          <ProfitLine
-            profit={calculationProfit(after).withoutProducts}
-            detail={`Hora ${formatMoney(after.withoutProducts.hourlyNet)} + IVA · margen ${formatPercent(after.revenuePercent)}`}
-          />
+          <ProfitLine profit={calculationProfit(after).withoutProducts} detail={`Hora ${formatMoney(after.withoutProducts.hourlyNet)} + IVA`} />
         )}
+        {!before && summary.inputs && <AgentBudgetLines inputs={summary.inputs} />}
+        <AgentMarginLines calculation={after} />
       </>
     );
   }
-  if (summary.changes.length) return changesLine(summary) ? null : <DiffRows rows={changeRows(summary)} />;
+  if (summary.changes.length) return changesLine(summary) ? null : <DiffRows rows={changeRows(summary.changes)} />;
   if (!summary.stored.length) return null;
   const stored = [...summary.stored].sort((a, b) => Number(a.hasProducts) - Number(b.hasProducts));
   return (

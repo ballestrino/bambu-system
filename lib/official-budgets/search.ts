@@ -2,6 +2,7 @@ import "server-only";
 
 import { officialOptionProfit } from "@/lib/agent/budget-profit";
 import { db } from "@/lib/db";
+import { readOfficialLines } from "@/lib/official-budgets/lines";
 import {
   classifyOfficialBudgetSearch,
   type OfficialBudgetSearchCandidate,
@@ -51,6 +52,7 @@ const classifyCandidate = (
   visits: item.option.visits,
   hoursPerVisit: Number(item.option.hoursPerVisit),
   employees: item.option.employees,
+  hasExtraTeam: readOfficialLines(item.option.calculationMetadata).team.length > 0,
   hasProducts: item.option.hasProducts,
 });
 
@@ -79,6 +81,8 @@ const serializeMatch = (
     visits: item.option.visits,
     hoursPerVisit: Number(item.option.hoursPerVisit),
     employees: item.option.employees,
+    // Los roles sumados al equipo principal; [] si no hay.
+    addedTeam: readOfficialLines(item.option.calculationMetadata).team.map((line) => line.role),
     hasProducts: item.option.hasProducts,
   },
   prices: {

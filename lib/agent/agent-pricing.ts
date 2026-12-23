@@ -1,9 +1,11 @@
-import { applyBudgetChanges, CHANGEABLE_FIELDS } from "@/lib/agent/budget-calculation";
+import { applyBudgetChanges } from "@/lib/agent/budget-calculation";
+import { changedBudgetFields, teamFrequencyError, type ChangeableField } from "@/lib/agent/budget-line-changes";
 import { BUSINESS_PROFILE } from "@/lib/agent/business-profile";
 import { applyBseKeepingPrice, BSE_KEEP_PRICE_ERRORS } from "@/lib/budget-bse";
 import { isSameBudgetValue } from "@/lib/budget-extras";
 import { applyIraeKeepingPrice, IRAE_KEEP_PRICE_ERRORS } from "@/lib/budget-irae";
 import { roundUpToPriceStep } from "@/lib/agent/price-rounding";
+import { priceMarginForMarkup } from "@/lib/budget-margin";
 import { roundMoney } from "@/lib/agent/tool-result";
 import {
   calculateBudgetTotals,
@@ -19,8 +21,12 @@ import type { BudgetFormValues } from "@/schemas/BudgetSchema";
 export type PriceRounding = {
   from: number;
   to: number;
+  // Recargo sobre costo (revenue_percent) antes y después.
   revenuePercentFrom: number;
   revenuePercentTo: number;
+  // Margen sobre precio del servicio antes y después (salidas nuevas).
+  priceMarginFrom?: number;
+  priceMarginTo?: number;
 };
 
 const serviceNet = (values: BudgetFormValues) =>
@@ -51,17 +57,21 @@ export const applyNicePrice = (values: BudgetFormValues) => {
     to: target,
     revenuePercentFrom: Number(values.revenue_percent) || 0,
     revenuePercentTo: next.revenue_percent,
+    priceMarginFrom: Math.round(priceMarginForMarkup(Number(values.revenue_percent) || 0, values.irae_percent) * 100) / 100,
+    priceMarginTo: Math.round(priceMarginForMarkup(next.revenue_percent, next.irae_percent) * 100) / 100,
   };
   return { values: next, rounding };
 };
 
 // Los valores por defecto son de 1 visita semanal de 4 horas: un presupuesto
 // nuevo estima transporte y productos con sus propias horas, salvo que vengan
-// los montos o se pida no estimarlos.
+// los montos o las líneas, o se pida no estimarlos.
 const withNewBudgetEstimates = (changes: AgentBudgetChanges): AgentBudgetChanges => ({
   ...changes,
-  estimateTransport: changes.estimateTransport ?? changes.transportation_cost == null,
-  estimateProducts: changes.estimateProducts ?? changes.products_price == null,
+  estimateTransport:
+    changes.estimateTransport ??
+    (changes.transportation_cost == null && changes.transport_items == null && changes.ticket_price == null),
+  estimateProducts: changes.estimateProducts ?? (changes.products_price == null && changes.product_items == null),
 });
 
 // Se redondea cuando el presupuesto es nuevo o cambia su precio sin IVA (el
@@ -74,15 +84,18 @@ const shouldRoundPrice = (
   after: BudgetFormValues
 ) => {
   if (changes.roundPrice != null) return changes.roundPrice;
-  if (changes.revenue_percent != null) return false;
+  if (changes.revenue_percent != null || changes.price_margin != null) return false;
   return isNew || serviceNet(after) !== serviceNet(before);
 };
 
-type ChangedFields = (typeof CHANGEABLE_FIELDS)[number][];
+type ChangedFields = ChangeableField[];
 
-// calculateBse o calculateIrae que no se pudo aplicar: la tool lo devuelve
-// como error, con su código.
-export type KeepPriceError = { code: "cannot_calculate_bse" | "cannot_calculate_irae"; message: string };
+// calculateBse o calculateIrae que no se pudo aplicar, o una línea de equipo
+// con la frecuencia a medias: la tool lo devuelve como error, con su código.
+export type KeepPriceError = {
+  code: "cannot_calculate_bse" | "cannot_calculate_irae" | "invalid_team_frequency";
+  message: string;
+};
 
 export type AgentChangesResult = {
   values: BudgetFormValues;
@@ -108,7 +121,7 @@ const keepingPrice = (applied: Applied, kind: keyof typeof KEEP_PRICE): Applied 
     ...result.values,
     price: Number(calculateBudgetTotals(result.values).totalFinalWithProducts.toFixed(2)),
   };
-  const moved = CHANGEABLE_FIELDS.filter((key) => !isSameBudgetValue(values[key], applied.values[key]));
+  const moved = changedBudgetFields(values, applied.values);
   return { values, changedFields: [...new Set([...applied.changedFields, ...moved])], keepPriceError: null };
 };
 
@@ -128,11 +141,24 @@ export const applyAgentChanges = (
   changes: AgentBudgetChanges
 ): AgentChangesResult => {
   if (base.source === "edited") return { ...asEdited(base.values), keepPriceError: null };
+  const frequencyError = teamFrequencyError(changes.team);
+  if (frequencyError) {
+    return { values: base.values, changedFields: [], rounding: null, keepPriceError: { code: "invalid_team_frequency", message: frequencyError } };
+  }
   const isNew = base.source === "defaults";
   let step: Applied = {
     ...applyBudgetChanges(base.values, isNew ? withNewBudgetEstimates(changes) : changes),
     keepPriceError: null,
   };
+  // Un recargo sobre costo pedido (y distinto del que tenía) queda guardado
+  // como tal; repetir el mismo no cambia nada.
+  if (
+    changes.revenue_percent != null &&
+    changes.price_margin == null &&
+    !isSameBudgetValue(changes.revenue_percent, base.values.revenue_percent)
+  ) {
+    step = { ...step, values: { ...step.values, margin_mode: "cost_markup" } };
+  }
   if (changes.calculateBse) step = keepingPrice(step, "bse");
   if (changes.calculateIrae && !step.keepPriceError) step = keepingPrice(step, "irae");
   if (step.keepPriceError) return { values: base.values, changedFields: [], rounding: null, keepPriceError: step.keepPriceError };
@@ -150,8 +176,14 @@ const money = new Intl.NumberFormat("es-UY", {
 });
 const percent = new Intl.NumberFormat("es-UY", { maximumFractionDigits: 2 });
 
-// El aviso de la tarjeta de una propuesta que redondeó el precio.
+// El aviso de la tarjeta de una propuesta que redondeó el precio, con los dos
+// porcentajes.
+const marginMove = (rounding: PriceRounding) =>
+  rounding.priceMarginFrom !== undefined && rounding.priceMarginTo !== undefined
+    ? `el margen sobre precio pasa de ${percent.format(rounding.priceMarginFrom)} % a ${percent.format(rounding.priceMarginTo)} % y el recargo sobre costo`
+    : "el recargo sobre costo";
+
 export const describeRounding = (rounding: PriceRounding | null) =>
   rounding
-    ? `El precio sin IVA sube de ${money.format(rounding.from)} a ${money.format(rounding.to)} (próximo múltiplo de $ ${BUSINESS_PROFILE.priceStep}): el margen del servicio pasa de ${percent.format(rounding.revenuePercentFrom)} % a ${percent.format(rounding.revenuePercentTo)} %.`
+    ? `El precio sin IVA sube de ${money.format(rounding.from)} a ${money.format(rounding.to)} (próximo múltiplo de $ ${BUSINESS_PROFILE.priceStep}): ${marginMove(rounding)} pasa de ${percent.format(rounding.revenuePercentFrom)} % a ${percent.format(rounding.revenuePercentTo)} %.`
     : null;

@@ -2,6 +2,11 @@ import { useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { getCookie, setCookie } from "@/lib/utils"
 
+// Rangos en % de los dos porcentajes de ganancia.
+export const MARGIN_RANGE_KEYS = ["minPriceMargin", "maxPriceMargin", "minCostMarkup", "maxCostMarkup"] as const
+export type MarginRangeKey = (typeof MARGIN_RANGE_KEYS)[number]
+const emptyMarginRanges = () => Object.fromEntries(MARGIN_RANGE_KEYS.map((key) => [key, ""])) as Record<MarginRangeKey, string>
+
 export function useBudgetFilters() {
     const router = useRouter()
     const searchParams = useSearchParams()
@@ -24,6 +29,12 @@ export function useBudgetFilters() {
     const [maxProfit, setMaxProfit] = useState(searchParams.get("maxProfit") || "")
     const [minNominalHour, setMinNominalHour] = useState(searchParams.get("minNominalHour") || "")
     const [maxNominalHour, setMaxNominalHour] = useState(searchParams.get("maxNominalHour") || "")
+    const [marginRanges, setMarginRanges] = useState(() => {
+        const ranges = emptyMarginRanges()
+        MARGIN_RANGE_KEYS.forEach((key) => { ranges[key] = searchParams.get(key) || "" })
+        return ranges
+    })
+    const setMarginRange = (key: MarginRangeKey, value: string) => setMarginRanges((current) => ({ ...current, [key]: value }))
 
     // Visits
     const [minVisits, setMinVisits] = useState(searchParams.get("minVisits") || "")
@@ -72,6 +83,8 @@ export function useBudgetFilters() {
         if (maxProfit) params.set("maxProfit", maxProfit)
         else params.delete("maxProfit")
 
+        MARGIN_RANGE_KEYS.forEach((key) => (marginRanges[key] ? params.set(key, marginRanges[key]) : params.delete(key)))
+
         if (minNominalHour) params.set("minNominalHour", minNominalHour)
         else params.delete("minNominalHour")
         if (maxNominalHour) params.set("maxNominalHour", maxNominalHour)
@@ -103,6 +116,7 @@ export function useBudgetFilters() {
         setMaxProfit("")
         setMinNominalHour("")
         setMaxNominalHour("")
+        setMarginRanges(emptyMarginRanges())
         setMinVisits("")
         setMaxVisits("")
         setMinHoursPerVisit("")
@@ -128,6 +142,7 @@ export function useBudgetFilters() {
         maxProfit, setMaxProfit,
         minNominalHour, setMinNominalHour,
         maxNominalHour, setMaxNominalHour,
+        marginRanges, setMarginRange,
         minVisits, setMinVisits,
         maxVisits, setMaxVisits,
         minHoursPerVisit, setMinHoursPerVisit,

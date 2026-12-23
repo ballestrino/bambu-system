@@ -5,6 +5,8 @@ import { slugifyBudgetName } from "@/lib/budget-slug";
 import { db } from "@/lib/db";
 import { BudgetIdSchema } from "@/schemas/BudgetSchema";
 import { readBudgetExtras } from "@/lib/budget-extras";
+import { readProductItems, readTransportItems } from "@/lib/budget-lines";
+import { readBudgetTeam } from "@/lib/budget-team";
 
 const findUniqueSlug = async (base: string) => {
     let candidate = base;
@@ -67,6 +69,7 @@ export const duplicateBudget = async (budgetId: string) => {
                         nominal_hour: option.nominal_hour,
                         nominal_salary: option.nominal_salary,
                         employees: option.employees,
+                        team: readBudgetTeam(option.team),
                         incidence_contribution: option.incidence_contribution,
                         company_contribution: option.company_contribution,
                         personal_contribution: option.personal_contribution,
@@ -78,10 +81,15 @@ export const duplicateBudget = async (budgetId: string) => {
                         products_price: option.products_price,
                         products_iva: option.products_iva,
                         extras: readBudgetExtras(option.extras),
+                        transport_items: readTransportItems(option.transport_items) ?? undefined,
+                        product_items: readProductItems(option.product_items) ?? undefined,
                         products_revenue_percent: option.products_revenue_percent,
                         revenue_percent: option.revenue_percent,
+                        margin_mode: option.margin_mode,
                         price: option.price,
                         profit: option.profit,
+                        price_margin: option.price_margin,
+                        cost_markup: option.cost_markup,
                         iva: option.iva,
                     })),
                 },

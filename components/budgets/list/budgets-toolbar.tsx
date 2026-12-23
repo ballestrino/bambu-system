@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { BudgetsFiltersMenu } from "@/components/budgets/filters/BudgetsFiltersMenu";
+import { BudgetsSortSelect } from "@/components/budgets/list/budgets-sort-select";
 import type { BudgetStatusCounts } from "@/components/budgets/interfaces/generator-budget";
 import { OpsSearchInput } from "@/components/ops/shared/ops-search-input";
 import { useOpsFlushableDebouncedValue } from "@/components/ops/shared/use-ops-debounced-value";
@@ -83,6 +84,7 @@ export const BudgetsToolbar = ({ counts, isFetching, params, updateParams }: Bud
         placeholder="Buscar por nombre o descripción"
         value={search}
       />
+      <BudgetsSortSelect params={params} updateParams={updateParams} />
       <BudgetsFiltersMenu />
     </div>
   );

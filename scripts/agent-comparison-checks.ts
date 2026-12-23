@@ -65,7 +65,7 @@ const lines = markdown.split("\n");
 assert.ok(lines.findIndex((line) => line.startsWith("| **Precio sin IVA**")) <
   lines.findIndex((line) => line.startsWith("| **Ganancia mensual**")));
 assert.ok(!markdown.includes("Aportes"));
-assert.ok(markdown.includes("presupuesto nuevo, cambiando margen del servicio, productos. No lleva productos."));
+assert.ok(markdown.includes("presupuesto nuevo, cambiando recargo sobre costo, productos. No lleva productos."));
 
 // --- A stored preference is read without trusting its shape.
 assert.deepEqual(parseComparisonPreference(null).fields, [...DEFAULT_COMPARISON_FIELDS]);

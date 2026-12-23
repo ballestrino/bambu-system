@@ -10,7 +10,8 @@ import {
 // perder plata con los valores de hoy (Configuración → Presupuestos): hora
 // nominal, aportes y cargas de siempre, licencia, BSE, gastos generales e
 // IRAE, sin ganancia. Las horas, el transporte y los extras son los del
-// presupuesto. Los productos no cuentan: se cobran aparte. Puro.
+// presupuesto. Los productos no cuentan: se cobran aparte. Una línea sumada al
+// equipo vale su propia hora si es más alta que la de hoy (un vidriero). Puro.
 
 export type CostFloor = {
   canCalculate: boolean;
@@ -28,6 +29,10 @@ export const costFloorValues = (
 ): BudgetCalculationValues => ({
   ...values,
   nominal_hour: settings.nominalHour,
+  team: (Array.isArray(values.team) ? values.team : []).map((line) => ({
+    ...line,
+    nominal_hour: Math.max(Number(line?.nominal_hour) || 0, settings.nominalHour),
+  })),
   personal_enabled: true,
   personal_contribution: defaultBudgetValues.personal_contribution,
   company_enabled: true,
@@ -40,6 +45,7 @@ export const costFloorValues = (
   irae_percent: IRAE_DEFAULT_PERCENT,
   revenue_percent: 0,
   products_price: 0,
+  product_items: null,
   products_revenue_percent: 0,
 });
 

@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { ProposalDisplayStatus } from "@/lib/agent/proposal-outcome";
 import type { AgentProposalDto, AgentProposalKind, ProposalResult } from "@/lib/agent/proposals";
 import { getBudgetUrl, getOfficialBudgetUrl } from "@/lib/agent/proposals";
+import { PRODUCTS_URL } from "@/lib/agent/catalog-proposals";
 import { MEMORY_URL } from "@/lib/agent/memory";
 import { INSTRUCTIONS_URL } from "@/lib/agent/team-instructions";
 import { isVisitProposalKind, VISITS_URL } from "@/lib/agent/visit-proposals";
@@ -100,6 +101,10 @@ export function ProposalOutcome({
         ) : kind === "CHANGE_INSTRUCTIONS" ? (
           <Link href={INSTRUCTIONS_URL} className="underline underline-offset-4">
             Revisá las instrucciones
+          </Link>
+        ) : kind === "SAVE_PRODUCT" || kind === "SAVE_PACKAGE" ? (
+          <Link href={PRODUCTS_URL} className="underline underline-offset-4">
+            Revisá los productos
           </Link>
         ) : slug ? (
           <Link href={getBudgetUrl(slug)} className="underline underline-offset-4">

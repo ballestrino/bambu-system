@@ -1,5 +1,7 @@
 import type { BudgetCalculation, describeBudgetInputs } from "@/lib/agent/budget-calculation";
+import type { CatalogSummary } from "@/lib/agent/catalog-proposals";
 import type { MemorySummary } from "@/lib/agent/memory";
+import type { AgentProposalKind, AgentProposalStatus } from "@/lib/agent/proposal-kinds";
 import type { InstructionSummary } from "@/lib/agent/team-instructions";
 import { hasUnknownOutcome } from "@/lib/agent/proposal-outcome";
 import type { BudgetFormValues } from "@/schemas/BudgetSchema";
@@ -7,41 +9,15 @@ import type { BudgetFormValues } from "@/schemas/BudgetSchema";
 // Propuestas del agente: escrituras que se preparan durante el turno y se
 // ejecutan solo cuando quien conversa las confirma. Puro: lo usan las tools,
 // las acciones, el prompt, el check y la tarjeta de la UI.
-export const AGENT_PROPOSAL_KINDS = [
-  "CREATE_BUDGET",
-  "UPDATE_BUDGET",
-  "DUPLICATE_BUDGET",
-  "PUBLISH_OFFICIAL_BUDGET",
-  "UPDATE_VISIT",
-  "ARCHIVE_VISIT",
-  "CREATE_VISITS",
-  "UPDATE_VISITS",
-  "SAVE_MEMORY",
-  "CHANGE_INSTRUCTIONS",
-] as const;
-
-export type AgentProposalKind = (typeof AGENT_PROPOSAL_KINDS)[number];
-
-export const AGENT_PROPOSAL_STATUSES = [
-  "PENDING", "EXECUTING", "CONFIRMED", "REJECTED", "EXPIRED", "FAILED",
-] as const;
-
-export type AgentProposalStatus = (typeof AGENT_PROPOSAL_STATUSES)[number];
-
-export const PROPOSAL_STATUS_LABELS: Record<AgentProposalStatus, string> = {
-  PENDING: "pendiente de confirmar",
-  EXECUTING: "ejecutándose",
-  CONFIRMED: "confirmada",
-  REJECTED: "rechazada",
-  EXPIRED: "vencida",
-  FAILED: "falló",
-};
-
-// A las 24 horas vence: el presupuesto y los precios pueden haber cambiado, y
-// confirmar algo viejo sorprende.
-export const PROPOSAL_TTL_MS = 24 * 60 * 60 * 1000;
-
-export const getProposalExpiry = (from: Date) => new Date(from.getTime() + PROPOSAL_TTL_MS);
+export {
+  AGENT_PROPOSAL_KINDS,
+  AGENT_PROPOSAL_STATUSES,
+  getProposalExpiry,
+  PROPOSAL_STATUS_LABELS,
+  PROPOSAL_TTL_MS,
+  type AgentProposalKind,
+  type AgentProposalStatus,
+} from "@/lib/agent/proposal-kinds";
 
 type StatusSource = { status: AgentProposalStatus; expiresAt: Date | string };
 
@@ -87,6 +63,8 @@ export type ProposalSummary = {
   memory?: MemorySummary;
   // La regla antes y después (CHANGE_INSTRUCTIONS).
   instruction?: InstructionSummary;
+  // Cómo queda el producto o el paquete (SAVE_PRODUCT y SAVE_PACKAGE).
+  catalog?: CatalogSummary;
 };
 
 export type ProposalResult = {
@@ -105,6 +83,8 @@ export type ProposalResult = {
   memoryId?: string;
   // La versión de las instrucciones que dejó un cambio confirmado.
   instructionVersion?: number;
+  // El producto o el paquete que guardó una propuesta del catálogo.
+  catalogId?: string;
 };
 
 export const proposalSelect = {

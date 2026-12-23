@@ -28,11 +28,16 @@ const describeSaved = (after: BudgetCalculation | null | undefined) => {
   return `, con $ ${money.format(after.withoutProducts.final)} sin productos${withProducts} (finales con IVA)`;
 };
 
+const MAX_VALUE_LENGTH = 200;
+
 const formatValue = (value: ProposalChange["before"]) => {
   if (value === null) return "—";
   if (typeof value === "boolean") return value ? "sí" : "no";
   if (typeof value === "number") return value.toLocaleString("es-UY", { maximumFractionDigits: 3 });
-  return `"${value}"`;
+  // Las líneas de un presupuesto van una por renglón y pueden ser muchas: acá
+  // alcanza con reconocer el cambio.
+  const text = value.replace(/\n/g, "; ");
+  return `"${text.length > MAX_VALUE_LENGTH ? `${text.slice(0, MAX_VALUE_LENGTH - 1)}…` : text}"`;
 };
 
 // Las visitas de un lote que el usuario desmarcó antes de confirmar: no se
@@ -79,7 +84,9 @@ export const formatProposalsForPrompt = (proposals: ProposalPromptItem[]) =>
               ? "la memoria con searchMemory"
               : kind === "CHANGE_INSTRUCTIONS"
                 ? `"Instrucciones del equipo"`
-                : "el presupuesto";
+                : kind === "SAVE_PRODUCT" || kind === "SAVE_PACKAGE"
+                  ? "el catálogo con searchProducts"
+                  : "el presupuesto";
       if (unknownOutcome) return `${line} (se cortó mientras se ejecutaba: revisá ${target} antes de proponerla de nuevo).`;
       if (status === "CONFIRMED" && result) {
         return `${line}. Quedó en ${result.url}${describeSaved(summary.after)}.${describeSkipped(proposal)}`;

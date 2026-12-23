@@ -4,48 +4,6 @@ Status: active
 
 ## Active Feature
 
-- 81 `budget_real_cost` (2026-12-11), `blocked` hasta el push a
-  `origin/main` (lo decide el usuario).
-  - Hecho: migración aditiva `20261211120000_budget_real_cost`
-    (`BudgetOption.leave_contribution`, `overhead_per_hour`, tabla
-    `BudgetCostSettings`); Configuración → Presupuestos (hora nominal $ 236,81,
-    licencia 7 %, gastos generales $ 40/h); renglones Licencia (aportes) y
-    Gastos generales (costos directos) con "Sumar…" para los presupuestos de
-    antes; piso de costo `lib/budget-cost-floor.ts` con aviso en Precio y en
-    el resumen; "Bajo costo" en los oficiales activos; el agente arranca de la
-    configuración. Aguinaldo y vacacional quedó en 13,415 % (el informe decía 13,4).
-  - Verificado: `check:budget-real-cost` (nuevo), `check:budget-irae`,
-    `check:budget-bse`, `verify-budget-calculations`, `check:official-budgets`,
-    `check:agent-pricing`, `agent-tools`, `agent-budget-editor`,
-    `agent-proposals`, `agent-cost-estimate`, `budget-cache`, `profitability`,
-    tsc, ESLint, `next build`, harness. `check:budget-auth` falla como antes
-    (archivo borrado). Smoke con Postgres 16 + pgvector en Docker (descartado)
-    y `scripts/smoke-budget-real-cost-seed.ts`: Generador con costo $ 6.573 y
-    piso $ 392,13/h en el ejemplo del informe; editor de un presupuesto viejo
-    con el aviso y "Sumar gastos generales"; oficial de $ 60.000 marcado
-    "Bajo costo" (piso $ 385,43/h); guardar Configuración mueve el piso.
-  - 2026-12-11, con autorización del usuario: commit `6ad8bab`; migración
-    aplicada en producción (host `ep-billowing-paper` verificado) en una
-    transacción y registrada con la checksum CRLF. Verificado: 2 columnas,
-    tabla `BudgetCostSettings` (vacía: rigen los defaults), 538 opciones con
-    la misma suma de precios y ninguna con licencia ni gastos generales, 98
-    opciones oficiales, `prisma migrate status` al día. Mergeada a `main`
-    local; falta el push.
-  - 2026-12-11, review del merge `2fb1ba4` (rama `fix/81-review`, sin
-    commit): las tarjetas viejas del agente dejan licencia y gastos en null
-    (`valuesFromInputs`); el perfil del agente y `getBusinessProfile` leen
-    Configuración → Presupuestos; el agente puede cambiar
-    `leave_contribution` y `overhead_per_hour`; el piso de los oficiales suma
-    los extras (`officialExtrasCost`); Configuración rechaza un campo vacío;
-    `BudgetDetails.tsx` partido (173 líneas). "Presupuestos visible a no
-    admins" no aplica: `app/(private)/layout.tsx` ya exige ADMIN.
-    Verificado: `check:budget-real-cost` (casos nuevos), agent-tools,
-    agent-proposals, agent-budget-editor, agent-pricing, agent-cost-estimate,
-    agent-instructions, budget-bse, budget-irae, official-budgets,
-    official-budget-workspace, profitability, settings-auth, tsc, ESLint,
-    harness, `next build` (`prisma generate` falló por EPERM: el motor está
-    abierto por otro proceso; el esquema no cambió). Sin smoke en navegador.
-
 - 78 `agent_push_notifications` (2026-11-30), `blocked` hasta la prueba en
   el iPhone:
   aviso push cuando termina un turno que el navegador dejó a mitad
@@ -244,6 +202,7 @@ Status: active
 - 70 `home_redesign_pending_visits`: mergeada a `main` y pusheada con
   autorización del usuario el 2026-11-25 (ver history). La 54 vuelve a
   `in_progress`.
+- 54 `budget_bse`: `blocked` otra vez mientras se hace la 82 (2026-12-11).
 - 54 `budget_bse` (2026-11-12): mergeada a `main` y pusheada con autorización
   del usuario el 2026-11-12. Sigue en progreso hasta el smoke en la app
   (estuvo en `blocked` mientras se hicieron la 55, de la 57 a la 60 y la
@@ -251,8 +210,8 @@ Status: active
 - 58, 59 y 60 mergeadas a `main` y pusheadas el 2026-11-17 con autorización
   del usuario (ver history). Pendiente de la 60: probar la hoja "Más" en el
   iPhone. La 57 (sin Literal E) también, el mismo día (ver history).
-- Entorno local (2026-12-01): `ANTHROPIC_API_KEY` de `.env` funciona otra vez
-  (un turno con Sonnet 5.5 en la 79); la de OpenAI está vencida.
+- Entorno local (2026-12-11): `ANTHROPIC_API_KEY` de `.env` da "invalid x-api-key"
+  (el 2026-12-01 andaba, en la 79); la de OpenAI está vencida.
 - Fuera de alcance: `check:agent-visits` falla en `main` porque
   `schemas/agent-tools.ts` tiene 217 líneas (el check pide 200).
 - Detalle de la 54:
@@ -364,6 +323,13 @@ Status: active
   equivalencias con los ids viejos está en `progress/history.md`.
 
 ## Last Closed Work
+
+- 2026-12-23: margen sobre precio (82), presupuestos por líneas, catálogo de
+  productos e inicio (83 a 88), precio del boleto, conversor nominal y catálogo
+  en Panda (89 y 90). Con autorización del usuario: migraciones y backfill en
+  producción, merge a `main` y push. Ver history. Quedan a mirar: Panda con el
+  modelo de verdad, Excel e impresión en pantalla, y que gastos generales
+  ($ 40/h) ya incluye supervisión: una supervisora como línea la suma otra vez.
 
 - 2026-12-03: IRAE en los presupuestos (80): 3 % de lo facturado sin IVA,
   sumado al precio; los viejos con "Calcular IRAE". Migración aplicada en

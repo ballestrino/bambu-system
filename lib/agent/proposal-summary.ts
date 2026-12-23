@@ -5,12 +5,15 @@ import {
   type BudgetCalculation,
   type BudgetOptionRow,
 } from "@/lib/agent/budget-calculation";
+import { describeLineChange, isLineField } from "@/lib/agent/budget-line-diff";
 import { storedOptionProfit } from "@/lib/agent/budget-profit";
 import type { ProposalChange, ProposalSummary, ProposalValue, StoredOptionPrice } from "@/lib/agent/proposals";
 import { hasBse } from "@/lib/budget-bse";
 import { hasIrae } from "@/lib/budget-irae";
 import { readBudgetExtras, sumBudgetExtras } from "@/lib/budget-extras";
+import { productsCostOf } from "@/lib/budget-lines";
 import { hasBudgetValue } from "@/lib/budget-real-cost";
+import { MARGIN_MODE_LABELS, readMarginMode } from "@/lib/budget-margin";
 import type { BudgetFormValues } from "@/schemas/BudgetSchema";
 
 // Piezas del resumen que muestra la tarjeta de una propuesta: qué cambia,
@@ -35,10 +38,13 @@ export const FIELD_LABELS: Record<"name" | "description" | (typeof CHANGEABLE_FI
   hours_per_visit: "Horas por visita",
   employees: "Empleadas",
   nominal_hour: "Hora nominal",
-  revenue_percent: "Margen del servicio",
+  team: "Otras líneas del equipo",
+  revenue_percent: "Recargo sobre costo",
   products_price: "Productos",
-  products_revenue_percent: "Margen de productos",
+  product_items: "Productos",
+  products_revenue_percent: "Recargo sobre productos",
   transportation_cost: "Transporte",
+  transport_items: "Transporte",
   extras: "Extras",
   bse_contribution: "BSE (%)",
   irae_percent: "IRAE (%)",
@@ -51,6 +57,7 @@ export const FIELD_LABELS: Record<"name" | "description" | (typeof CHANGEABLE_FI
   personal_contribution: "Aportes personales (%)",
   leave_contribution: "Licencia (%)",
   overhead_per_hour: "Gastos generales ($/h)",
+  margin_mode: "Calcular por",
 };
 
 const DIFF_FIELDS = ["name", "description", ...CHANGEABLE_FIELDS] as const;
@@ -60,6 +67,7 @@ const DIFF_FIELDS = ["name", "description", ...CHANGEABLE_FIELDS] as const;
 // licencia o unos gastos generales null, "sin sumar".
 const comparable = (field: (typeof DIFF_FIELDS)[number], value: unknown): ProposalValue => {
   if (field === "extras") return describeExtras(value);
+  if (field === "margin_mode") return MARGIN_MODE_LABELS[readMarginMode(value)];
   if (field === "bse_contribution" && !hasBse(value)) return "sin calcular";
   if (field === "irae_percent" && !hasIrae(value)) return "sin calcular";
   if ((field === "leave_contribution" || field === "overhead_per_hour") && !hasBudgetValue(value)) return "sin sumar";
@@ -73,8 +81,17 @@ const describeExtras = (value: unknown) => {
   return `${extras.map((extra) => extra.name).join(", ")} · $ ${total}`;
 };
 
+// El monto suelto de transporte o productos, con una lista en algún lado, es su
+// suma: el cambio lo cuentan las líneas.
+const LINES_OF = { transportation_cost: "transport_items", products_price: "product_items" } as const;
+
+const isLineSum = (field: string, ...sides: BudgetFormValues[]) =>
+  field in LINES_OF && sides.some((values) => Array.isArray(values[LINES_OF[field as keyof typeof LINES_OF]]));
+
 export const describeChanges = (before: BudgetFormValues, after: BudgetFormValues): ProposalChange[] =>
   DIFF_FIELDS.flatMap((field) => {
+    if (isLineField(field)) return describeLineChange(field, before, after) ?? [];
+    if (isLineSum(field, before, after)) return [];
     const from = comparable(field, before[field]);
     const to = comparable(field, after[field]);
     return from === to ? [] : [{ field, label: FIELD_LABELS[field], before: from, after: to }];
@@ -137,7 +154,7 @@ export const officialVersionWarning = ({ officialBudget: official }: ProposalBud
 // Solo se avisa lo que se pierde: agregar la opción con productos ya se ve en
 // los cambios.
 export const productsWarning = (before: BudgetFormValues, after: BudgetFormValues) =>
-  before.products_price > 0 && after.products_price === 0 ? "Se elimina la opción con productos." : null;
+  productsCostOf(before) > 0 && productsCostOf(after) === 0 ? "Se elimina la opción con productos." : null;
 
 export const onlyText = (warnings: (string | null)[]) =>
   warnings.filter((warning): warning is string => Boolean(warning));

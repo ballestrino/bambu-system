@@ -1,6 +1,18 @@
 import * as z from "zod";
 
-export const VisitTypeEnum = z.enum(["days", "week", "month"]);
+import { BUDGET_MARGIN_MODES, DEFAULT_MARGIN_MODE } from "@/lib/budget-margin";
+import { areMarginThresholdsOrdered, DEFAULT_MARGIN_THRESHOLDS } from "@/lib/budget-margin-level";
+import {
+  BudgetProductItemSchema,
+  BudgetTeamLineSchema,
+  BudgetTransportItemSchema,
+  MAX_PRODUCT_LINES,
+  MAX_TEAM_LINES,
+  MAX_TRANSPORT_LINES,
+  VisitTypeEnum,
+} from "@/schemas/budget-lines";
+
+export { VisitTypeEnum };
 
 // Un costo puntual del mes con nombre propio (un camión cisterna, un permiso).
 // Se suma al costo del servicio y lleva su misma ganancia.
@@ -46,6 +58,13 @@ export const BudgetCostSettingsSchema = z.object({
     z.number().min(0, "No puede ser negativo").max(50, "La licencia no puede pasar de 50%")
   ),
   overheadPerHour: settingNumber("los gastos generales").pipe(z.number().min(0, "No puede ser negativo").max(100000)),
+  // Cortes del aviso de margen bajo, en % de margen sobre precio.
+  marginLowPercent: settingNumber("el corte de margen bajo").pipe(z.number().min(0).max(100, "Hasta 100%")),
+  marginVeryLowPercent: settingNumber("el corte de margen muy bajo").pipe(z.number().min(0).max(100, "Hasta 100%")),
+  marginCriticalPercent: settingNumber("el corte de margen crítico").pipe(z.number().min(0).max(100, "Hasta 100%")),
+}).refine(areMarginThresholdsOrdered, {
+  message: "Los cortes tienen que bajar: bajo > muy bajo > crítico",
+  path: ["marginVeryLowPercent"],
 });
 
 export type BudgetCostSettingsValues = z.infer<typeof BudgetCostSettingsSchema>;
@@ -54,6 +73,7 @@ export const DEFAULT_BUDGET_COST_SETTINGS: BudgetCostSettingsValues = {
   nominalHour: NOMINAL_HOUR_DEFAULT,
   leavePercent: LEAVE_DEFAULT_PERCENT,
   overheadPerHour: OVERHEAD_DEFAULT_PER_HOUR,
+  ...DEFAULT_MARGIN_THRESHOLDS,
 };
 
 export const BudgetSchema = z.object({
@@ -67,6 +87,8 @@ export const BudgetSchema = z.object({
   nominal_hour: z.coerce.number().min(0),
   nominal_salary: z.coerce.number().min(0),
   employees: z.coerce.number().min(1, "At least 1 employee"),
+  // Las demás líneas del equipo, con su rol y su tarifa.
+  team: z.array(BudgetTeamLineSchema).max(MAX_TEAM_LINES).default([]),
 
   // Contributions
   incidence_contribution: z.coerce.number().min(0),
@@ -90,10 +112,16 @@ export const BudgetSchema = z.object({
   products_price: z.coerce.number().min(0),
   products_iva: z.coerce.number().min(0),
   extras: z.array(BudgetExtraSchema).max(MAX_BUDGET_EXTRAS).default([]),
+  // null: sin líneas, vale el número suelto de arriba (lib/budget-lines.ts).
+  transport_items: z.array(BudgetTransportItemSchema).max(MAX_TRANSPORT_LINES).nullable().default(null),
+  product_items: z.array(BudgetProductItemSchema).max(MAX_PRODUCT_LINES).nullable().default(null),
 
   // Revenues
   products_revenue_percent: z.coerce.number().min(0),
+  // Recargo sobre costo del servicio: el precio sale de este.
   revenue_percent: z.coerce.number().min(0),
+  // Con qué se pide el precio en pantalla. Por margen, el recargo sale de él.
+  margin_mode: z.enum(BUDGET_MARGIN_MODES).default(DEFAULT_MARGIN_MODE),
 
   // Price
   price: z.coerce.number().min(0),
@@ -119,7 +147,8 @@ export const defaultBudgetValues: BudgetFormValues = {
   nominal_hour: NOMINAL_HOUR_DEFAULT,
   nominal_salary: 0,
   employees: 1,
-  
+  team: [],
+
   incidence_contribution: 13.415,
   incidence_enabled: true,
   company_contribution: 12.625,
@@ -135,8 +164,11 @@ export const defaultBudgetValues: BudgetFormValues = {
   products_price: 756,
   products_iva: 0,
   extras: [],
+  transport_items: null,
+  product_items: null,
   products_revenue_percent: 0,
   revenue_percent: 45,
+  margin_mode: DEFAULT_MARGIN_MODE,
   price: 7273.46,
   iva: 22, // Default IVA
   categoryIds: [],

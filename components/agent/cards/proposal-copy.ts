@@ -2,6 +2,7 @@ import { addDays, format, isSameDay } from "date-fns";
 import { es } from "date-fns/locale";
 
 import { formatChangeValue, formatMoney } from "@/components/agent/format";
+import { isLineField } from "@/lib/agent/budget-line-diff";
 import type { ProposalDisplayStatus } from "@/lib/agent/proposal-outcome";
 import type { AgentProposalKind, ProposalResult, ProposalSummary } from "@/lib/agent/proposals";
 
@@ -24,12 +25,16 @@ const EYEBROWS: Record<AgentProposalKind, string> = {
   ARCHIVE_VISIT: "Sacar de la agenda",
   SAVE_MEMORY: "Recordar",
   CHANGE_INSTRUCTIONS: "Cambiar instrucciones",
+  SAVE_PRODUCT: "Guardar producto",
+  SAVE_PACKAGE: "Guardar paquete",
 };
 
-export const proposalEyebrow = (kind: AgentProposalKind, summary: Pick<ProposalSummary, "title">) =>
-  kind === "SAVE_MEMORY" || kind === "CHANGE_INSTRUCTIONS"
+export const proposalEyebrow = (kind: AgentProposalKind, summary: Pick<ProposalSummary, "title" | "catalog">) => {
+  if (summary.catalog) return `${summary.catalog.isNew ? "Crear" : "Cambiar"} ${kind === "SAVE_PRODUCT" ? "producto" : "paquete"}`;
+  return kind === "SAVE_MEMORY" || kind === "CHANGE_INSTRUCTIONS"
     ? summary.title.replace(/ \((.+)\)$/, " · $1")
     : EYEBROWS[kind];
+};
 
 // El botón dice lo que hace. count: las visitas marcadas de un lote.
 export const confirmLabel = (kind: AgentProposalKind, count: number | null) => {
@@ -65,6 +70,7 @@ export const proposalFigure = (kind: AgentProposalKind, summary: ProposalSummary
   if (summary.after) return `${formatMoney(summary.after.withoutProducts.net)} + IVA`;
   const stored = summary.stored.find((option) => !option.hasProducts) ?? summary.stored[0];
   if (stored) return `${formatMoney(stored.net)} + IVA`;
+  if (summary.catalog) return `${formatMoney(summary.catalog.net)} + IVA`;
   if (summary.changes.length === 1) {
     const [change] = summary.changes;
     return `${change.label}: ${formatChangeValue(change.field, change.after)}`;
@@ -74,9 +80,10 @@ export const proposalFigure = (kind: AgentProposalKind, summary: ProposalSummary
   return null;
 };
 
-// Lo que cambia, en el subtítulo de una tarjeta de cambiar: hasta dos.
+// Lo que cambia, en el subtítulo de una tarjeta de cambiar: hasta dos. Las
+// líneas de un presupuesto no entran: van en las filas.
 export const changesLine = (summary: ProposalSummary) =>
-  summary.changes.length > 0 && summary.changes.length <= 2
+  summary.changes.length > 0 && summary.changes.length <= 2 && !summary.changes.some((change) => isLineField(change.field))
     ? summary.changes
         .map((change) => `${change.label} ${formatChangeValue(change.field, change.before)} → ${formatChangeValue(change.field, change.after)}`)
         .join(" · ")
@@ -99,6 +106,8 @@ const DONE: Record<AgentProposalKind, string> = {
   ARCHIVE_VISIT: "Visita sacada de la agenda",
   SAVE_MEMORY: "Guardado en la memoria",
   CHANGE_INSTRUCTIONS: "Instrucciones guardadas",
+  SAVE_PRODUCT: "Producto guardado",
+  SAVE_PACKAGE: "Paquete guardado",
 };
 
 const OUTCOMES: Record<Exclude<ProposalDisplayStatus, "PENDING" | "CONFIRMED">, { title: string; detail: string | null }> = {

@@ -17,7 +17,7 @@ import { AgentWebFormReplyCard } from "@/components/agent/cards/agent-web-form-r
 import type { AgentToolData, AgentToolName, ListCardData } from "@/components/agent/types";
 
 // La tarjeta de una salida de tool según su discriminador `card`. Los datos
-// del negocio (card "business") no llevan tarjeta: alcanza con el chip. Las
+// del negocio (card "business") y una hora convertida ("nominal-hour") no llevan tarjeta: alcanza con el chip. Las
 // de presupuestos reciben su llamada a tool: con ella se editan y se guardan.
 export function AgentToolCard({ data, toolCallId }: { data: AgentToolData<AgentToolName>; toolCallId: string }) {
   switch (data.card) {

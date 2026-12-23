@@ -21,7 +21,6 @@ export const monthKeySchema = z
   .nullable()
   .describe("Mes AAAA-MM; null es el mes actual en Montevideo");
 
-
 // Los cambios de presupuesto viven en agent-budget-changes.ts.
 export { budgetChangesSchema, type AgentBudgetChanges } from "@/schemas/agent-budget-changes";
 
@@ -68,6 +67,10 @@ export const findMatchingBudgetsInputSchema = z.object({
   hoursPerVisit: z.number().positive().describe("Horas por visita"),
   employees: z.number().int().positive().nullable().describe("Empleadas por visita; null es 1"),
   hasProducts: z.boolean().nullable().describe("true si lleva productos; false o null no filtra"),
+});
+
+export const searchProductsInputSchema = z.object({
+  query: z.string().trim().max(120).nullable().describe("Palabras del producto o del paquete; null lista todo"),
 });
 
 export const getBudgetInputSchema = z.object({

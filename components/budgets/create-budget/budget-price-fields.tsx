@@ -1,12 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { useFormContext, useWatch } from "react-hook-form";
+import { useFormContext } from "react-hook-form";
 import { Info } from "lucide-react";
 
 import { BudgetCommitInput } from "@/components/budgets/create-budget/budget-commit-input";
 import { BudgetCostFloorNotice } from "@/components/budgets/create-budget/budget-cost-floor-notice";
 import { BudgetIraeRow } from "@/components/budgets/create-budget/budget-irae-row";
+import { BudgetMarginModeField, BudgetMarginSummary, useBudgetMarginInput } from "@/components/budgets/create-budget/budget-margin-fields";
+import { BudgetMarginNotice } from "@/components/budgets/create-budget/budget-margin-notice";
 import {
   formatBudgetDecimal,
   formatBudgetMoney,
@@ -35,9 +37,10 @@ export const BudgetPriceFields = () => {
     setMode(next);
     pricing.selectMode(next);
   };
-  const revenue = Number(useWatch({ control: form.control, name: "revenue_percent" })) || 0;
+  // Margen sobre precio o recargo sobre costo, según "Calcular por".
+  const margin = useBudgetMarginInput();
   const cards = [
-    { commit: pricing.setRevenuePercent, display: formatBudgetNumber(revenue), label: "Ganancia del servicio", prefix: "", suffix: "%", value: revenue, mode: "margin" as const },
+    { commit: (value: number) => pricing.setRevenuePercent(margin.toMarkup(value)), display: formatBudgetNumber(margin.value), label: margin.label, prefix: "", suffix: "%", value: margin.value, mode: "margin" as const },
     { commit: pricing.setTargetServicePrice, display: formatBudgetDecimal(pricing.targetServicePrice), label: "Precio objetivo", prefix: "$", suffix: "por mes", value: pricing.targetServicePrice, mode: "service" as const },
     { commit: pricing.setTargetHourlyPrice, display: formatBudgetDecimal(pricing.targetHourlyPrice), label: "Precio hora objetivo", prefix: "$", suffix: "por hora", value: pricing.targetHourlyPrice, mode: "hourly" as const },
   ];
@@ -45,6 +48,7 @@ export const BudgetPriceFields = () => {
   return (
     <div className="flex flex-col gap-[18px]">
       <CreatorSegmented label="Definir el precio por" onChange={selectMode} options={MODES} value={mode} />
+      <BudgetMarginModeField />
       <div className="grid gap-3 sm:grid-cols-3">
         {cards.map((card) => {
           const active = card.mode === mode;
@@ -88,6 +92,8 @@ export const BudgetPriceFields = () => {
           );
         })}
       </div>
+      <BudgetMarginSummary />
+      <BudgetMarginNotice />
       <BudgetIraeRow />
       <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
         <div className="flex items-center gap-2.5">

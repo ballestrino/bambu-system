@@ -4,9 +4,11 @@ import { useFormContext, useWatch } from "react-hook-form";
 import { Sparkles, TrendingUp } from "lucide-react";
 
 import { AgentSheetHost } from "@/components/agent/agent-sheet-host";
-import { buildBudgetSummary, formatBudgetDecimal, formatBudgetMoney, formatBudgetNumber } from "@/components/budgets/create-budget/budget-summary-model";
+import { buildBudgetSummary, formatBudgetDecimal, formatBudgetMoney } from "@/components/budgets/create-budget/budget-summary-model";
 import { BudgetSummaryRows } from "@/components/budgets/create-budget/budget-summary-rows";
 import { BudgetCostFloorNotice } from "@/components/budgets/create-budget/budget-cost-floor-notice";
+import { BudgetMarginNotice } from "@/components/budgets/create-budget/budget-margin-notice";
+import { formatMarginPair } from "@/lib/budget-margin-level";
 import type { BudgetFormValues } from "@/schemas/BudgetSchema";
 
 type BudgetMobileSheetProps = {
@@ -71,11 +73,15 @@ export const BudgetMobileSheet = ({ isPending, onOpenChange, onSave, open, saveL
         <div className="mt-2.5 flex items-center justify-between gap-2 rounded-xl bg-ops-bamboo-soft px-3 py-2.5 text-ops-bamboo-strong">
           <span className="inline-flex items-center gap-2 text-sm font-semibold">
             <TrendingUp className="size-4" />
-            Ganancia {formatBudgetNumber(summary.revenuePct)}%
+            <span className="flex flex-col">
+              Ganancia
+              <span className="text-xs font-normal">{formatMarginPair(summary.margins)}</span>
+            </span>
           </span>
           <span className="text-[15px] font-bold tabular-nums">+ {formatBudgetMoney(summary.gain)}</span>
         </div>
         <BudgetCostFloorNotice className="mt-2.5" />
+        <BudgetMarginNotice className="mt-2.5" />
         {open ? (
           <div className="mt-1 max-h-[42dvh] overflow-y-auto">
             <BudgetSummaryRows rows={summary.rows} />

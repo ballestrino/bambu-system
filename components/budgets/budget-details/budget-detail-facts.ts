@@ -9,7 +9,11 @@ import { formatBudgetMoney, formatBudgetNumber } from "@/components/budgets/crea
 import { hasBse } from "@/lib/budget-bse";
 import { calculateBudgetTotals } from "@/lib/budget-calculations";
 import { readBudgetExtras } from "@/lib/budget-extras";
+import { productLinesText, teamLineText, transportLinesText } from "@/components/budgets/common/budget-lines-text";
+import { listTeamLines, teamPeople } from "@/lib/budget-team";
 import { hasBudgetValue } from "@/lib/budget-real-cost";
+import { marginsFromTotals, MARGIN_MODE_LABELS, readMarginMode } from "@/lib/budget-margin";
+import { formatMarginPair } from "@/lib/budget-margin-level";
 import type { BudgetFormValues } from "@/schemas/BudgetSchema";
 
 // Números, datos y aportes del generador, desde los valores que carga el editor.
@@ -17,21 +21,29 @@ import type { BudgetFormValues } from "@/schemas/BudgetSchema";
 export const percentLabel = (value: unknown) => `${formatBudgetNumber(Number(value) || 0, 3)}%`;
 
 export const statsFromValues = (values: BudgetFormValues): DetailStats => ({
+  addedLines: listTeamLines(values).length - 1,
   visitsHint: `${formatVisits(Number(values.visits) || 0, values.visit_type)} · ${formatBudgetNumber(Number(values.hours_per_visit) || 0)} hs`,
-  people: Number(values.employees) || 0,
+  people: teamPeople(values),
   nominalHour: Number(values.nominal_hour) || 0,
 });
 
 export const serviceFactsFromValues = (values: BudgetFormValues, productsValues: BudgetFormValues | null): DetailFact[] => {
   const extras = readBudgetExtras(values.extras);
-  const productGain = productsValues ? ` · ${formatBudgetNumber(Number(productsValues.products_revenue_percent) || 0)}% productos` : "";
+  const productsPct = Number(productsValues?.products_revenue_percent) || 0;
+  const productGain = productsPct > 0 ? ` · productos ${formatBudgetNumber(productsPct)}% sobre su costo` : "";
+  const margins = marginsFromTotals(calculateBudgetTotals(values)).service;
+  const addedTeam = listTeamLines(values).filter((line) => !line.isMain);
+  const transportLines = transportLinesText(values.transport_items);
+  const productLines = productLinesText(productsValues?.product_items);
+  const mode = MARGIN_MODE_LABELS[readMarginMode(values.margin_mode)].toLowerCase();
 
   return [
     { label: "Frecuencia", value: `${VISIT_TYPE_LABELS[values.visit_type] ?? "Visitas"} · ${formatVisits(Number(values.visits) || 0, values.visit_type)}` },
     { label: "Horas por visita", value: `${formatBudgetNumber(Number(values.hours_per_visit) || 0)} hs` },
     { label: "Empleados", value: String(Number(values.employees) || 0) },
     { label: "Hora nominal", value: formatBudgetMoney(Number(values.nominal_hour) || 0) },
-    { label: "Transporte", value: `${formatBudgetMoney(Number(values.transportation_cost) || 0)} por mes` },
+    ...addedTeam.map((line, index) => ({ label: `Equipo, línea ${index + 2}`, value: teamLineText(line) })),
+    { label: "Transporte", value: `${formatBudgetMoney(Number(values.transportation_cost) || 0)} por mes${transportLines ? ` · ${transportLines}` : ""}` },
     {
       label: "Gastos generales",
       value: hasBudgetValue(values.overhead_per_hour)
@@ -44,7 +56,8 @@ export const serviceFactsFromValues = (values: BudgetFormValues, productsValues:
         ? extras.map((extra) => `${extra.name} · ${formatBudgetMoney(Number(extra.amount) || 0)}`).join(", ")
         : "Sin extras",
     },
-    { label: "Ganancia", value: `${formatBudgetNumber(Number(values.revenue_percent) || 0)}% servicio${productGain}` },
+    ...(productLines ? [{ label: "Productos", value: productLines }] : []),
+    { label: "Ganancia", value: `${formatMarginPair(margins)}${productGain} · calculado por ${mode}` },
   ];
 };
 

@@ -27,7 +27,7 @@ const near = (actual: number, expected: number, tolerance = 0.01) =>
   assert.ok(Math.abs(actual - expected) < tolerance, `${actual} ≈ ${expected}`);
 
 // --- Defaults: $ 236,81, 7 % y $ 40 por hora.
-assert.deepEqual(DEFAULT_BUDGET_COST_SETTINGS, { nominalHour: 236.81, leavePercent: 7, overheadPerHour: 40 });
+assert.deepEqual(DEFAULT_BUDGET_COST_SETTINGS, { nominalHour: 236.81, leavePercent: 7, overheadPerHour: 40, marginLowPercent: 20, marginVeryLowPercent: 15, marginCriticalPercent: 10 });
 assert.equal(defaultBudgetValues.nominal_hour, 236.81);
 assert.equal(defaultBudgetValues.leave_contribution, 7);
 assert.equal(defaultBudgetValues.overhead_per_hour, 40);
@@ -97,8 +97,8 @@ assert.match(formatBudgetForAI({ name: "Viejo", budgetOptions: [storedOld] }), /
 // An old agent card (inputs only) keeps them null; the profile follows Configuración.
 assert.equal(valuesFromInputs(describeBudgetInputs(reread), "Viejo").overhead_per_hour, null);
 assert.equal(valuesFromInputs(describeBudgetInputs(example), "Nuevo").leave_contribution, 7);
-assert.match(formatBusinessProfile({ nominalHour: 250, leavePercent: 8, overheadPerHour: 45 }), /hora nominal \$ 250.*licencia 8 %.*\$ 45 por hora/);
-assert.equal(BudgetCostSettingsSchema.safeParse({ nominalHour: 240, leavePercent: "", overheadPerHour: 40 }).success, false);
+assert.match(formatBusinessProfile({ ...DEFAULT_BUDGET_COST_SETTINGS, nominalHour: 250, leavePercent: 8, overheadPerHour: 45 }), /hora nominal \$ 250.*licencia 8 %.*\$ 45 por hora/);
+assert.equal(BudgetCostSettingsSchema.safeParse({ ...DEFAULT_BUDGET_COST_SETTINGS, nominalHour: 240, leavePercent: "" }).success, false);
 
 assert.ok(CHANGEABLE_FIELDS.includes("leave_contribution") && CHANGEABLE_FIELDS.includes("overhead_per_hour"));
 

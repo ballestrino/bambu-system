@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 // Invariantes de las propuestas que se ven en el código fuente. Lo usa
@@ -18,6 +18,11 @@ assert.doesNotMatch(tools, /from "@\/actions\/|from "@\/lib\/db"/);
 assert.match(tools, /const summary = proposal\.summary as ProposalSummary;/);
 assert.match(tools, /kind: proposal\.kind,/);
 
+// --- The catalogue tools neither: they read and propose.
+const productTools = read("lib/agent/tools/products.ts");
+assert.doesNotMatch(productTools, /from "@\/actions\/|from "@\/lib\/db"/);
+assert.doesNotMatch(read("data/agent/products.ts"), /\.(create|update|upsert|delete)(Many)?\(/);
+
 // --- The proposal store only writes AgentProposal (audit goes through
 // recordAgentAudit).
 const store = read("lib/agent/proposal-store.ts");
@@ -27,8 +32,11 @@ assert.deepEqual([...new Set(models)], ["agentProposal"]);
 assert.match(store, /where: \{ id: proposal\.id, status: "PENDING" \}[\s\S]*if \(!count\) continue;/);
 
 // --- Confirm: admin session, re-validation, an atomic claim of a live PENDING
-// proposal, the four existing actions and an audit event.
+// proposal and an audit event. The writes are the existing actions, each kind
+// in its module, and only confirming runs them.
 const confirm = read("actions/agent/confirm-proposal.ts");
+const budgetExecute = read("lib/agent/budget-proposal-execute.ts");
+const catalogExecute = read("lib/agent/catalog-proposal-execute.ts");
 [
   "requireAdminSession()",
   "parseProposalPayload(",
@@ -38,13 +46,33 @@ const confirm = read("actions/agent/confirm-proposal.ts");
   "expiresAt: { gt: now }",
   'status: "EXECUTING"',
   "auditProposal(",
-  ...BUDGET_WRITES,
+  "await executeBudgetProposal(proposal, ",
+  "await executeCatalogProposal(proposal)",
 ].forEach((text) => assert.ok(confirm.includes(text), `confirm-proposal.ts: ${text}`));
+BUDGET_WRITES.forEach((text) => assert.ok(budgetExecute.includes(text), `budget-proposal-execute.ts: ${text}`));
+["createProduct(", "updateProduct(", "createProductPackage(", "updateProductPackage("].forEach((text) =>
+  assert.ok(catalogExecute.includes(text), `catalog-proposal-execute.ts: ${text}`)
+);
+// A product or a package changed since the proposal is not overwritten.
+assert.equal(catalogExecute.match(/updatedAt\?\.toISOString\(\) !== baseUpdatedAt/g)?.length, 2);
+[budgetExecute, catalogExecute].forEach((source) => {
+  assert.match(source, /^import "server-only";/);
+  assert.doesNotMatch(source, /from "@\/lib\/db"/);
+});
+["budget", "catalog"].forEach((kind) => {
+  const importers = ["actions", "app", "components", "data", "lib"].flatMap((folder) =>
+    readdirSync(join(process.cwd(), folder), { recursive: true, encoding: "utf8" })
+      .filter((file) => /\.tsx?$/.test(file))
+      .map((file) => `${folder}/${file.replaceAll("\\", "/")}`)
+      .filter((file) => read(file).includes(`@/lib/agent/${kind}-proposal-execute"`))
+  );
+  assert.deepEqual(importers, ["actions/agent/confirm-proposal.ts"], kind);
+});
 assert.match(confirm, /^"use server";/);
 // Saving re-checks inside updateBudget's own transaction (compare-and-set on
 // updatedAt): a concurrent write between the precondition and the save loses.
-assert.match(confirm, /updateBudget\(budgetId, newSlug, values, \{ expectedUpdatedAt: baseUpdatedAt \}\)/);
-assert.match(confirm, /budgetResult\(result\.budget, result\.budget\.officialBudget\)/);
+assert.match(budgetExecute, /updateBudget\(budgetId, newSlug, values, \{ expectedUpdatedAt: baseUpdatedAt \}\)/);
+assert.match(budgetExecute, /budgetResult\(result\.budget, result\.budget\.officialBudget\)/);
 const updateAction = read("actions/budgets/update-budget.ts");
 assert.match(updateAction, /where: \{ id, updatedAt: new Date\(options\.expectedUpdatedAt\) \}/);
 assert.match(updateAction, /if \(unchanged\.count !== 1\) throw new BudgetChangedError\(\);/);

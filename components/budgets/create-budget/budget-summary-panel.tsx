@@ -5,9 +5,11 @@ import { useFormContext, useWatch } from "react-hook-form";
 
 import { BudgetCompositionBar } from "@/components/budgets/common/budget-composition-bar";
 import { BudgetCostFloorNotice } from "@/components/budgets/create-budget/budget-cost-floor-notice";
+import { BudgetMarginNotice } from "@/components/budgets/create-budget/budget-margin-notice";
 import { buildBudgetSummary, formatBudgetDecimal, formatBudgetMoney, formatBudgetNumber } from "@/components/budgets/create-budget/budget-summary-model";
 import { BudgetSummaryRows } from "@/components/budgets/create-budget/budget-summary-rows";
 import { CreatorSegmented } from "@/components/budgets/create-budget/creator-ui";
+import { teamPeople } from "@/lib/budget-team";
 import type { BudgetFormValues } from "@/schemas/BudgetSchema";
 
 type SummaryView = "base" | "products";
@@ -24,7 +26,7 @@ export const BudgetSummaryPanel = () => {
   const [view, setView] = useState<SummaryView>("base");
   const hasProducts = Number(values.products_price) > 0;
   const summary = buildBudgetSummary(values, hasProducts && view === "products");
-  const people = Math.max(1, Number(values.employees) || 1);
+  const people = teamPeople(values);
 
   return (
     <section className="flex flex-col gap-[18px] rounded-[var(--ops-radius-panel)] border border-ops-border bg-ops-surface p-5">
@@ -56,6 +58,7 @@ export const BudgetSummaryPanel = () => {
         </div>
       </div>
       <BudgetCostFloorNotice />
+      <BudgetMarginNotice />
       <BudgetCompositionBar segments={summary.segments} />
       <BudgetSummaryRows className="border-t border-ops-border" rows={summary.rows} />
       <p className="text-xs leading-relaxed text-ops-text-muted">

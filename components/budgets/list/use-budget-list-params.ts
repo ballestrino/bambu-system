@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
-import type { BudgetFilters } from "@/components/budgets/interfaces/budget-filters";
+import { BUDGET_LIST_SORTS, type BudgetFilters, type BudgetListSort } from "@/components/budgets/interfaces/budget-filters";
+import { MARGIN_WARNING_LEVELS, type MarginWarningLevel } from "@/lib/budget-margin-level";
 import { getCookie } from "@/lib/utils";
 
 const numberParam = (params: URLSearchParams, key: string) => {
@@ -11,11 +12,14 @@ const numberParam = (params: URLSearchParams, key: string) => {
   return value ? Number(value) : undefined;
 };
 
+const oneOf = <T extends string>(value: string | null, options: readonly T[]) =>
+  options.includes(value as T) ? (value as T) : undefined;
+
 // Los filtros que no son de paginación: cambiar cualquiera vuelve a la página 1.
 const PAGING_KEYS = new Set(["page"]);
 
 export const hasActiveListFilters = (params: URLSearchParams) =>
-  [...params.keys()].some((key) => !PAGING_KEYS.has(key) && key !== "limit" && key !== "status");
+  [...params.keys()].some((key) => !PAGING_KEYS.has(key) && key !== "limit" && key !== "status" && key !== "sort");
 
 // La lista vive en la URL: búsqueda, estado, chips y filtros. La página queda
 // en estado local y vuelve a 1 cuando cambia cualquier filtro.
@@ -55,6 +59,12 @@ export const useBudgetListParams = () => {
     maxPrice: numberParam(params, "maxPrice"),
     minProfit: numberParam(params, "minProfit"),
     maxProfit: numberParam(params, "maxProfit"),
+    minPriceMargin: numberParam(params, "minPriceMargin"),
+    maxPriceMargin: numberParam(params, "maxPriceMargin"),
+    minCostMarkup: numberParam(params, "minCostMarkup"),
+    maxCostMarkup: numberParam(params, "maxCostMarkup"),
+    marginLevel: oneOf<MarginWarningLevel>(params.get("marginLevel"), MARGIN_WARNING_LEVELS),
+    sort: oneOf<BudgetListSort>(params.get("sort"), BUDGET_LIST_SORTS),
     minNominalHour: numberParam(params, "minNominalHour"),
     maxNominalHour: numberParam(params, "maxNominalHour"),
     minVisits: numberParam(params, "minVisits"),
@@ -80,7 +90,7 @@ export const useBudgetListParams = () => {
     () =>
       updateParams((next) => {
         [...next.keys()].forEach((key) => {
-          if (key !== "limit" && key !== "status") next.delete(key);
+          if (key !== "limit" && key !== "status" && key !== "sort") next.delete(key);
         });
       }),
     [updateParams]

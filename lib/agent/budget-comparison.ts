@@ -11,8 +11,8 @@ export type ComparisonBase = {
   slug: string | null;
 };
 
-// El % de ganancia es sobre el precio sin IVA; el margen del presupuesto es
-// sobre el costo. Con un decimal: es para comparar, no para cotizar.
+// profitPercent es el margen sobre precio (ganancia ÷ precio sin IVA);
+// revenuePercent, el recargo sobre costo. Con un decimal: es para comparar, no para cotizar.
 const profitPercent = (profit: number, net: number) =>
   net > 0 ? Math.round((profit / net) * 1000) / 10 : null;
 
@@ -50,6 +50,10 @@ export const buildComparisonColumn = ({
     visitType: values.visit_type,
     hoursPerVisit: values.hours_per_visit,
     employees: values.employees,
+    // Las líneas, como en describeBudgetInputs. Las columnas de antes no las traen.
+    team: values.team ?? [],
+    transportItems: values.transport_items ?? null,
+    productItems: values.product_items ?? null,
     totalHours: calculation.totalHours,
     laborCost: calculation.laborCost,
     contributions: calculation.contributions,

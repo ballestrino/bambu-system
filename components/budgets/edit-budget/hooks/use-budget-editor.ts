@@ -5,12 +5,20 @@ import { useForm, useWatch, type FieldErrors, type Resolver } from "react-hook-f
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 
-import { dropEmptyExtras, useBudgetPriceSync } from "@/components/budgets/create-budget/hooks/use-budget-form-helpers";
+import { dropEmptyLines, useBudgetPriceSync } from "@/components/budgets/create-budget/hooks/use-budget-form-helpers";
 import { listBudgetChanges, type BudgetEditChange } from "@/components/budgets/edit-budget/budget-edit-changes";
 import { useUpdateBudgetMutation } from "@/components/budgets/hooks/useUpdateBudgetMutation";
 import type { ExistingBudget } from "@/components/budgets/interfaces/edit-buget";
 import { budgetOptionToFormValues } from "@/lib/agent/budget-calculation";
 import { BudgetSchema, type BudgetFormValues } from "@/schemas/BudgetSchema";
+
+// Con líneas, el monto es su suma: los dos se deshacen juntos.
+const LINKED_FIELDS: Partial<Record<BudgetEditChange["field"], keyof BudgetFormValues>> = {
+  product_items: "products_price",
+  products_price: "product_items",
+  transport_items: "transportation_cost",
+  transportation_cost: "transport_items",
+};
 
 // El editor parte de la opción con productos (o la única), como el agente y la
 // edición anterior, y compara contra lo último guardado.
@@ -36,8 +44,13 @@ export const useBudgetEditor = (budget: ExistingBudget) => {
     setSlug(savedSlug);
   };
   const undo = (change: BudgetEditChange) => {
-    if (change.field === "slug") setSlug(savedSlug);
-    else form.resetField(change.field);
+    if (change.field === "slug") {
+      setSlug(savedSlug);
+      return;
+    }
+    form.resetField(change.field);
+    const linked = LINKED_FIELDS[change.field];
+    if (linked) form.resetField(linked);
   };
 
   const submit = async (data: BudgetFormValues) => {
@@ -52,7 +65,7 @@ export const useBudgetEditor = (budget: ExistingBudget) => {
   };
 
   const save = (onInvalid: (errors: FieldErrors<BudgetFormValues>) => void) => {
-    dropEmptyExtras(form);
+    dropEmptyLines(form);
     void form.handleSubmit(submit, onInvalid)();
   };
 

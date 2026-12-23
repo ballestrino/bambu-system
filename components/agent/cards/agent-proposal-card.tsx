@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, Brain, CalendarDays, FileCheck2, ScrollText } from "lucide-react";
+import { AlertTriangle, Brain, CalendarDays, FileCheck2, Package, ScrollText } from "lucide-react";
 
 import { useAgentChatContext } from "@/components/agent/agent-chat-context";
 import { proposalCardId } from "@/components/agent/agent-pending-bar";
@@ -28,10 +28,17 @@ const HINTS: Partial<Record<AgentProposalKind, string>> = {
   PUBLISH_OFFICIAL_BUDGET: "Pasa a ser el precio de lista vigente.",
   SAVE_MEMORY: "El agente lo usa en todas las conversaciones.",
   CHANGE_INSTRUCTIONS: "Las instrucciones anteriores se pueden restaurar.",
+  SAVE_PRODUCT: "Los presupuestos guardados no cambian.",
+  SAVE_PACKAGE: "Los presupuestos guardados no cambian.",
 };
 
-const iconFor = (kind: AgentProposalKind) =>
-  kind === "SAVE_MEMORY" ? Brain : kind === "CHANGE_INSTRUCTIONS" ? ScrollText : isVisitProposalKind(kind) ? CalendarDays : FileCheck2;
+const ICONS: Partial<Record<AgentProposalKind, typeof Brain>> = {
+  SAVE_MEMORY: Brain,
+  CHANGE_INSTRUCTIONS: ScrollText,
+  SAVE_PRODUCT: Package,
+  SAVE_PACKAGE: Package,
+};
+const iconFor = (kind: AgentProposalKind) => ICONS[kind] ?? (isVisitProposalKind(kind) ? CalendarDays : FileCheck2);
 
 // Una propuesta de crear se puede ver y editar antes de guardarla: los
 // valores vivos (quizás ya editados), o los de la tarjeta, o sus insumos.

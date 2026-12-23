@@ -10,6 +10,8 @@ import {
   removeBudgetDetail,
   removeBudgetFromLists,
 } from "../components/budgets/hooks/budget-cache";
+import type { GeneratorBudgetListItem } from "../components/budgets/interfaces/generator-budget";
+import { buildBudgetRow } from "../components/budgets/list/budget-list-model";
 import { budgetCategoryKeys, budgetKeys } from "../components/budgets/query-keys";
 import { opsQueryKeys } from "../components/ops/query-keys";
 
@@ -57,6 +59,24 @@ assert.equal(isUnfilteredFirstPage({ limit: 10, page: 2 }), false);
 assert.equal(isUnfilteredFirstPage({ limit: 10, hasProducts: false }), false);
 assert.equal(isUnfilteredFirstPage(undefined), false);
 
+// The list row: price per hour and people count the whole team.
+const vidriero = { role: "Vidriero", employees: 1, hours_per_visit: 2, nominal_hour: 450, visits: 1, visit_type: "month" };
+const supervisora = { role: "Supervisora", employees: 2, hours_per_visit: 1, nominal_hour: 320, visits: null, visit_type: null };
+const listItem = (team: unknown): GeneratorBudgetListItem =>
+  ({
+    id: "a",
+    updatedAt: new Date("2026-12-23T12:00:00Z"),
+    budgetOptions: [
+      { id: "o", has_products: false, price: 12200, iva: 22, visits: 10, visit_type: "days", hours_per_visit: 4, employees: 1, price_margin: null, cost_markup: null, team },
+    ],
+  }) as unknown as GeneratorBudgetListItem;
+const row = (team: unknown) => buildBudgetRow(listItem(team));
+// 10.000 without IVA over 40 hours; then 40 + 2 and 40 + 2 + 20.
+assert.deepEqual([row([]).hourly, row([]).people], ["$ 250,00", "1 persona"]);
+assert.deepEqual([row(undefined).hourly, row(null).hourly], ["$ 250,00", "$ 250,00"]);
+assert.deepEqual([row([vidriero]).hourly, row([vidriero]).people], ["$ 238,10", "2 personas · con Vidriero"]);
+assert.deepEqual([row([vidriero, supervisora]).hourly, row([vidriero, supervisora]).people], ["$ 161,29", "4 personas · con Vidriero y 1 más"]);
+
 const main = async () => {
   // Create: on top of the plain first page, never written into a filtered list
   // (the old queryKey[1].query bug); every list is marked to refetch.
@@ -85,6 +105,14 @@ const main = async () => {
     assert.equal(list(client, searchKey).budgets[0].name, "Oficina Centro");
     assert.deepEqual(list(client, searchKey).budgets[0].budgetCategory, ["Oficinas"]);
     assert.equal(stale(client, searchKey), true);
+  }
+  {
+    // The write action returns the budget without options: the team of the row stays.
+    const client = seed();
+    client.setQueryData(topKey, { budgets: [listItem([vidriero])], totalCount: 1, totalPages: 1 });
+    await putBudgetOnTop(client, { id: "a", name: "Oficina Centro" }, { isNew: false });
+    const [merged] = client.getQueryData<{ budgets: GeneratorBudgetListItem[] }>(topKey)!.budgets;
+    assert.equal(buildBudgetRow(merged).hourly, "$ 238,10");
   }
   {
     // A budget from the second page jumps to the first, which keeps its limit.

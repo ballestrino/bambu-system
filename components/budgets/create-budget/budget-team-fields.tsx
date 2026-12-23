@@ -1,44 +1,32 @@
 "use client";
 
 import { Controller, useFormContext, useWatch } from "react-hook-form";
-import { CalendarDays, Clock3, Minus, Plus } from "lucide-react";
+import { CalendarDays, Clock3 } from "lucide-react";
 
 import { NominalHourSelector } from "@/components/budgets/common/NominalHourSelector";
 import { formatBudgetNumber } from "@/components/budgets/create-budget/budget-summary-model";
 import { CreatorAffixInput, CreatorField, CreatorSegmented } from "@/components/budgets/create-budget/creator-ui";
+import { PeopleStepper } from "@/components/budgets/create-budget/team/people-stepper";
+import { FREQUENCIES, teamNumberError, VISIT_SUFFIX } from "@/components/budgets/create-budget/team/team-line-model";
+import { TeamLinesField } from "@/components/budgets/create-budget/team/team-lines-field";
 import { FormField } from "@/components/ui/form";
-import { calculateEffectiveVisits } from "@/lib/budget-calculations";
+import { listTeamLines, teamMonthlyHours, teamPeople } from "@/lib/budget-team";
 import type { BudgetFormValues } from "@/schemas/BudgetSchema";
 
-const FREQUENCIES: { label: string; value: BudgetFormValues["visit_type"] }[] = [
-  { label: "Por día", value: "days" },
-  { label: "Semanal", value: "week" },
-  { label: "Mensual", value: "month" },
-];
-
-const VISIT_SUFFIX: Record<BudgetFormValues["visit_type"], string> = {
-  days: "días al mes",
-  month: "por mes",
-  week: "por semana",
-};
-
-const stepperButton =
-  "grid h-full w-11 shrink-0 place-items-center text-ops-text hover:bg-ops-surface-muted disabled:opacity-40";
-
 export const BudgetTeamFields = () => {
-  const { control, register, setValue } = useFormContext<BudgetFormValues>();
-  const [visitType, visits, hours, employees] = useWatch({
+  const { control, formState, register, setValue } = useFormContext<BudgetFormValues>();
+  const [visit_type, visits, hours_per_visit, employees, nominal_hour, team] = useWatch({
     control,
-    name: ["visit_type", "visits", "hours_per_visit", "employees"],
+    name: ["visit_type", "visits", "hours_per_visit", "employees", "nominal_hour", "team"],
   });
-  const people = Math.max(1, Number(employees) || 1);
-  const effectiveVisits = calculateEffectiveVisits(Number(visits) || 0, visitType ?? "week");
-  const totalHours = effectiveVisits * (Number(hours) || 0) * people;
-  const changePeople = (delta: number) =>
-    setValue("employees", Math.max(1, people + delta), { shouldDirty: true, shouldValidate: true });
+  const source = { employees, hours_per_visit, nominal_hour, team, visit_type, visits };
+  const [main] = listTeamLines(source);
+  const totalPeople = teamPeople(source);
+  const visitsError = teamNumberError(formState.errors.visits);
+  const hoursError = teamNumberError(formState.errors.hours_per_visit);
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="@container/team flex flex-col gap-4">
       <CreatorField label="Frecuencia">
         <Controller
           control={control}
@@ -48,19 +36,21 @@ export const BudgetTeamFields = () => {
           )}
         />
       </CreatorField>
-      <div className="grid items-end gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <CreatorField htmlFor="budget-visits" label="Visitas">
+      <div className="grid items-end gap-4 sm:grid-cols-2 @2xl/team:grid-cols-[repeat(3,minmax(0,1fr))_minmax(0,1.5fr)]">
+        <CreatorField error={visitsError} htmlFor="budget-visits" label="Visitas">
           <CreatorAffixInput
+            aria-invalid={Boolean(visitsError)}
             id="budget-visits"
             inputMode="decimal"
             min={0}
-            suffix={VISIT_SUFFIX[visitType ?? "week"]}
+            suffix={VISIT_SUFFIX[visit_type ?? "week"]}
             type="number"
             {...register("visits", { valueAsNumber: true })}
           />
         </CreatorField>
-        <CreatorField htmlFor="budget-hours" label="Horas por visita">
+        <CreatorField error={hoursError} htmlFor="budget-hours" label="Horas por visita">
           <CreatorAffixInput
+            aria-invalid={Boolean(hoursError)}
             id="budget-hours"
             inputMode="decimal"
             min={0}
@@ -71,15 +61,12 @@ export const BudgetTeamFields = () => {
           />
         </CreatorField>
         <CreatorField label="Empleados">
-          <div className="flex h-11 items-center overflow-hidden rounded-[10px] border border-ops-border bg-ops-surface">
-            <button aria-label="Quitar un empleado" className={stepperButton} disabled={people <= 1} onClick={() => changePeople(-1)} type="button">
-              <Minus className="size-4" />
-            </button>
-            <span className="flex-1 text-center text-[15px] font-semibold tabular-nums text-ops-text">{people}</span>
-            <button aria-label="Sumar un empleado" className={stepperButton} onClick={() => changePeople(1)} type="button">
-              <Plus className="size-4" />
-            </button>
-          </div>
+          <PeopleStepper
+            addLabel="Sumar un empleado"
+            onChange={(value) => setValue("employees", value, { shouldDirty: true, shouldValidate: true })}
+            removeLabel="Quitar un empleado"
+            value={main.people}
+          />
         </CreatorField>
         <FormField
           control={control}
@@ -94,16 +81,17 @@ export const BudgetTeamFields = () => {
           )}
         />
       </div>
+      <TeamLinesField source={source} />
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-xl bg-ops-canvas px-3.5 py-3 text-[13.5px] text-ops-text-muted dark:bg-ops-surface-muted">
         <span className="inline-flex items-center gap-2">
           <CalendarDays className="size-4" />
-          {visitType === "week" ? "≈ " : ""}
-          {formatBudgetNumber(effectiveVisits)} visitas en el mes
+          {visit_type === "week" ? "≈ " : ""}
+          {formatBudgetNumber(main.effectiveVisits)} visitas en el mes
         </span>
         <span className="inline-flex items-center gap-2">
           <Clock3 className="size-4" />
-          <strong className="font-semibold tabular-nums text-ops-text">{formatBudgetNumber(totalHours)} hs</strong>
-          en el mes entre {people} {people === 1 ? "persona" : "personas"}
+          <strong className="font-semibold tabular-nums text-ops-text">{formatBudgetNumber(teamMonthlyHours(source))} hs</strong>
+          en el mes entre {totalPeople} {totalPeople === 1 ? "persona" : "personas"}
         </span>
       </div>
     </div>

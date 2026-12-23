@@ -2,14 +2,19 @@ import { Calculator, FileText } from "lucide-react";
 
 import type { BudgetEditorTarget } from "@/components/agent/hooks/use-budget-editor";
 import { AgentBudgetActions } from "@/components/agent/cards/agent-budget-actions";
+import { AgentBudgetLines } from "@/components/agent/cards/agent-budget-lines";
 import { AgentCard, CardNote, CardRow } from "@/components/agent/cards/agent-card";
+import { changeRows, DiffRows } from "@/components/agent/cards/agent-diff-rows";
+import { AgentMarginLines } from "@/components/agent/cards/agent-margin-lines";
 import { AgentOpenBudgetButton } from "@/components/agent/cards/agent-open-budget-button";
 import { formatHours, formatMoney, formatPercent, formatVisits } from "@/components/agent/format";
 import type { BudgetTotalsCardData } from "@/components/agent/types";
 import type { BudgetCalculation } from "@/lib/agent/budget-calculation";
 import { valuesFromInputs } from "@/lib/agent/budget-draft";
+import { addedRolesText } from "@/lib/agent/budget-line-texts";
 import { calculationProfit } from "@/lib/agent/budget-profit";
 import { FIELD_LABELS } from "@/lib/agent/proposal-summary";
+import { priceMarginForMarkup } from "@/lib/budget-margin";
 
 const BASE_LABELS = {
   context: "Presupuesto en contexto",
@@ -43,8 +48,11 @@ const describeInputs = (inputs: Inputs) =>
     formatVisits(inputs.visits, inputs.visitType),
     `${formatHours(inputs.hoursPerVisit)} por visita`,
     `${inputs.employees} ${inputs.employees === 1 ? "empleada" : "empleadas"}`,
-    `margen ${formatPercent(inputs.revenuePercent)}`,
-  ].join(" · ");
+    addedRolesText(inputs.team),
+    // Los dos porcentajes; una salida vieja no trae el margen sobre precio.
+    `margen sobre precio ${formatPercent(inputs.priceMarginPercent ?? priceMarginForMarkup(inputs.revenuePercent, inputs.iraePercent))}`,
+    `recargo sobre costo ${formatPercent(inputs.revenuePercent)}`,
+  ].filter(Boolean).join(" · ");
 
 // Sin y con productos lado a lado: es lo primero que se compara. Manda el
 // precio sin IVA, con la ganancia debajo; el precio con IVA queda en gris.
@@ -129,7 +137,7 @@ function CostBreakdown({ calculation }: { calculation: BudgetCalculation }) {
       <CardRow label="Aportes" value={formatMoney(calculation.contributions)} />
       <CardRow label="Transporte" value={formatMoney(calculation.transport)} />
       {calculation.products > 0 && <CardRow label="Productos" value={formatMoney(calculation.products)} />}
-      <CardRow label="Margen del servicio" value={formatPercent(calculation.revenuePercent)} />
+      <CardRow label="Recargo sobre costo" value={formatPercent(calculation.revenuePercent)} />
     </div>
   );
 }
@@ -139,10 +147,12 @@ export function AgentBudgetTotalsCard({ data, toolCallId }: { data: BudgetTotals
   const name = saved ? data.name : data.base.name;
   const slug = saved ? data.slug : data.base.slug;
   const labels: Record<string, string> = FIELD_LABELS;
-  const changed = saved ? [] : data.changedFields.map((field) => labels[field] ?? field);
+  const changed = saved ? [] : [...new Set(data.changedFields.map((field) => labels[field] ?? field))];
   const target = "target" in data ? data : null;
   // Las salidas anteriores a las reglas de precio no traen rounding.
   const rounding = "rounding" in data ? data.rounding : null;
+  // Ni las anteriores a las líneas, lineChanges.
+  const lineChanges = ("lineChanges" in data && data.lineChanges) || [];
 
   return (
     <AgentCard
@@ -152,20 +162,24 @@ export function AgentBudgetTotalsCard({ data, toolCallId }: { data: BudgetTotals
       aside={slug ? <AgentOpenBudgetButton slug={slug} /> : null}
     >
       <FinalPrice calculation={data.calculation} changed={changed} />
+      <AgentMarginLines calculation={data.calculation} />
       {rounding && (
         <CardNote>
-          Precio redondeado: {formatMoney(rounding.from)} → {formatMoney(rounding.to)} sin IVA, con margen{" "}
-          {formatPercent(rounding.revenuePercentTo)} (era {formatPercent(rounding.revenuePercentFrom)}).
+          Precio redondeado: {formatMoney(rounding.from)} → {formatMoney(rounding.to)} sin IVA, con recargo sobre costo{" "}
+          {formatPercent(rounding.revenuePercentTo)} (era {formatPercent(rounding.revenuePercentFrom)})
+          {rounding.priceMarginTo !== undefined ? ` y margen sobre precio ${formatPercent(rounding.priceMarginTo)}` : ""}.
         </CardNote>
       )}
       {target && (
         <CardNote tone={target.wasClamped ? "warning" : "muted"}>
           {target.wasClamped
-            ? `El objetivo no cubre el costo: el margen queda en 0 %. Mínimo sin IVA: ${formatMoney(target.minimumHourlyPrice)} por hora.`
-            : `Margen necesario: ${formatPercent(target.revenuePercent)}.`}
+            ? `El objetivo no cubre el costo: la ganancia queda en 0. Mínimo sin IVA: ${formatMoney(target.minimumHourlyPrice)} por hora.`
+            : `Recargo sobre costo necesario: ${formatPercent(target.revenuePercent)}.`}
         </CardNote>
       )}
       <CostBreakdown calculation={data.calculation} />
+      {lineChanges.length > 0 && <DiffRows rows={changeRows(lineChanges)} />}
+      <AgentBudgetLines inputs={data.inputs} except={lineChanges.map((change) => change.field)} />
       {data.card === "budget-totals" && <AgentBudgetActions target={calculationTarget(data, toolCallId)} showSaved />}
     </AgentCard>
   );

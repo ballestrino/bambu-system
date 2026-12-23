@@ -209,6 +209,9 @@ model BudgetOption {
   nominal_hour    Float
   nominal_salary  Float
   employees       Int
+  // Las demás líneas del equipo, con rol y tarifa (schemas/budget-lines.ts). El
+  // equipo principal son los campos de arriba.
+  team            Json      @default("[]")
 
   // Contributions
   incidence_contribution Float
@@ -232,15 +235,28 @@ model BudgetOption {
   products_iva        Float
   // Costos puntuales con nombre: [{ name, amount }]. Suman al costo del servicio.
   extras              Json  @default("[]")
+  // Transporte y productos por líneas (schemas/budget-lines.ts). null: sin
+  // líneas, vale el número de transportation_cost o products_price.
+  transport_items     Json?
+  product_items       Json?
 
   // Revenues
   products_revenue_percent Float
+  // Recargo sobre costo del servicio: el precio sale de este.
   revenue_percent          Float
+  // Con qué se pidió el precio: margen sobre precio o recargo sobre costo.
+  // Las opciones guardadas antes son cost_markup.
+  margin_mode              BudgetMarginMode @default(cost_markup)
 
   // Price
-  price  Float
-  profit Float? @default(0) // Made optional with default for easier migration, though ideally should be calculated
-  iva    Float
+  price        Float
+  profit       Float? @default(0) // Made optional with default for easier migration, though ideally should be calculated
+  iva          Float
+  // Ganancia ÷ precio sin IVA y ganancia ÷ costo, en %, de esta opción (con
+  // productos, precio y costo los incluyen). Salen del precio y los costos
+  // guardados; null sin precio o sin costo.
+  price_margin Float?
+  cost_markup  Float?
 
   // Relations
   budgetId    String
@@ -252,6 +268,11 @@ model BudgetOption {
   updatedAt DateTime @updatedAt
 
   has_products Boolean @default(true)
+}
+
+enum BudgetMarginMode {
+  price_margin
+  cost_markup
 }
 
 enum OfficialBudgetStatus {
@@ -755,13 +776,66 @@ model OpsCostSettings {
 // piso de costo (aviso del Generador y "Bajo costo" de los oficiales). Una sola
 // fila: id "default". Sin fila, los de BudgetSchema.
 model BudgetCostSettings {
-  id              String   @id @default("default")
-  nominalHour     Decimal  @db.Decimal(14, 2)
-  leavePercent    Decimal  @db.Decimal(8, 4)
-  overheadPerHour Decimal  @db.Decimal(14, 2)
-  updatedById     String?
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  id                    String   @id @default("default")
+  nominalHour           Decimal  @db.Decimal(14, 2)
+  leavePercent          Decimal  @db.Decimal(8, 4)
+  overheadPerHour       Decimal  @db.Decimal(14, 2)
+  // Cortes del aviso de margen bajo, en % de margen sobre precio.
+  marginLowPercent      Decimal  @default(20) @db.Decimal(6, 2)
+  marginVeryLowPercent  Decimal  @default(15) @db.Decimal(6, 2)
+  marginCriticalPercent Decimal  @default(10) @db.Decimal(6, 2)
+  updatedById           String?
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+}
+
+// Catálogo de productos de limpieza y sus paquetes (/dashboard/products). Un
+// presupuesto copia el nombre y el precio al usarlos: cambiar el catálogo no
+// mueve presupuestos guardados.
+model Product {
+  id             String               @id @default(cuid())
+  name           String
+  presentation   String?
+  category       String?
+  supplier       String?
+  supplierUrl    String?
+  // Sin IVA, en pesos: Bambú descuenta el IVA de sus compras.
+  netPrice       Decimal              @db.Decimal(14, 2)
+  ivaPercent     Decimal              @default(22) @db.Decimal(5, 2)
+  // Cuándo se miró el precio en el proveedor.
+  priceCheckedAt DateTime?
+  // Los que vienen cargados con el sistema. null: cargado a mano.
+  defaultKey     String?              @unique
+  archivedAt     DateTime?
+  updatedById    String?
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+  packageItems   ProductPackageItem[]
+
+  @@index([archivedAt, name])
+}
+
+model ProductPackage {
+  id          String               @id @default(cuid())
+  name        String               @unique
+  description String?
+  updatedById String?
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+  items       ProductPackageItem[]
+}
+
+model ProductPackageItem {
+  id        String         @id @default(cuid())
+  packageId String
+  package   ProductPackage @relation(fields: [packageId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product        @relation(fields: [productId], references: [id], onDelete: Restrict)
+  quantity  Decimal        @db.Decimal(10, 3)
+  position  Int
+
+  @@unique([packageId, productId])
+  @@index([productId])
 }
 
 model Chat {
@@ -1207,6 +1281,8 @@ enum AgentProposalKind {
   UPDATE_VISITS
   SAVE_MEMORY
   CHANGE_INSTRUCTIONS
+  SAVE_PRODUCT
+  SAVE_PACKAGE
 }
 
 enum AgentProposalStatus {

@@ -2,6 +2,8 @@ import "server-only";
 
 import { db } from "@/lib/db";
 import { readBudgetExtras } from "@/lib/budget-extras";
+import { readProductItems, readTransportItems } from "@/lib/budget-lines";
+import { readBudgetTeam } from "@/lib/budget-team";
 import type { Budget, BudgetOption, Prisma } from "@prisma/client";
 
 type JobBudgetSourceInput = {
@@ -43,6 +45,7 @@ export const buildJobBudgetSnapshot = (
     nominalHour: budgetOption.nominal_hour,
     nominalSalary: budgetOption.nominal_salary,
     employees: budgetOption.employees,
+    team: readBudgetTeam(budgetOption.team),
     incidenceContribution: budgetOption.incidence_contribution,
     companyContribution: budgetOption.company_contribution,
     personalContribution: budgetOption.personal_contribution,
@@ -52,6 +55,8 @@ export const buildJobBudgetSnapshot = (
     overheadPerHour: budgetOption.overhead_per_hour,
     transportationCost: budgetOption.transportation_cost,
     extras: readBudgetExtras(budgetOption.extras),
+    transportItems: readTransportItems(budgetOption.transport_items),
+    productItems: readProductItems(budgetOption.product_items),
     productsPrice: budgetOption.products_price,
     productsIva: budgetOption.products_iva,
     productsRevenuePercent: budgetOption.products_revenue_percent,

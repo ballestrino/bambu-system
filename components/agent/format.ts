@@ -45,9 +45,9 @@ export const formatVisits = (visits: unknown, visitType: unknown) =>
 
 const PERCENT_FIELDS = new Set([
   "revenue_percent", "products_revenue_percent", "iva",
-  "incidence_contribution", "company_contribution", "personal_contribution",
+  "incidence_contribution", "company_contribution", "personal_contribution", "ivaPercent",
 ]);
-const MONEY_FIELDS = new Set(["transportation_cost", "products_price", "nominal_hour"]);
+const MONEY_FIELDS = new Set(["transportation_cost", "products_price", "nominal_hour", "netPrice"]);
 
 // Un valor de la lista de cambios de una propuesta, según su campo.
 export const formatChangeValue = (field: string, value: string | number | boolean | null) => {

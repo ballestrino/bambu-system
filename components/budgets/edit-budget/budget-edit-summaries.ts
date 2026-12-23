@@ -5,8 +5,12 @@ import {
 import type { CreatorStepId } from "@/components/budgets/create-budget/creator-steps";
 import { hasBse } from "@/lib/budget-bse";
 import { hasIrae } from "@/lib/budget-irae";
+import { calculateBudgetTotals, type BudgetCalculationValues } from "@/lib/budget-calculations";
+import { marginsFromTotals, MARGIN_MODE_LABELS, readMarginMode } from "@/lib/budget-margin";
+import { formatMarginPair } from "@/lib/budget-margin-level";
 import { hasBudgetValue } from "@/lib/budget-real-cost";
 import { sumBudgetExtras } from "@/lib/budget-extras";
+import { listTeamLines, teamPeople, type TeamSource } from "@/lib/budget-team";
 import type { BudgetFormValues } from "@/schemas/BudgetSchema";
 
 type Values = Partial<Record<keyof BudgetFormValues, unknown>>;
@@ -22,13 +26,15 @@ export const summarizeSection = (step: CreatorStepId, values: Values, slug: stri
     case "detalle":
       return `${String(values.name ?? "").trim() || "Sin nombre"} · /${slug}`;
     case "equipo": {
-      const people = Number(values.employees) || 1;
+      const people = teamPeople(values as TeamSource);
+      const added = listTeamLines(values as TeamSource).filter((line) => !line.isMain);
       return [
         FREQUENCY[String(values.visit_type)] ?? "",
         `${formatBudgetNumber(Number(values.visits) || 0)} visitas`,
         `${formatBudgetNumber(Number(values.hours_per_visit) || 0)} hs`,
         `${people} ${people === 1 ? "persona" : "personas"}`,
         formatBudgetMoney(Number(values.nominal_hour) || 0),
+        ...added.map((line) => `${line.role} ${formatBudgetMoney(line.nominalHour)}`),
       ].join(" · ");
     }
     case "costos": {
@@ -45,7 +51,8 @@ export const summarizeSection = (step: CreatorStepId, values: Values, slug: stri
     }
     case "precio":
       return [
-        `Ganancia ${formatBudgetNumber(Number(values.revenue_percent) || 0)}%`,
+        `Por ${MARGIN_MODE_LABELS[readMarginMode(values.margin_mode)].toLowerCase()}`,
+        `ganancia ${formatMarginPair(marginsFromTotals(calculateBudgetTotals(values as BudgetCalculationValues)).service)}`,
         hasIrae(values.irae_percent) ? `IRAE ${formatBudgetNumber(Number(values.irae_percent) || 0)}%` : "IRAE sin calcular",
         `IVA ${formatBudgetNumber(Number(values.iva) || 0)}%`,
       ].join(" · ");

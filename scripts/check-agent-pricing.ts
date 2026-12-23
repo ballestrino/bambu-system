@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 
+import "./agent-budget-lines-checks";
 import "./agent-matching-checks";
 import "./agent-price-format-checks";
 import "./agent-pricing-source-checks";
@@ -120,7 +121,7 @@ const create = buildCreateBudgetProposal({ base: defaults, name: "Oficina Sur", 
 assert.ok(create.ok);
 assert.deepEqual(create.summary.after, freshCalc);
 assert.deepEqual(create.summary.warnings, []);
-assert.match(describeRounding(fresh.rounding) ?? "", /^El precio sin IVA sube de .+ a .+ \(próximo múltiplo de \$ 100\): el margen del servicio pasa de 45 % a /);
+assert.match(describeRounding(fresh.rounding) ?? "", /^El precio sin IVA sube de .+ a .+ \(próximo múltiplo de \$ 100\): el margen sobre precio pasa de 30,1 % a .+ y el recargo sobre costo pasa de 45 % a /);
 const update = buildUpdateBudgetProposal({ budget, name: null, description: null, changes: { ...noChanges, hours_per_visit: 5 } });
 assert.ok(update.ok);
 const expected = applyAgentChanges({ source: "budget", values: budgetOptionToFormValues(budget) }, { ...noChanges, hours_per_visit: 5 });

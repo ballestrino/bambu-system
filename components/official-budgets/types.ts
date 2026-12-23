@@ -1,6 +1,9 @@
+import type { OfficialLines } from "@/lib/official-budgets/lines";
+
 export type OfficialBudgetStatus = "ACTIVE" | "ARCHIVED";
 
-export type OfficialBudgetOptionDto = {
+// Las líneas de equipo, transporte y productos salen de calculationMetadata.
+export type OfficialBudgetOptionDto = OfficialLines & {
   id: string;
   position: number;
   hasProducts: boolean;
@@ -78,6 +81,8 @@ export type OfficialBudgetRowOptionDto = {
   visitType: "days" | "week" | "month";
   hoursPerVisit: number;
   employees: number;
+  // Todo el equipo, con las líneas sumadas.
+  people: number;
   productsCost: number;
   netPrice: number;
   ivaAmount: number;

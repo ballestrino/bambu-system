@@ -35,13 +35,27 @@ const FIELDS = [
   },
 ] as const;
 
+// El aviso de margen bajo, por el margen sobre precio (ganancia ÷ precio sin IVA).
+const MARGIN_FIELDS = [
+  { key: "marginLowPercent", label: "Margen bajo (amarillo)", hint: "Avisa por debajo de este margen sobre precio.", prefix: undefined, suffix: "%" },
+  { key: "marginVeryLowPercent", label: "Margen muy bajo (naranja)", hint: "Por debajo de este, el aviso pasa a naranja.", prefix: undefined, suffix: "%" },
+  { key: "marginCriticalPercent", label: "Margen crítico (rojo)", hint: "Por debajo de este, rojo. Ningún nivel impide guardar ni publicar.", prefix: undefined, suffix: "%" },
+] as const;
+
+const ALL_FIELDS = [...FIELDS, ...MARGIN_FIELDS];
+
 type Draft = Record<keyof BudgetCostSettingsValues, string>;
 
 const toDraft = (settings: BudgetCostSettingsValues): Draft => ({
   nominalHour: String(settings.nominalHour),
   leavePercent: String(settings.leavePercent),
   overheadPerHour: String(settings.overheadPerHour),
+  marginLowPercent: String(settings.marginLowPercent),
+  marginVeryLowPercent: String(settings.marginVeryLowPercent),
+  marginCriticalPercent: String(settings.marginCriticalPercent),
 });
+
+type Field = (typeof ALL_FIELDS)[number];
 
 const SettingsBudgetsForm = ({ settings }: { settings: BudgetCostSettingsValues }) => {
   const queryClient = useQueryClient();
@@ -58,7 +72,28 @@ const SettingsBudgetsForm = ({ settings }: { settings: BudgetCostSettingsValues 
     },
     onError: (error) => toast.error(error.message),
   });
-  const changed = FIELDS.some((field) => Number(draft[field.key]) !== settings[field.key]);
+  const changed = ALL_FIELDS.some((field) => Number(draft[field.key]) !== settings[field.key]);
+
+  const renderField = (field: Field) => (
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-ops-border py-4" key={field.key}>
+      <div className="min-w-0 max-w-[420px] space-y-0.5">
+        <label className="text-sm font-medium" htmlFor={`budget-setting-${field.key}`}>{field.label}</label>
+        <p className="text-[13px] text-ops-text-muted">{field.hint}</p>
+      </div>
+      <CreatorAffixInput
+        id={`budget-setting-${field.key}`}
+        inputMode="decimal"
+        min={0}
+        onChange={(event) => setDraft((current) => ({ ...current, [field.key]: event.target.value }))}
+        prefix={field.prefix}
+        step="0.01"
+        suffix={field.suffix}
+        type="number"
+        value={draft[field.key]}
+        wrapperClassName="w-[180px]"
+      />
+    </div>
+  );
 
   return (
     <form
@@ -68,26 +103,10 @@ const SettingsBudgetsForm = ({ settings }: { settings: BudgetCostSettingsValues 
         save.mutate(draft);
       }}
     >
-      {FIELDS.map((field) => (
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-ops-border py-4" key={field.key}>
-          <div className="min-w-0 max-w-[420px] space-y-0.5">
-            <label className="text-sm font-medium" htmlFor={`budget-setting-${field.key}`}>{field.label}</label>
-            <p className="text-[13px] text-ops-text-muted">{field.hint}</p>
-          </div>
-          <CreatorAffixInput
-            id={`budget-setting-${field.key}`}
-            inputMode="decimal"
-            min={0}
-            onChange={(event) => setDraft((current) => ({ ...current, [field.key]: event.target.value }))}
-            prefix={field.prefix}
-            step="0.01"
-            suffix={field.suffix}
-            type="number"
-            value={draft[field.key]}
-            wrapperClassName="w-[180px]"
-          />
-        </div>
-      ))}
+      {FIELDS.map(renderField)}
+      <p className="pt-6 text-sm font-medium">Aviso de margen bajo</p>
+      <p className="text-[13px] text-ops-text-muted">Se mide con el margen sobre precio: ganancia ÷ precio sin IVA.</p>
+      {MARGIN_FIELDS.map(renderField)}
       <p className="pt-4 text-[13px] text-ops-text-muted">
         Se usan en los presupuestos nuevos, en el aviso de &quot;bajo el costo real&quot; del Generador y en la etiqueta &quot;Bajo costo&quot;
         de los oficiales. Los presupuestos guardados no cambian.
