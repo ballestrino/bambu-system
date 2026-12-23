@@ -9,9 +9,12 @@ export type ProductDto = {
   supplierUrl: string | null;
   netPrice: number;
   ivaPercent: number;
-  // ISO. Cuándo se miró el precio en el proveedor; null si se cargó a mano.
+  // ISO. De cuándo es el precio: el día que se miró en el proveedor o que se
+  // cargó o cambió a mano.
   priceCheckedAt: string | null;
   isDefault: boolean;
+  // true: archivado. Fuera de archivedProducts solo aparece adentro de un paquete.
+  archived?: boolean;
 };
 
 export type ProductPackageItemDto = { quantity: number; product: ProductDto };
@@ -25,4 +28,10 @@ export type ProductPackageDto = {
   netTotal: number;
 };
 
-export type ProductCatalog = { products: ProductDto[]; packages: ProductPackageDto[] };
+// products son los que se pueden usar; los archivados van aparte, para
+// restaurarlos desde la página.
+export type ProductCatalog = {
+  products: ProductDto[];
+  packages: ProductPackageDto[];
+  archivedProducts?: ProductDto[];
+};
