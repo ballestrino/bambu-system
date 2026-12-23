@@ -26,7 +26,7 @@ export const BudgetTeamFields = () => {
   const hoursError = teamNumberError(formState.errors.hours_per_visit);
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="@container/team flex flex-col gap-4">
       <CreatorField label="Frecuencia">
         <Controller
           control={control}
@@ -36,7 +36,7 @@ export const BudgetTeamFields = () => {
           )}
         />
       </CreatorField>
-      <div className="grid items-end gap-4 sm:grid-cols-2 xl:grid-cols-[repeat(3,minmax(0,1fr))_minmax(0,1.5fr)]">
+      <div className="grid items-end gap-4 sm:grid-cols-2 @2xl/team:grid-cols-[repeat(3,minmax(0,1fr))_minmax(0,1.5fr)]">
         <CreatorField error={visitsError} htmlFor="budget-visits" label="Visitas">
           <CreatorAffixInput
             aria-invalid={Boolean(visitsError)}
