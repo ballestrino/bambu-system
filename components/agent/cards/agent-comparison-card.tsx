@@ -150,7 +150,7 @@ export function AgentComparisonCard({ data }: { data: ComparisonCardData }) {
                     key={index}
                     className={cn(
                       "border-b border-ops-border px-2 py-1.5 text-right",
-                      field.id === "service" ? "text-xs font-normal text-ops-text-muted" : "whitespace-nowrap",
+                      field.text ? "text-xs font-normal text-ops-text-muted" : "whitespace-nowrap",
                       field.id === "profit" &&
                         columns.length > 1 &&
                         pickComparisonOption(column, option).profit === best &&

@@ -8,6 +8,7 @@ import { changesLine } from "@/components/agent/cards/proposal-copy";
 import { formatHours, formatVisits } from "@/components/agent/format";
 import type { BudgetEditorTarget } from "@/components/agent/hooks/use-budget-editor";
 import { Button } from "@/components/ui/button";
+import { addedRolesText } from "@/lib/agent/budget-line-texts";
 import type { AgentProposalKind, ProposalSummary } from "@/lib/agent/proposals";
 import { cn } from "@/lib/utils";
 
@@ -29,7 +30,8 @@ const inputsLine = (inputs: ProposalSummary["inputs"]) =>
         formatVisits(inputs.visits, inputs.visitType),
         `${formatHours(inputs.hoursPerVisit)} por visita`,
         `${inputs.employees} ${inputs.employees === 1 ? "empleada" : "empleadas"}`,
-      ].join(" · ")
+        addedRolesText(inputs.team),
+      ].filter(Boolean).join(" · ")
     : null;
 
 export const proposalSubtitle = (kind: AgentProposalKind, summary: ProposalSummary) => {

@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { budgetLineChangesShape } from "@/schemas/agent-budget-lines";
 import { BSE_DEFAULT_PERCENT, IRAE_DEFAULT_PERCENT, MAX_BUDGET_EXTRAS } from "@/schemas/BudgetSchema";
 
 // Los cambios de presupuesto que piden las tools del agente (calcular,
@@ -25,9 +26,10 @@ export const budgetChangesSchema = z.object({
     .min(0)
     .nullable()
     .describe(`Recargo sobre costo del servicio en % (ganancia ÷ costo). Solo si piden recargo, markup o "sobre el costo"`),
-  products_price: z.number().min(0).nullable().describe(`Costo mensual de productos, 0 es sin productos`),
+  products_price: z.number().min(0).nullable().describe(`Costo mensual de productos en un solo monto, 0 es sin productos`),
   products_revenue_percent: z.number().min(0).nullable().describe(`Recargo sobre productos en %`),
-  transportation_cost: z.number().min(0).nullable().describe(`Costo mensual de transporte`),
+  transportation_cost: z.number().min(0).nullable().describe(`Costo mensual de transporte en un solo monto`),
+  ...budgetLineChangesShape,
   extras: z
     .array(z.object({ name: z.string().trim().min(1).max(80), amount: z.number().min(0) }))
     .max(MAX_BUDGET_EXTRAS)

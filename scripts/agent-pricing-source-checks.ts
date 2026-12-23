@@ -61,7 +61,7 @@ const proposalTools = read("lib/agent/tools/proposals.ts");
 assert.match(proposalTools, /return saveProposal\(ctx, toolCallId, await withSameServiceWarning\(built\)\);/);
 assert.match(
   declaration(proposalTools, "const withSameServiceWarning", "const slugTaken"),
-  /sameServiceWarning\(await findAgentBudgetsByService\(serviceFromValues\(built\.payload\.values\)\)\)/
+  /sameServiceWarning\(await findAgentBudgetsByService\(serviceFromValues\(values\)\), values\.team\)/
 );
 
 // --- Room for the quote-request flow (6 steps) plus a retry.
@@ -69,7 +69,7 @@ assert.match(read("lib/agent/run.ts"), /const MAX_STEPS = 12;/);
 
 // --- Cards: the rounding note and the list of equal budgets.
 assert.match(read("components/agent/cards/agent-budget-totals-card.tsx"), /const rounding = "rounding" in data \? data\.rounding : null;/);
-assert.match(read("components/agent/cards/agent-list-card.tsx"), /matchingBudgets: \{/);
+assert.match(read("components/agent/cards/list-kinds.ts"), /matchingBudgets: \{/);
 
 // --- Size and harness state.
 [
@@ -83,6 +83,11 @@ assert.match(read("components/agent/cards/agent-list-card.tsx"), /matchingBudget
   "lib/agent/proposal-summary.ts",
   "data/agent/budgets.ts",
   "components/agent/cards/agent-list-card.tsx",
+  "components/agent/cards/list-kinds.ts",
+  "lib/agent/budget-line-changes.ts",
+  "lib/agent/budget-line-diff.ts",
+  "schemas/agent-budget-lines.ts",
+  "scripts/agent-budget-lines-checks.ts",
   "components/agent/cards/agent-budget-totals-card.tsx",
   "scripts/check-agent-pricing.ts",
   "scripts/agent-matching-checks.ts",

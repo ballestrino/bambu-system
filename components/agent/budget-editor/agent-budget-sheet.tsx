@@ -20,7 +20,7 @@ import { findStepWithError, type CreatorStepId } from "@/components/budgets/crea
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { isBudgetLocked, resolveEditorValues } from "@/lib/agent/budget-draft";
+import { isBudgetLocked, resolveEditorValues, withBudgetLines } from "@/lib/agent/budget-draft";
 import type { AgentProposalDto } from "@/lib/agent/proposals";
 import { agentBudgetEditorErrors, agentBudgetEditorSchema } from "@/schemas/agent-proposals";
 import type { BudgetFormValues } from "@/schemas/BudgetSchema";
@@ -66,7 +66,7 @@ function EditorForm({
   // ve lo guardado y el borrador se descarta, porque ya no se puede guardar.
   const saved = proposal?.status === "CONFIRMED" ? proposal.values : null;
   const onSaved = useEffectEvent((values: BudgetFormValues) => {
-    form.reset(values);
+    form.reset(withBudgetLines(values));
     editor.dropDraft(target.toolCallId);
   });
   useEffect(() => {

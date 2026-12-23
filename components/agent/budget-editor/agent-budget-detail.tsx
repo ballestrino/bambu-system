@@ -3,6 +3,7 @@
 import { useFormContext, useWatch } from "react-hook-form";
 
 import { AgentValuesDetail } from "@/components/agent/budget-editor/agent-detail-body";
+import { productsCostOf } from "@/lib/budget-lines";
 import type { BudgetFormValues } from "@/schemas/BudgetSchema";
 
 // El detalle de la página del presupuesto sobre los valores del formulario:
@@ -11,5 +12,5 @@ import type { BudgetFormValues } from "@/schemas/BudgetSchema";
 export function AgentBudgetDetail() {
   const { control } = useFormContext<BudgetFormValues>();
   const values = useWatch({ control }) as BudgetFormValues;
-  return <AgentValuesDetail base={values} products={Number(values.products_price) > 0 ? values : null} />;
+  return <AgentValuesDetail base={values} products={productsCostOf(values) > 0 ? values : null} />;
 }

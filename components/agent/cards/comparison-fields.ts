@@ -5,6 +5,7 @@ import {
   formatPercent,
   formatVisits,
 } from "@/components/agent/format";
+import { addedRolesText, describeAddedTeam, describeProductItem, describeTransportItem } from "@/lib/agent/budget-line-texts";
 import {
   pickComparisonOption,
   type ComparisonColumn,
@@ -17,13 +18,15 @@ import {
 // copiado y el check.
 export type ComparisonFieldId =
   | "service" | "hours" | "labor" | "contributions" | "transport" | "extras" | "products"
-  | "cost" | "margin" | "net" | "final" | "hourly" | "profit" | "profitPercent";
+  | "team" | "transportLines" | "productLines" | "cost" | "margin" | "net" | "final" | "hourly" | "profit" | "profitPercent";
 
 type ComparisonField = {
   id: ComparisonFieldId;
   label: string;
   // Las filas que mandan (precio y ganancia) van en negrita.
   strong?: boolean;
+  // Un texto que puede ser largo: la celda lo parte en renglones.
+  text?: boolean;
   value: (column: ComparisonColumn, option: ComparisonPriceOption) => string;
 };
 
@@ -34,16 +37,23 @@ const describeService = (column: ComparisonColumn) =>
     formatVisits(column.visits, column.visitType),
     formatHours(column.hoursPerVisit),
     `${formatNumber(column.employees)} ${column.employees === 1 ? "empleada" : "empleadas"}`,
-  ].join(" · ");
+    addedRolesText(column.team),
+  ].filter(Boolean).join(" · ");
+
+// Una tabla guardada antes de las líneas no las trae.
+const listed = (lines: string[] | undefined) => lines?.join("; ") || "—";
 
 export const COMPARISON_FIELDS: readonly ComparisonField[] = [
-  { id: "service", label: "Servicio", value: describeService },
+  { id: "service", label: "Servicio", text: true, value: describeService },
+  { id: "team", label: "Otras líneas del equipo", text: true, value: (c) => listed(describeAddedTeam(c.team)) },
   { id: "hours", label: "Horas al mes", value: (c) => formatHours(c.totalHours) },
   { id: "labor", label: "Mano de obra", value: (c) => formatMoney(c.laborCost) },
   { id: "contributions", label: "Aportes", value: (c) => formatMoney(c.contributions) },
   { id: "transport", label: "Transporte", value: (c) => formatMoney(c.transport) },
+  { id: "transportLines", label: "Líneas de transporte", text: true, value: (c) => listed(c.transportItems?.map(describeTransportItem)) },
   { id: "extras", label: "Extras", value: (c) => formatMoney(c.extras) },
   { id: "products", label: "Productos (costo)", value: (c) => formatMoney(c.products) },
+  { id: "productLines", label: "Lista de productos", text: true, value: (c) => listed(c.productItems?.map(describeProductItem)) },
   { id: "cost", label: "Costo total", value: (c, o) => formatMoney(pick(c, o).cost) },
   { id: "margin", label: "Recargo sobre costo", value: (c) => formatPercent(c.revenuePercent) },
   { id: "net", label: "Precio sin IVA", strong: true, value: (c, o) => formatMoney(pick(c, o).net) },

@@ -9,7 +9,7 @@ const read = (path: string) => readFileSync(join(process.cwd(), path), "utf8").r
 
 // --- The three budget tools return values for the UI and hide them from the model.
 const calculations = read("lib/agent/tools/calculations.ts");
-assert.equal(calculations.match(/toModelOutput: hideFromModel\("values"\)/g)?.length, 2);
+assert.equal(calculations.match(/toModelOutput: hideFromModel\("values", "lineChanges"\)/g)?.length, 2);
 assert.match(calculations, /grounding,\n\s+values,\n/);
 assert.match(calculations, /values: solved\.values,/);
 const proposalTools = read("lib/agent/tools/proposals.ts");
@@ -68,7 +68,7 @@ const sheet = read("components/agent/budget-editor/agent-budget-sheet.tsx");
   "<AgentBudgetDetail />",
   "if (!locked) editor.recordDraft(target.toolCallId, values, target.values);",
   'const saved = proposal?.status === "CONFIRMED" ? proposal.values : null;',
-  "form.reset(values);",
+  "form.reset(withBudgetLines(values));",
   "if (saved) onSaved(saved);",
   'value={locked ? "detail" : editor.tab}',
   'disabled={locked}',
@@ -81,7 +81,7 @@ assert.ok(footer.includes('if (proposal?.status === "EXECUTING") return { kind: 
 assert.match(read("components/agent/agent-chat.tsx"), /waiting=\{view\.busy\}/);
 // The detail uses the blocks of the current budget page (feature 66).
 const detail = read("components/agent/budget-editor/agent-budget-detail.tsx");
-assert.match(detail, /<AgentValuesDetail base=\{values\} products=\{Number\(values\.products_price\) > 0 \? values : null\} \/>/);
+assert.match(detail, /<AgentValuesDetail base=\{values\} products=\{productsCostOf\(values\) > 0 \? values : null\} \/>/);
 assert.match(read("components/agent/budget-editor/agent-detail-body.tsx"), /<BudgetDetailOptions ivaView=\{ivaView\}/);
 // Closing gives the focus back to the button that opened the editor.
 assert.match(sheet, /onCloseAutoFocus=\{editor\.restoreFocus\}/);

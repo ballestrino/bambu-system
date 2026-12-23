@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 
-import { isSameBudgetDraft } from "@/lib/agent/budget-draft";
+import { isSameBudgetDraft, withBudgetLines } from "@/lib/agent/budget-draft";
 import type { BudgetFormValues } from "@/schemas/BudgetSchema";
 
 export type BudgetEditorTab = "detail" | "edit";
@@ -37,7 +37,7 @@ export const useBudgetEditor = () => {
 
   const openBudget = (next: BudgetEditorTarget, nextTab: BudgetEditorTab) => {
     opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    setTarget({ ...next, draft: drafts.current.get(next.toolCallId) ?? null });
+    setTarget({ ...next, values: withBudgetLines(next.values), draft: drafts.current.get(next.toolCallId) ?? null });
     setTab(nextTab);
     setOpen(true);
   };

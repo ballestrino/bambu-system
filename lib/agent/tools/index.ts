@@ -20,6 +20,7 @@ import { createMemoryTools } from "@/lib/agent/tools/memory";
 import { createOfficialBudgetTools } from "@/lib/agent/tools/official-budgets";
 import { createOperationsTools } from "@/lib/agent/tools/operations";
 import { createPayrollTools } from "@/lib/agent/tools/payroll";
+import { createProductTools } from "@/lib/agent/tools/products";
 import { createProposalTools } from "@/lib/agent/tools/proposals";
 import { createVisitBatchTools } from "@/lib/agent/tools/visit-batch";
 import { createVisitTools } from "@/lib/agent/tools/visits";
@@ -37,6 +38,7 @@ export const createAgentTools = (ctx: AgentToolContext) => compactToolSchemas({
   ...createBudgetTools(ctx),
   ...createCalculationTools(ctx),
   ...createComparisonTools(ctx),
+  ...createProductTools(ctx),
   ...createFinanceTools(),
   ...createPayrollTools(),
   ...createHoursTools(ctx),

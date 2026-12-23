@@ -20,6 +20,7 @@ export const AGENT_TOOL_CATALOG = {
   calculateBudget: { label: "Calcula un presupuesto", kind: "calc" },
   solveForTargetPrice: { label: "Calcula el margen para un precio", kind: "calc" },
   compareBudgets: { label: "Compara precios en una tabla", kind: "calc" },
+  searchProducts: { label: "Busca productos y paquetes", kind: "read" },
   getFinancialSnapshot: { label: "Resumen financiero del mes", kind: "read" },
   getFinancialTrend: { label: "Tendencia financiera", kind: "read" },
   getJobProfitability: { label: "Rentabilidad de trabajos", kind: "read" },

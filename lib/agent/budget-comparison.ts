@@ -50,6 +50,10 @@ export const buildComparisonColumn = ({
     visitType: values.visit_type,
     hoursPerVisit: values.hours_per_visit,
     employees: values.employees,
+    // Las líneas, como en describeBudgetInputs. Las columnas de antes no las traen.
+    team: values.team ?? [],
+    transportItems: values.transport_items ?? null,
+    productItems: values.product_items ?? null,
     totalHours: calculation.totalHours,
     laborCost: calculation.laborCost,
     contributions: calculation.contributions,

@@ -74,7 +74,7 @@ export const createBudgetTools = (ctx: AgentToolContext) => ({
   // puede citar (las opciones guardadas son la fuente) y no hace falta otro.
   findMatchingBudgets: tool({
     description:
-      "Busca presupuestos generadores guardados con el mismo servicio: frecuencia, visitas, horas por visita, empleadas y, si lleva, la opción con productos. Usala antes de armar uno nuevo, con los mismos datos que searchOfficialBudgets. Devuelve los precios guardados de cada uno, que se pueden citar; el primero es el más reciente.",
+      "Busca presupuestos generadores guardados con el mismo servicio: frecuencia, visitas, horas por visita, empleadas y, si lleva, la opción con productos. Usala antes de armar uno nuevo, con los mismos datos que searchOfficialBudgets. Devuelve los precios guardados de cada uno, que se pueden citar; el primero es el más reciente. Compara solo el equipo principal: team trae las líneas que suma cada uno y, si no son las del pedido, no es el mismo servicio.",
     inputSchema: findMatchingBudgetsInputSchema,
     execute: (input) =>
       runTool("findMatchingBudgets", async () => {
@@ -86,7 +86,7 @@ export const createBudgetTools = (ctx: AgentToolContext) => ({
 
   getBudget: tool({
     description:
-      "Abre un presupuesto generador por slug o id con sus insumos (aportes incluidos), totales sin y con productos y precio por hora. Sus importes se pueden citar. Para el presupuesto en contexto mandá slug y budgetId en null: no inventes ninguno.",
+      "Abre un presupuesto generador por slug o id con sus insumos (aportes y líneas de equipo, transporte y productos incluidos), totales sin y con productos y precio por hora. Sus importes se pueden citar. Para el presupuesto en contexto mandá slug y budgetId en null: no inventes ninguno.",
     inputSchema: getBudgetInputSchema,
     execute: (input) =>
       runTool("getBudget", async () => {
