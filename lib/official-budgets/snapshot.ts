@@ -3,6 +3,8 @@ import {
   calculateEffectiveVisits,
 } from "@/lib/budget-calculations";
 import { readBudgetExtras } from "@/lib/budget-extras";
+import { hasExtraTeam, teamMonthlyHours } from "@/lib/budget-team";
+import { officialLinesMetadata } from "@/lib/official-budgets/lines";
 
 type GeneratorOption = {
   visits: number;
@@ -22,6 +24,9 @@ type GeneratorOption = {
   products_price: number;
   products_iva: number;
   extras?: unknown;
+  team?: unknown;
+  transport_items?: unknown;
+  product_items?: unknown;
   products_revenue_percent: number;
   revenue_percent: number;
   price: number;
@@ -60,8 +65,8 @@ const snapshotOption = (option: GeneratorOption, position: number) => {
     option.visits,
     option.visit_type
   );
-  const monthlyWorkload =
-    effectiveMonthlyVisits * option.hours_per_visit * option.employees;
+  // Las horas de todo el equipo; las visitas son las del servicio.
+  const monthlyWorkload = teamMonthlyHours(option);
   const taxFactor = 1 + option.iva / 100;
   const netPrice = taxFactor > 0 ? option.price / taxFactor : option.price;
   const effectiveNominalHour =
@@ -85,10 +90,10 @@ const snapshotOption = (option: GeneratorOption, position: number) => {
     incidenceContributionPercent: precise(option.incidence_contribution),
     companyContributionPercent: precise(option.company_contribution),
     personalContributionPercent: precise(option.personal_contribution),
-    transportationCost: money(option.transportation_cost),
+    transportationCost: money(calculation.transport),
     extras: readBudgetExtras(option.extras).map((extra) => ({ name: extra.name, amount: money(extra.amount) })),
     extrasCost: money(calculation.extrasCost),
-    productsCost: money(option.products_price),
+    productsCost: money(calculation.products),
     productsIvaPercent: precise(option.products_iva),
     productsRevenuePercent: precise(option.products_revenue_percent),
     serviceRevenuePercent: precise(option.revenue_percent),
@@ -131,10 +136,9 @@ const snapshotOption = (option: GeneratorOption, position: number) => {
       calculatorVersion: "budget-calculations-v1",
       fixedPriceSource: "BudgetOption.price",
       hourlyPriceBasis: "AUTHORITATIVE_NET_PRICE",
-      monthlyWorkloadFormula:
-        option.visit_type === "week"
-          ? "visits * hoursPerVisit * employees * 4.32"
-          : "visits * hoursPerVisit * employees",
+      monthlyWorkloadFormula: `visits * hoursPerVisit * employees${option.visit_type === "week" ? " * 4.32" : ""}${
+        hasExtraTeam(option.team) ? " + team lines" : ""
+      }`,
       monthlyWorkloadKind: "ESTIMATE",
       calculatedPriceKind: "ESTIMATE",
       fixedPriceKind: "AUTHORITATIVE",
@@ -144,6 +148,7 @@ const snapshotOption = (option: GeneratorOption, position: number) => {
       leaveAmount: money(calculation.leaveVal),
       overheadPerHour: option.overhead_per_hour == null ? null : money(option.overhead_per_hour),
       overheadAmount: money(calculation.overheadCost),
+      ...officialLinesMetadata(option),
     },
   };
 };

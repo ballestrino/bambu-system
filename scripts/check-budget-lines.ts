@@ -2,6 +2,7 @@
 // y productos. Un presupuesto sin líneas calcula lo mismo que antes.
 import assert from "node:assert/strict";
 
+import "./budget-transport-checks";
 import { budgetOptionToFormValues } from "../lib/agent/budget-form-values";
 import { calculateBudgetTotals, calculateEstimates } from "../lib/budget-calculations";
 import { calculateCostFloor } from "../lib/budget-cost-floor";

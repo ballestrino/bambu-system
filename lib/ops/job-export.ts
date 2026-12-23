@@ -1,4 +1,4 @@
-import { calculateEffectiveVisits } from "@/lib/budget-calculations";
+import { teamMonthlyHours, teamPeople } from "@/lib/budget-team";
 import { getJobBudgetPrice } from "@/lib/ops/job-budget-pricing";
 
 export type JobExportSource = {
@@ -93,17 +93,17 @@ export const buildJobExportRows = (jobs: JobExportSource[]): JobExportRow[] =>
     const visitType = readString(option, "visitType", "visit_type");
     const hoursPerVisit = readNumber(option, "hoursPerVisit", "hours_per_visit");
     const employees = readNumber(option, "employees");
+    // Horas y personas de todo el equipo; un trabajo de antes no trae líneas.
+    const team = { visits, visit_type: visitType, hours_per_visit: hoursPerVisit, employees, team: option?.team };
     const totalHours =
-      visits !== null && hoursPerVisit !== null && employees !== null
-        ? round(calculateEffectiveVisits(visits, visitType) * hoursPerVisit * employees)
-        : null;
+      visits !== null && hoursPerVisit !== null && employees !== null ? round(teamMonthlyHours(team)) : null;
     const price = getJobBudgetPrice(job);
 
     return {
       budgetName: job.sourceBudget?.name ?? readString(snapshotBudget, "name"),
       createdAt: toDate(job.createdAt),
       description: job.description ?? "",
-      employees,
+      employees: employees === null ? null : teamPeople(team),
       hasProducts: readBoolean(option, "hasProducts", "has_products"),
       hourlyPrice: price !== null && totalHours ? round(price / totalHours) : null,
       hoursPerVisit,

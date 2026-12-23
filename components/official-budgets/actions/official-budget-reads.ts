@@ -2,7 +2,9 @@
 
 import { getBudgetCostSettings } from "@/data/budget-cost-settings";
 import { getOfficialBudgetById, getOfficialBudgetList, getOfficialBudgets } from "@/data/official-budgets";
+import { teamPeople } from "@/lib/budget-team";
 import { officialCostFloor, officialExtrasCost } from "@/lib/official-budgets/cost-floor";
+import { officialTeamSource, readOfficialLines } from "@/lib/official-budgets/lines";
 import type {
   OfficialBudgetDetailDto,
   OfficialBudgetListDto,
@@ -50,6 +52,7 @@ const serializeOption = (option: Record<string, unknown>) => {
   serialized.leaveAmount = metaNumber("leaveAmount") ?? 0;
   serialized.overheadPerHour = metaNumber("overheadPerHour");
   serialized.overheadAmount = metaNumber("overheadAmount") ?? 0;
+  Object.assign(serialized, readOfficialLines(metadata));
   delete serialized.versionId;
   delete serialized.calculationMetadata;
   return serialized as OfficialBudgetOptionDto;
@@ -97,6 +100,7 @@ export const getOfficialBudgetListAction = async (filters: {
         hourlyPrice: Number(option.hourlyPrice),
         calculatedProductsNetPrice: Number(option.calculatedProductsNetPrice),
         extrasCost: officialExtrasCost(option),
+        team: readOfficialLines(option.calculationMetadata).team,
       }));
       // Solo los activos: un archivado ya no se cotiza.
       const costFloor = row.status === "ACTIVE" ? officialCostFloor(floorOptions, settings) : null;
@@ -111,12 +115,13 @@ export const getOfficialBudgetListAction = async (filters: {
         archivedAt: row.archivedAt?.toISOString() ?? null,
         sourceBudget: row.sourceBudget,
         versionPublishedAt: (version?.publishedAt ?? row.publishedAt).toISOString(),
-        options: (version?.options ?? []).map((option) => ({
+        options: (version?.options ?? []).map((option, index) => ({
           hasProducts: option.hasProducts,
           visits: option.visits,
           visitType: option.visitType,
           hoursPerVisit: Number(option.hoursPerVisit),
           employees: option.employees,
+          people: teamPeople(officialTeamSource(floorOptions[index])),
           productsCost: Number(option.productsCost),
           netPrice: Number(option.netPrice),
           ivaAmount: Number(option.ivaAmount),

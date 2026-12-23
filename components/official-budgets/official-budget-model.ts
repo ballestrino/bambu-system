@@ -9,6 +9,7 @@ import {
   type DetailStats,
 } from "@/components/budgets/budget-details/budget-detail-model";
 import { percentLabel } from "@/components/budgets/budget-details/budget-detail-facts";
+import { productLinesText, teamLineText, transportLinesText } from "@/components/budgets/common/budget-lines-text";
 import { marginPair } from "@/lib/budget-margin";
 import { formatMarginPair } from "@/lib/budget-margin-level";
 import {
@@ -17,6 +18,8 @@ import {
   OVERHEAD_SEGMENT_CLASS,
   type BudgetSummaryRow,
 } from "@/components/budgets/create-budget/budget-summary-model";
+import { listTeamLines, teamPeople } from "@/lib/budget-team";
+import { officialTeamSource } from "@/lib/official-budgets/lines";
 import type { OfficialBudgetOptionDto, OfficialBudgetRowOptionDto } from "@/components/official-budgets/types";
 
 // El oficial se muestra con lo que guardó su versión: el precio es el oficial
@@ -62,11 +65,14 @@ export const buildOfficialDetailOption = (option: OfficialBudgetOptionDto, withI
   // Con el precio publicado: lo que queda después del costo y el IRAE.
   const margins = marginPair(option.netPrice - irae - costBase, option.netPrice, costBase);
   const m = formatBudgetMoney;
+  const transportLines = (option.transportItems ?? []).filter((item) => item.amount > 0);
 
   const rows = [
     row("labor", "Mano de obra", m(labor), "normal", `${formatBudgetNumber(option.monthlyWorkload)} hs`),
     row("contributions", "Aportes y cargas", m(contributions)),
-    row("transport", "Transporte", m(transport)),
+    ...(transportLines.length > 1
+      ? transportLines.map((item, index) => row(`transport-${index}`, item.name, m(item.amount), "normal", "transporte"))
+      : [row("transport", "Transporte", m(transport))]),
   ];
   if (overhead >= 1) rows.push(row("overhead", "Gastos generales", m(overhead), "normal", `$ ${formatBudgetNumber(option.overheadPerHour ?? 0)} por hora`));
   if (extras >= 1) rows.push(row("extras", "Extras", m(extras), "normal", "extra"));
@@ -106,12 +112,15 @@ export const buildOfficialDetailOption = (option: OfficialBudgetOptionDto, withI
 
 export const officialStats = (option: OfficialBudgetOptionDto): DetailStats => ({
   visitsHint: `${formatVisits(option.visits, option.visitType)} · ${formatBudgetNumber(option.hoursPerVisit)} hs`,
-  people: option.employees,
+  people: teamPeople(officialTeamSource(option)),
   nominalHour: option.nominalHour,
 });
 
 export const officialServiceFacts = (option: OfficialBudgetOptionDto, products: OfficialBudgetOptionDto | null): DetailFact[] => {
   const { extras } = costsOf(option);
+  const addedTeam = listTeamLines(officialTeamSource(option)).filter((line) => !line.isMain);
+  const transportLines = transportLinesText(option.transportItems);
+  const productLines = productLinesText(products?.productItems);
   const productGain = products && products.productsRevenuePercent > 0 ? ` · productos ${formatBudgetNumber(products.productsRevenuePercent)}% sobre su costo` : "";
   const irae = option.netPrice * ((option.iraePercent ?? 0) / 100);
   const margins = marginPair(option.netPrice - irae - option.calculatedServiceCostBasis, option.netPrice, option.calculatedServiceCostBasis);
@@ -121,8 +130,10 @@ export const officialServiceFacts = (option: OfficialBudgetOptionDto, products: 
     { label: "Horas por visita", value: `${formatBudgetNumber(option.hoursPerVisit)} hs` },
     { label: "Empleados", value: String(option.employees) },
     { label: "Hora nominal", value: formatBudgetMoney(option.nominalHour) },
-    { label: "Transporte", value: `${formatBudgetMoney(option.transportationCost)} por mes` },
+    ...addedTeam.map((line) => ({ label: "También en el equipo", value: teamLineText(line) })),
+    { label: "Transporte", value: `${formatBudgetMoney(option.transportationCost)} por mes${transportLines ? ` · ${transportLines}` : ""}` },
     { label: "Extras", value: extras >= 1 ? `${formatBudgetMoney(extras)} por mes` : "Sin extras" },
+    ...(productLines ? [{ label: "Productos", value: productLines }] : []),
     { label: "Ganancia", value: `${formatMarginPair(margins)}${productGain}` },
   ];
 };

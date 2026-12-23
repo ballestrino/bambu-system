@@ -4,6 +4,7 @@ import path from "node:path";
 
 import type { Prisma } from "@prisma/client";
 
+import "./official-budget-lines-checks";
 import { getLinkedBudgetDeletionError } from "../lib/official-budgets/deletion-guard";
 import { createOfficialBudgetSnapshot } from "../lib/official-budgets/snapshot";
 import {

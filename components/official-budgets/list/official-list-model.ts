@@ -15,7 +15,7 @@ const shortDate = (value: string) =>
 export const buildOfficialRow = (budget: OfficialBudgetRowDto) => {
   const { base, products, first } = pickOfficialOptions(budget.options);
   const main = base ?? first;
-  const people = main?.employees ?? 0;
+  const people = main?.people ?? 0;
 
   return {
     id: budget.id,
