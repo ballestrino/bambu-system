@@ -40,6 +40,7 @@ export const searchCatalog = (catalog: ProductCatalog, query: string | null) => 
   const rows = [
     ...packages.slice(0, PACKAGE_SEARCH_LIMIT).map((item) => ({
       type: "package" as const,
+      package_id: item.id,
       package_name: item.name,
       total: roundMoney(item.netTotal),
       items: item.items.map(({ quantity, product }) => ({ ...toLine(product), quantity })),

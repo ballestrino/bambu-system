@@ -46,6 +46,14 @@ assert.deepEqual([listed.values.transportation_cost, listed.values.products_pric
 assert.deepEqual(listed.changedFields, ["product_items", "transport_items"]);
 // Asked for both, the list wins over the estimate too.
 assert.equal(change(fixtureBase, { transport_items, estimateTransport: true }).values.transportation_cost, 2000);
+// A ticket price moves only its line, like "Calcular boletos": 4 h x 1 weekly visit is 4.32 trips.
+const tickets = change(withLines, { ticket_price: 60 });
+assert.deepEqual(tickets.values.transport_items, [...transport_items, { name: "Boletos", amount: 518.4 }]);
+assert.deepEqual([tickets.values.transportation_cost, tickets.changedFields], [2518.4, ["transport_items"]]);
+assert.deepEqual(change(tickets.values, { ticket_price: 50 }).values.transport_items?.at(-1), { name: "Boletos", amount: 432 });
+assert.deepEqual(change(fixtureBase, { ticket_price: 60 }).values.transport_items, [{ name: "Boletos", amount: 259.2 }]);
+const freshTickets = applyAgentChanges({ source: "defaults", values: defaultBudgetValues }, { ...noChanges, ticket_price: 60 });
+assert.equal(freshTickets.values.transportation_cost, 259.2);
 // Anything else leaves the lists alone, and the same lists are not a change.
 const margin = change(withLines, { price_margin: 25 });
 assert.deepEqual([margin.values.transport_items, margin.values.team, margin.changedFields], [transport_items, [supervisora], ["revenue_percent"]]);
@@ -147,7 +155,7 @@ const catalog = { products, packages: [{ id: "k1", name: "Oficina chica", descri
 const search = searchCatalog(catalog, "LAVANDINA 5 l");
 assert.deepEqual(search.rows.map((row) => row.type), ["package", "product"]);
 assert.deepEqual(search.grounding.amounts, [200, 100, 100]);
-assert.deepEqual(search.rows[0], { type: "package", package_name: "Oficina chica", total: 200, items: [{ product_id: "p0", name: "Lavandina", presentation: "5 L", unit_price: 100, quantity: 2 }] });
+assert.deepEqual(search.rows[0], { type: "package", package_id: "k1", package_name: "Oficina chica", total: 200, items: [{ product_id: "p0", name: "Lavandina", presentation: "5 L", unit_price: 100, quantity: 2 }] });
 const all = searchCatalog(catalog, null);
 assert.deepEqual([all.total, all.rows.length, all.truncated], [22, 16, true]);
 assert.equal(searchCatalog(catalog, "cera").total, 0);

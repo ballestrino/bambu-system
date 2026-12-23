@@ -12,6 +12,7 @@ import { agentKeys } from "@/components/agent/query-keys";
 import { invalidateBudgetScopes } from "@/components/budgets/hooks/budget-cache";
 import { invalidateOccurrenceScopes } from "@/components/ops/hooks/useOpsInvalidation";
 import { officialBudgetKeys } from "@/components/official-budgets/query-keys";
+import { productCatalogQueryKey } from "@/components/products/hooks/use-product-catalog";
 import type { ProposalResult } from "@/lib/agent/proposals";
 
 // Confirmar ejecuta la escritura con las acciones existentes; rechazar solo
@@ -40,16 +41,18 @@ export const useAgentProposalMutations = ({
       // Primero el host (puede redirigir si cambió la dirección del
       // presupuesto abierto), después las listas y el detalle.
       onConfirmed?.(outcome.result);
-      // Una de visitas trae occurrenceIds, una de memoria memoryId y una de
-      // reglas instructionVersion. Sin
+      // Una de visitas trae occurrenceIds, una de memoria memoryId, una de
+      // reglas instructionVersion y una del catálogo catalogId. Sin
       // resultado (borraron la conversación) no se sabe cuál fue: se releen todas.
       const visits = Boolean(outcome.result?.occurrenceIds);
       const memory = Boolean(outcome.result?.memoryId);
       const instructions = Boolean(outcome.result?.instructionVersion);
-      const budgets = !visits && !memory && !instructions;
+      const catalog = Boolean(outcome.result?.catalogId);
+      const budgets = !visits && !memory && !instructions && !catalog;
       await Promise.all([
         memory || !outcome.result ? queryClient.invalidateQueries({ queryKey: agentKeys.memories() }) : null,
         instructions || !outcome.result ? queryClient.invalidateQueries({ queryKey: agentKeys.instructions() }) : null,
+        catalog || !outcome.result ? queryClient.invalidateQueries({ queryKey: productCatalogQueryKey }) : null,
         budgets ? invalidateBudgetScopes(queryClient) : null,
         budgets ? queryClient.invalidateQueries({ queryKey: officialBudgetKeys.all }) : null,
         visits || !outcome.result ? invalidateOccurrenceScopes(queryClient) : null,

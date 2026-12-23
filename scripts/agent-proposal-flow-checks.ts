@@ -166,11 +166,20 @@ assert.doesNotMatch(AGENT_SKILLS.presupuestos.instructions, /Todavía no podés 
 // (check:agent-visits).
 const PROPOSE_TOOLS = ["proposeCreateBudget", "proposeUpdateBudget", "proposeDuplicateBudget", "proposePublishOfficialBudget"] as const;
 const VISIT_PROPOSE_TOOLS = ["proposeCreateVisits", "proposeUpdateVisit", "proposeUpdateVisits", "proposeArchiveVisit"] as const;
+// The catalogue ones go with the budgets: Presupuestos and General.
+const CATALOG_PROPOSE_TOOLS = ["proposeSaveProduct", "proposeSavePackage"] as const;
 // proposeMemory and proposeInstructionChange are in every skill
 // (check:agent-memory, check:agent-instructions).
 assert.deepEqual(
   AGENT_TOOL_NAMES.filter((name) => AGENT_TOOL_CATALOG[name].kind === "proposal").sort(),
-  [...PROPOSE_TOOLS, ...VISIT_PROPOSE_TOOLS, "proposeMemory", "proposeInstructionChange"].sort()
+  [...PROPOSE_TOOLS, ...VISIT_PROPOSE_TOOLS, ...CATALOG_PROPOSE_TOOLS, "proposeMemory", "proposeInstructionChange"].sort()
+);
+CATALOG_PROPOSE_TOOLS.forEach((name) =>
+  assert.deepEqual(
+    Object.values(AGENT_SKILLS).filter((skill) => resolveSkillToolNames(skill).includes(name)).map((skill) => skill.id).sort(),
+    ["general", "presupuestos"],
+    name
+  )
 );
 PROPOSE_TOOLS.forEach((name) => {
   assert.ok(resolveSkillToolNames(AGENT_SKILLS.presupuestos).includes(name), name);

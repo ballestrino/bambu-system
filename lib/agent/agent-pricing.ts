@@ -68,7 +68,9 @@ export const applyNicePrice = (values: BudgetFormValues) => {
 // los montos o las líneas, o se pida no estimarlos.
 const withNewBudgetEstimates = (changes: AgentBudgetChanges): AgentBudgetChanges => ({
   ...changes,
-  estimateTransport: changes.estimateTransport ?? (changes.transportation_cost == null && changes.transport_items == null),
+  estimateTransport:
+    changes.estimateTransport ??
+    (changes.transportation_cost == null && changes.transport_items == null && changes.ticket_price == null),
   estimateProducts: changes.estimateProducts ?? (changes.products_price == null && changes.product_items == null),
 });
 

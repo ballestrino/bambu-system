@@ -33,6 +33,17 @@ En `BudgetOption`, como JSON (formas en `schemas/budget-lines.ts`):
   la de Configuración.
 - `components/budgets/common/budget-lines-text.ts`: las líneas en una frase.
 
+- `lib/budget-tickets.ts`: los boletos son una línea más, "Boletos": viajes
+  del mes de todo el equipo × el precio de un boleto. "Calcular boletos" pide
+  ese precio; un presupuesto nuevo arranca con $ 52.
+- `lib/nominal-rate.ts`: de en mano a nominal, `en mano ÷ (1 − aportes
+  personales)`. Al lado de cada hora nominal del Generador hay un botón que lo
+  calcula y lo carga; Herramientas y Panda usan la misma cuenta. Los aportes
+  arrancan en 18,1 % y se pueden cambiar (los recibos de noviembre de 2026 dan
+  21,1 %, con el adicional de FONASA).
+- El precio del boleto y el % de aportes quedan guardados en el navegador
+  (`components/budgets/common/number-preference.ts`), no en la base.
+
 `check:budget-lines` cubre el cálculo y guardar y volver a abrir.
 
 ## Oficiales y trabajos

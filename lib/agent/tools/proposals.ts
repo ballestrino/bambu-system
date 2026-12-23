@@ -24,6 +24,7 @@ import {
   type AgentToolContext,
 } from "@/lib/agent/tools/context";
 import { hideFromModel, runTool, toolError, toolOk, type ToolResult } from "@/lib/agent/tool-result";
+import type { ProposalPayloads } from "@/schemas/agent-proposals";
 import {
   proposeBudgetTargetInputSchema,
   proposeCreateBudgetInputSchema,
@@ -66,8 +67,8 @@ export const saveProposal = async (ctx: AgentToolContext, toolCallId: string, bu
 // Crear avisa si ya hay presupuestos guardados con el mismo servicio: la
 // tarjeta lo muestra y el usuario decide.
 const withSameServiceWarning = async (built: Proposal): Promise<Proposal> => {
-  if (built.kind !== "CREATE_BUDGET" || !("values" in built.payload)) return built;
-  const { values } = built.payload;
+  if (built.kind !== "CREATE_BUDGET") return built;
+  const { values } = built.payload as ProposalPayloads["CREATE_BUDGET"];
   const warning = sameServiceWarning(await findAgentBudgetsByService(serviceFromValues(values)), values.team);
   return warning
     ? { ...built, summary: { ...built.summary, warnings: onlyText([...built.summary.warnings, warning]) } }

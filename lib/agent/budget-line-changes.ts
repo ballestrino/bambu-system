@@ -1,5 +1,6 @@
 import { isSameBudgetValue } from "@/lib/budget-extras";
 import { productsCostOf, transportCostOf } from "@/lib/budget-lines";
+import { ticketsCost, withTicketsLine } from "@/lib/budget-tickets";
 import type { AgentBudgetChanges } from "@/schemas/agent-tools";
 import type { BudgetFormValues } from "@/schemas/BudgetSchema";
 
@@ -21,14 +22,18 @@ const isSet = (value: unknown) => value !== undefined && value !== null;
 
 // Un monto suelto o un estimado pedido saca la lista: si no, la lista ganaría
 // sin aviso sobre lo que se pidió. Una lista pedida gana sobre los dos. El
-// monto suelto queda siempre igual a lo que cuenta el cálculo.
+// monto suelto queda siempre igual a lo que cuenta el cálculo. Un precio de
+// boleto cambia solo la línea Boletos, como "Calcular boletos" del generador.
 export const syncLineCosts = (values: BudgetFormValues, changes: AgentBudgetChanges): BudgetFormValues => {
   const looseTransport =
     !changes.transport_items && (isSet(changes.transportation_cost) || changes.estimateTransport === true);
   const looseProducts = !changes.product_items && (isSet(changes.products_price) || changes.estimateProducts === true);
+  const transportItems = looseTransport ? null : values.transport_items ?? null;
   const next = {
     ...values,
-    transport_items: looseTransport ? null : values.transport_items ?? null,
+    transport_items: isSet(changes.ticket_price)
+      ? withTicketsLine(transportItems, ticketsCost(values, Number(changes.ticket_price)))
+      : transportItems,
     product_items: looseProducts ? null : values.product_items ?? null,
   };
   return { ...next, transportation_cost: transportCostOf(next), products_price: productsCostOf(next) };

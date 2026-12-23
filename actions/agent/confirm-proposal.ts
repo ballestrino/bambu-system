@@ -1,18 +1,13 @@
 "use server";
 
-import { createBudget } from "@/actions/budgets/create-budget";
-import { duplicateBudget } from "@/actions/budgets/duplicate-budget";
-import { updateBudget } from "@/actions/budgets/update-budget";
-import { publishOfficialBudget } from "@/actions/official-budgets/official-budget-actions";
 import { getAgentBudgetState } from "@/data/agent/budgets";
+import { executeBudgetProposal } from "@/lib/agent/budget-proposal-execute";
+import { executeCatalogProposal } from "@/lib/agent/catalog-proposal-execute";
 import { auditProposal, markProposalExpired } from "@/lib/agent/proposal-store";
 import {
   checkProposalPreconditions,
   describeConfirmOutcome,
-  getBudgetUrl,
-  getOfficialBudgetUrl,
   getProposalBudgetId,
-  PROPOSAL_STALE_MESSAGE,
   proposalSelect,
   serializeProposal,
   type AgentProposalKind,
@@ -22,85 +17,18 @@ import {
 import { executeTeamProposal } from "@/lib/agent/team-proposal-execute";
 import { executeVisitProposal } from "@/lib/agent/visit-proposal-execute";
 import { isVisitBatchKind } from "@/lib/agent/visit-proposals";
-import { BUDGET_CHANGED_MESSAGE } from "@/lib/budget-errors";
 import { db } from "@/lib/db";
 import { AdminAuthorizationError, requireAdminSession } from "@/lib/require-admin-session";
 import {
   agentProposalIdSchema,
+  isCatalogProposal,
   isTeamProposal,
   isVisitProposal,
   parseProposalPayload,
-  type ParsedBudgetProposal,
 } from "@/schemas/agent-proposals";
 import { visitSelectionSchema } from "@/schemas/agent-visit-proposals";
 
 type Outcome = { ok: true; result: ProposalResult } | { ok: false; error: string };
-
-const budgetResult = (
-  budget: { id: string; slug: string; name: string },
-  official: { id: string; currentVersion: number } | null = null
-): ProposalResult => ({
-  label: budget.name,
-  url: getBudgetUrl(budget.slug),
-  budgetId: budget.id,
-  slug: budget.slug,
-  officialBudgetId: official?.id ?? null,
-  officialVersion: official?.currentVersion ?? null,
-});
-
-// Sin mensaje (o con el "error" genérico que devolvían antes las acciones de presupuestos) se usa el
-// de cada tipo. El compare-and-set de updateBudget se informa como propuesta
-// vieja.
-const failure = (error: string | undefined, fallback: string): Outcome => ({
-  ok: false,
-  error: error === BUDGET_CHANGED_MESSAGE ? PROPOSAL_STALE_MESSAGE : !error || error === "error" ? fallback : error,
-});
-
-// Las cuatro escrituras son las acciones existentes, con sus propios chequeos
-// de sesión y validación: la propuesta nunca escribe por su cuenta.
-const execute = async (proposal: ParsedBudgetProposal, summary: ProposalSummary): Promise<Outcome> => {
-  switch (proposal.kind) {
-    case "CREATE_BUDGET": {
-      const result = await createBudget(proposal.payload.values);
-      return result.budget
-        ? { ok: true, result: budgetResult(result.budget) }
-        : failure(result.error, "No se pudo crear el presupuesto.");
-    }
-    case "UPDATE_BUDGET": {
-      // expectedUpdatedAt cierra la carrera entre la re-validación y la
-      // escritura: otra propuesta o un guardado a mano en el medio la frenan.
-      const { budgetId, newSlug, values, baseUpdatedAt } = proposal.payload;
-      const result = await updateBudget(budgetId, newSlug, values, { expectedUpdatedAt: baseUpdatedAt });
-      return result.budget
-        ? { ok: true, result: budgetResult(result.budget, result.budget.officialBudget) }
-        : failure(result.error, "No se pudo guardar el presupuesto.");
-    }
-    case "DUPLICATE_BUDGET": {
-      const result = await duplicateBudget(proposal.payload.budgetId);
-      return result.budget
-        ? { ok: true, result: budgetResult(result.budget) }
-        : failure(result.error, "No se pudo duplicar el presupuesto.");
-    }
-    case "PUBLISH_OFFICIAL_BUDGET": {
-      const { sourceBudgetId } = proposal.payload;
-      const result = await publishOfficialBudget({ sourceBudgetId });
-      if (!result.officialBudgetId) {
-        return failure(result.error, "No se pudo publicar el presupuesto oficial.");
-      }
-      return {
-        ok: true,
-        result: {
-          label: `${summary.name} (oficial)`,
-          url: getOfficialBudgetUrl(result.officialBudgetId),
-          budgetId: sourceBudgetId,
-          slug: summary.slug,
-          officialBudgetId: result.officialBudgetId,
-          officialVersion: result.version ?? null,
-        },
-      };
-    }
-  }
-};
 
 // Re-valida el payload guardado y las precondiciones contra una lectura
 // fresca antes de ejecutar. Un error inesperado deja la propuesta FAILED.
@@ -116,16 +44,17 @@ const runClaimed = async (
     }
     if (isVisitProposal(proposal)) return await executeVisitProposal(proposal, visitIndexes);
     if (isTeamProposal(proposal)) return await executeTeamProposal(proposal, { actorId, conversationId: stored.conversationId });
+    if (isCatalogProposal(proposal)) return await executeCatalogProposal(proposal);
     const budgetId = getProposalBudgetId(proposal);
     const state = budgetId ? await getAgentBudgetState(budgetId) : null;
     const blocked = checkProposalPreconditions(proposal, state);
     if (blocked) return { ok: false, error: blocked };
-    return await execute(proposal, stored.summary as ProposalSummary);
+    return await executeBudgetProposal(proposal, stored.summary as ProposalSummary);
   } catch (error) {
     console.error("Agent proposal execution failed:", error);
     return {
       ok: false,
-      error: "No se pudo completar la propuesta: revisá el presupuesto, la visita o la memoria y pedile al asistente una nueva.",
+      error: "No se pudo completar la propuesta: revisá el presupuesto, la visita, la memoria o el producto y pedile al asistente una nueva.",
     };
   }
 };

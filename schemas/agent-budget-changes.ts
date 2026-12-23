@@ -79,7 +79,12 @@ export const budgetChangesSchema = z.object({
   incidence_enabled: z.boolean().nullable().describe(`Solo si piden habilitar o quitar la incidencia`),
   company_enabled: z.boolean().nullable().describe(`Solo si piden habilitar o quitar los aportes patronales`),
   personal_enabled: z.boolean().nullable().describe(`Solo si piden habilitar o quitar los aportes personales`),
-  estimateTransport: z.boolean().nullable().describe("true recalcula el transporte: visitas del mes x empleadas x $ 52"),
+  ticket_price: z
+    .number()
+    .positive()
+    .nullable()
+    .describe("Precio de un boleto en $: pone la línea Boletos con los viajes del mes de todo el equipo x este precio, sin tocar las otras de transporte"),
+  estimateTransport: z.boolean().nullable().describe("true vuelve al transporte estimado en un solo monto, con el boleto a $ 52"),
   estimateProducts: z
     .boolean()
     .nullable()

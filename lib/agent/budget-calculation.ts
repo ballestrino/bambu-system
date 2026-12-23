@@ -97,6 +97,10 @@ const CONTRIBUTIONS = [
   ["personal_enabled", "personal_contribution"],
 ] as const;
 
+// Pedidos que no son un campo del presupuesto: los resuelven agent-pricing.ts
+// y syncLineCosts.
+const NOT_FIELDS = new Set(["roundPrice", "calculateBse", "calculateIrae", "ticket_price"]);
+
 // Aplica cambios como el formulario, que recalcula solo el precio final. Un
 // aporte habilitado con 0 % toma el default y el estimado de productos va en
 // múltiplos de $ 500 (roundPrice es de agent-pricing.ts). changedFields
@@ -105,7 +109,7 @@ export const applyBudgetChanges = (values: BudgetFormValues, changes: AgentBudge
   const { estimateTransport, estimateProducts, price_margin: priceMargin, ...fields } = changes;
   let next: BudgetFormValues = { ...values };
   Object.entries(fields).forEach(([key, value]) => {
-    if (key === "roundPrice" || key === "calculateBse" || key === "calculateIrae" || value === undefined || value === null) return;
+    if (NOT_FIELDS.has(key) || value === undefined || value === null) return;
     (next as Record<string, unknown>)[key] = value;
   });
   CONTRIBUTIONS.forEach(([enabledKey, percentKey]) => {

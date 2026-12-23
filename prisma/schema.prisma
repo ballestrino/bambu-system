@@ -1281,6 +1281,8 @@ enum AgentProposalKind {
   UPDATE_VISITS
   SAVE_MEMORY
   CHANGE_INSTRUCTIONS
+  SAVE_PRODUCT
+  SAVE_PACKAGE
 }
 
 enum AgentProposalStatus {

@@ -84,7 +84,9 @@ export const formatProposalsForPrompt = (proposals: ProposalPromptItem[]) =>
               ? "la memoria con searchMemory"
               : kind === "CHANGE_INSTRUCTIONS"
                 ? `"Instrucciones del equipo"`
-                : "el presupuesto";
+                : kind === "SAVE_PRODUCT" || kind === "SAVE_PACKAGE"
+                  ? "el catálogo con searchProducts"
+                  : "el presupuesto";
       if (unknownOutcome) return `${line} (se cortó mientras se ejecutaba: revisá ${target} antes de proponerla de nuevo).`;
       if (status === "CONFIRMED" && result) {
         return `${line}. Quedó en ${result.url}${describeSaved(summary.after)}.${describeSkipped(proposal)}`;

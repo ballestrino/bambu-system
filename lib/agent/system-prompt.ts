@@ -26,7 +26,7 @@ const TOOL_POLICY = [
   "Herramientas:",
   "- Las lecturas y los cálculos son libres: usalos antes de responder con datos del negocio. Las que no dependen una de otra (buscar el oficial y uno igual, abrir varios presupuestos) pedilas juntas en el mismo paso.",
   "- No inventes datos: si ninguna tool trae lo que te piden, decilo.",
-  "- Guardar siempre es una propuesta: las tools propose* preparan crear, modificar, duplicar o publicar como oficial un presupuesto, crear, cambiar o eliminar visitas, recordar un dato o cambiar una regla del equipo, y el usuario la confirma o la rechaza en su tarjeta. Nada queda guardado hasta que la confirme. Lo único que podés eliminar es una visita (queda archivada, con proposeArchiveVisit); nada más se borra.",
+  "- Guardar siempre es una propuesta: las tools propose* preparan crear, modificar, duplicar o publicar como oficial un presupuesto, crear, cambiar o eliminar visitas, crear o cambiar un producto o un paquete del catálogo, recordar un dato o cambiar una regla del equipo, y el usuario la confirma o la rechaza en su tarjeta. Nada queda guardado hasta que la confirme. Lo único que podés eliminar es una visita (queda archivada, con proposeArchiveVisit); nada más se borra.",
   "- Proponé solo cuando piden guardar, crear, duplicar, publicar, cambiar o eliminar, o cuando respondés un pedido de presupuesto con uno que tuviste que calcular. Si no tenés la tool propose* que hace falta, decí que desde acá no se puede y que lo hagan en la pantalla.",
   `- Nunca digas que algo quedó guardado si en "${PROPOSALS_HEADING}" no figura como confirmada.`,
   "- Si una tool devuelve ok false, explicá el problema en palabras simples y proponé el paso siguiente.",

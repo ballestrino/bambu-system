@@ -106,7 +106,7 @@ este documento describe lo que ya existe y se actualiza con cada feature.
   `searchOfficialBudgets`, `listOfficialBudgets`, `getOfficialBudget`,
   `searchBudgets`, `findMatchingBudgets` (reglas de precio), `getBudget`,
   `calculateBudget`, `solveForTargetPrice`, `compareBudgets` (ver "Tabla
-  comparativa"), `searchProducts` (ver "Líneas de un presupuesto"),
+  comparativa"), `searchProducts` (ver "Líneas de un presupuesto"), `convertNominalHour`,
   `getFinancialSnapshot`, `getFinancialTrend`, `getJobProfitability`,
   `getPayrollSummary`, `compareHoursSheet` (ver "Planillas de horas"),
   `queryOperations` (visitas del mes o de un `day`),
@@ -760,7 +760,19 @@ Feature 88. Los datos y el cálculo están en `docs/budget-lines.md`.
   tengan las mismas) ni da el precio de un pedido por correo.
 - `searchProducts` busca en el catálogo por palabras: hasta 5 paquetes y 15
   productos, con los nombres de `product_items` para copiarlos. Sus precios
-  (costo sin IVA) se pueden citar. El agente no cambia el catálogo.
+  (costo sin IVA) se pueden citar.
+- `ticket_price` pone o cambia solo la línea "Boletos" (viajes del mes × ese
+  precio), como "Calcular boletos" del Generador. Si piden calcularlos sin
+  decir el precio, el agente lo pregunta.
+- `convertNominalHour` pasa una hora de en mano a nominal o al revés
+  (`lib/nominal-rate.ts`). No lleva tarjeta.
+- `proposeSaveProduct` y `proposeSavePackage` crean o cambian un producto o un
+  paquete del catálogo (`lib/agent/catalog-proposals.ts`). En los dos, `null`
+  es sin cambio y `""` borra un texto. Un precio sin `priceIncludesIva` no se
+  propone: el agente pregunta si es con IVA o sin IVA. Al confirmar corren las
+  acciones de la página de Productos (`lib/agent/catalog-proposal-execute.ts`)
+  y, si alguien lo tocó desde la propuesta, no se pisa. Archivar un producto y
+  borrar un paquete se hacen en la página.
 - Costo: unos 1.850 caracteres más en cada una de las cinco tools con
   `changes`; en total, unos 9.900 (cerca de 3.000 tokens, estimados a 3,3
   caracteres por token) por paso en General y en Presupuestos, casi siempre en
