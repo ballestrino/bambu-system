@@ -4,7 +4,6 @@ import {
   formatBudgetNumber,
 } from "@/components/budgets/create-budget/budget-summary-model";
 import type { GeneratorBudgetListItem } from "@/components/budgets/interfaces/generator-budget";
-import { calculateEffectiveVisits } from "@/lib/budget-calculations";
 import {
   DEFAULT_MARGIN_THRESHOLDS,
   formatMarginPercent,
@@ -12,6 +11,7 @@ import {
   marginWarning,
   type MarginThresholds,
 } from "@/lib/budget-margin-level";
+import { listTeamLines, teamMonthlyHours, teamPeople } from "@/lib/budget-team";
 
 type ListOption = GeneratorBudgetListItem["budgetOptions"][number];
 
@@ -26,6 +26,15 @@ const serviceLabel = (option: ListOption) => {
   }
   if (option.visit_type === "month") return `${formatBudgetNumber(option.visits)} por mes · ${formatBudgetNumber(option.hours_per_visit)} hs`;
   return `${formatBudgetNumber(option.visits)} días al mes · ${formatBudgetNumber(option.hours_per_visit)} hs`;
+};
+
+// Frecuencia y horas son las del equipo principal: si hay más líneas, se
+// nombra la primera. "3 personas · con Vidriero y 1 más"
+const peopleLabel = (option: ListOption) => {
+  const people = teamPeople(option);
+  const [first, ...others] = listTeamLines(option).filter((line) => !line.isMain);
+  const added = first ? ` · con ${first.role}${others.length ? ` y ${others.length} más` : ""}` : "";
+  return `${people} ${people === 1 ? "persona" : "personas"}${added}`;
 };
 
 // Los porcentajes guardados de una opción: margen sobre precio (el que se
@@ -53,7 +62,7 @@ export const buildBudgetRow = (budget: GeneratorBudgetListItem, thresholds: Marg
   const options = budget.budgetOptions ?? [];
   const base = options.find((option) => !option.has_products) ?? options[0];
   const withProducts = options.find((option) => option.has_products);
-  const hours = base ? calculateEffectiveVisits(base.visits, base.visit_type) * base.hours_per_visit * base.employees : 0;
+  const hours = base ? teamMonthlyHours(base) : 0;
 
   return {
     categories: budget.budgetCategory ?? [],
@@ -64,7 +73,7 @@ export const buildBudgetRow = (budget: GeneratorBudgetListItem, thresholds: Marg
     productsMargin: withProducts && withProducts !== base ? optionMargin(withProducts, thresholds) : null,
     name: budget.name,
     official: budget.officialBudget ?? null,
-    people: base ? `${base.employees} ${base.employees === 1 ? "persona" : "personas"}` : "",
+    people: base ? peopleLabel(base) : "",
     price: base ? formatBudgetMoney(netPrice(base)) : "—",
     productsPrice: withProducts && withProducts !== base ? formatBudgetMoney(netPrice(withProducts)) : null,
     service: base ? serviceLabel(base) : "Sin opciones",

@@ -178,6 +178,8 @@ export const NominalHourSelector = ({
                 <FormControl>
                     <Input
                         type="number"
+                        className="h-11"
+                        inputMode="decimal"
                         value={value || ""}
                         onChange={(e) => onChange(parseFloat(e.target.value) || 0)}
                     />
@@ -189,6 +191,8 @@ export const NominalHourSelector = ({
                             type="button"
                             variant="outline"
                             size="icon"
+                            className="size-11"
+                            aria-label="Guardar esta hora nominal"
                             title="Guardar como valor por defecto"
                             disabled={!value || value <= 0 || savedOptions.some(opt => opt.value === value)}
                         >

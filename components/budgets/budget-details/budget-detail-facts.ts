@@ -20,7 +20,8 @@ import type { BudgetFormValues } from "@/schemas/BudgetSchema";
 
 export const percentLabel = (value: unknown) => `${formatBudgetNumber(Number(value) || 0, 3)}%`;
 
-export const statsFromValues = (values: BudgetFormValues): DetailStats => ({
+export const statsFromValues = (values: BudgetFormValues): DetailStats & { addedLines: number } => ({
+  addedLines: listTeamLines(values).length - 1,
   visitsHint: `${formatVisits(Number(values.visits) || 0, values.visit_type)} · ${formatBudgetNumber(Number(values.hours_per_visit) || 0)} hs`,
   people: teamPeople(values),
   nominalHour: Number(values.nominal_hour) || 0,
@@ -41,7 +42,7 @@ export const serviceFactsFromValues = (values: BudgetFormValues, productsValues:
     { label: "Horas por visita", value: `${formatBudgetNumber(Number(values.hours_per_visit) || 0)} hs` },
     { label: "Empleados", value: String(Number(values.employees) || 0) },
     { label: "Hora nominal", value: formatBudgetMoney(Number(values.nominal_hour) || 0) },
-    ...addedTeam.map((line) => ({ label: "También en el equipo", value: teamLineText(line) })),
+    ...addedTeam.map((line, index) => ({ label: `Equipo, línea ${index + 2}`, value: teamLineText(line) })),
     { label: "Transporte", value: `${formatBudgetMoney(Number(values.transportation_cost) || 0)} por mes${transportLines ? ` · ${transportLines}` : ""}` },
     {
       label: "Gastos generales",
