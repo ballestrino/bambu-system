@@ -51,7 +51,7 @@ export const BudgetsTable = ({ budgets }: { budgets: GeneratorBudgetListItem[] }
               </td>
               <td className="px-3 py-3 text-[13.5px] whitespace-nowrap text-ops-text-muted">
                 {row.service}
-                <span className="mt-0.5 block text-[12.5px]">{row.people}</span>
+                <span className="mt-0.5 block max-w-[240px] truncate text-[12.5px]" title={row.people}>{row.people}</span>
               </td>
               <td className="px-3 py-3 text-right whitespace-nowrap tabular-nums">
                 <span className="font-semibold text-ops-text">{row.price}</span>

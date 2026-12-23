@@ -19,8 +19,18 @@ const Stat = ({ icon: Icon, label, value, hint }: { icon: LucideIcon; label: str
   </div>
 );
 
+type BudgetDetailStatsProps = {
+  base: DetailOption;
+  // addedLines: las líneas sumadas al equipo principal, que no entran en la
+  // frecuencia ni en la hora nominal de stats.
+  stats: DetailStats & { addedLines?: number };
+  withIva: boolean;
+};
+
+const addedLinesHint = (added = 0) => (added > 0 ? ` + ${added} ${added === 1 ? "línea" : "líneas"} de equipo` : "");
+
 // Los cuatro números del servicio solo: precio, precio hora, horas y equipo.
-export const BudgetDetailStats = ({ base, stats, withIva }: { base: DetailOption; stats: DetailStats; withIva: boolean }) => (
+export const BudgetDetailStats = ({ base, stats, withIva }: BudgetDetailStatsProps) => (
   <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-3">
     <Stat
       hint="servicio sin productos"
@@ -34,9 +44,9 @@ export const BudgetDetailStats = ({ base, stats, withIva }: { base: DetailOption
       label="Precio hora"
       value={`$ ${formatBudgetDecimal(base.hourly)}`}
     />
-    <Stat hint={stats.visitsHint} icon={CalendarDays} label="Horas al mes" value={`${formatBudgetNumber(base.totalHours, 1)} hs`} />
+    <Stat hint={`${stats.visitsHint}${addedLinesHint(stats.addedLines)}`} icon={CalendarDays} label="Horas al mes" value={`${formatBudgetNumber(base.totalHours, 1)} hs`} />
     <Stat
-      hint={`hora nominal ${formatBudgetMoney(stats.nominalHour)}`}
+      hint={`${stats.addedLines ? "equipo principal: " : ""}hora nominal ${formatBudgetMoney(stats.nominalHour)}`}
       icon={Users}
       label="Equipo"
       value={`${stats.people} ${stats.people === 1 ? "persona" : "personas"}`}
