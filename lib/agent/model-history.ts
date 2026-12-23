@@ -9,7 +9,7 @@ import { getModelVendor } from "@/lib/ai/model-spec";
 // historial append-only: el prompt lleva el estado vivo de las propuestas, las
 // salidas propose* se reescriben (withLiveProposals), las imágenes viejas
 // pasan a ser un aviso y la ventana es de 24 mensajes. Un bloque reenviado
-// sobre un historial cambiado da 400 en las cuentas nuevas, así que a Claude
+// sobre un historial cambiado da 400 (en todas las cuentas desde 5.6), así que a Claude
 // no se le reenvía el pensamiento de turnos anteriores (el texto y las tools
 // sí). Dentro del turno el SDK sí lo reenvía entre pasos: ahí el historial no
 // cambia. Con drop_block (lib/ai/call-settings.ts) un bloque que igual no

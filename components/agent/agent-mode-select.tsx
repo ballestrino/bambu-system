@@ -6,7 +6,6 @@ import {
   FALLBACK_MODE_OPTIONS,
   choiceMissingKey,
   choiceOptions,
-  choicesByVendor,
   findModeOption,
   formatChoiceEstimate,
   formatEstimate,
@@ -23,11 +22,10 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuLabel,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
-  MODEL_VENDOR_LABELS,
+  AGENT_MODEL_CHOICES,
   defaultModeForChoice,
   findModelChoice,
   type AgentModelChoice,
@@ -58,7 +56,6 @@ export function AgentModeSelect({
   const efforts = choiceOptions(activeChoice, options);
   const activeEstimate = formatEstimate(active.estimatedCostUsd);
   const effortLabel = REASONING_LABELS[active.reasoning];
-  const vendors = choicesByVendor();
 
   const renderChoice = (choice: AgentModelChoice) => {
     const choiceModes = choiceOptions(choice, options);
@@ -92,11 +89,8 @@ export function AgentModeSelect({
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent side="top" align="start" sideOffset={10} className={cn(contentClass, "w-[290px] sm:w-[360px]")}>
-          <DropdownMenuLabel className={sectionLabelClass}>{MODEL_VENDOR_LABELS.anthropic}</DropdownMenuLabel>
-          {vendors.anthropic.map(renderChoice)}
-          <DropdownMenuSeparator />
-          <DropdownMenuLabel className={sectionLabelClass}>{MODEL_VENDOR_LABELS.openai}</DropdownMenuLabel>
-          {vendors.openai.map(renderChoice)}
+          <DropdownMenuLabel className={sectionLabelClass}>Claude (Anthropic)</DropdownMenuLabel>
+          {AGENT_MODEL_CHOICES.map(renderChoice)}
           {footer}
         </DropdownMenuContent>
       </DropdownMenu>

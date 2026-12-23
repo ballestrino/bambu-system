@@ -1,7 +1,8 @@
 // Modos del agente: cada uno es un modelo con un esfuerzo de razonamiento.
 // Módulo puro: lo usan la UI, la ruta y los checks, así que no importa el SDK.
-// Bajo, Medio y Alto son los modos de OpenAI de antes (los nombres quedan por
-// el historial); los de Claude se nombran por modelo y esfuerzo.
+// Bajo, Medio y Alto son los modos de OpenAI: ya no se ofrecen en el selector
+// (lib/ai/model-choices.ts) y quedan por el historial. Los de Claude se nombran
+// por modelo y esfuerzo.
 export const AGENT_MODE_IDS = [
   "bajo",
   "medio",
@@ -55,8 +56,8 @@ export const DEFAULT_MODE_SPECS: Record<AgentMode, ModeDefaults> = {
   alto: { modelId: "gpt-6.1-sol", reasoning: "medium" },
   haiku_high: { modelId: "claude-haiku-5-5", reasoning: "high" },
   haiku_xhigh: { modelId: "claude-haiku-5-5", reasoning: "xhigh" },
-  sonnet_high: { modelId: "claude-sonnet-5-5", reasoning: "high" },
-  opus_medium: { modelId: "claude-opus-5-5", reasoning: "medium" },
+  sonnet_high: { modelId: "claude-sonnet-5-6", reasoning: "high" },
+  opus_medium: { modelId: "claude-opus-5-6", reasoning: "medium" },
 };
 
 // Los nombres de antes de elegir modelo y esfuerzo. Los mensajes y consumos
@@ -71,14 +72,14 @@ export const DEFAULT_AGENT_MODE: AgentMode = "haiku_high";
 
 export const RECOMMENDED_AGENT_MODE: AgentMode = "haiku_high";
 
-// Todos los modos registrados siguen activos.
+// Lo que puede nombrar el historial, incluidos los modos de OpenAI.
 export type RecordedAgentMode = AgentMode;
 
-// El título de la conversación es una tarea chica: Luna 6 con razonamiento
+// El título de la conversación es una tarea chica: Haiku 5.5 con razonamiento
 // medio alcanza. Los turnos y los correos van con el modo elegido.
 // Corre con after(), así que no demora la respuesta.
 export const TITLE_MODEL_SPEC: ModeDefaults = {
-  modelId: "gpt-6-luna",
+  modelId: "claude-haiku-5-5",
   reasoning: "medium",
 };
 

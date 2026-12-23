@@ -1,10 +1,10 @@
 import type { AgentSettings } from "@/components/agent/types";
 import {
-  AGENT_MODEL_CHOICES,
+  SELECTABLE_MODE_IDS,
   isRecommendedMode,
   type AgentModelChoice,
 } from "@/lib/ai/model-choices";
-import { AGENT_MODE_IDS, DEFAULT_MODE_SPECS, type AgentMode } from "@/lib/ai/modes";
+import { DEFAULT_MODE_SPECS, type AgentMode } from "@/lib/ai/modes";
 import { formatUsd } from "@/lib/ai/pricing";
 
 // Las opciones del selector de modelo y esfuerzo, con lo que resuelve el
@@ -19,7 +19,7 @@ const toFallbackOption = (id: AgentMode): ModeOption => ({
   estimatedCostUsd: null,
 });
 
-export const FALLBACK_MODE_OPTIONS = AGENT_MODE_IDS.map(toFallbackOption);
+export const FALLBACK_MODE_OPTIONS = SELECTABLE_MODE_IDS.map(toFallbackOption);
 
 export const findModeOption = (options: ModeOption[], mode: AgentMode) =>
   options.find((option) => option.id === mode) ?? toFallbackOption(mode);
@@ -43,8 +43,3 @@ export const formatChoiceEstimate = (options: ModeOption[]) => {
 // Un modelo se puede elegir si alguno de sus esfuerzos tiene clave.
 export const choiceMissingKey = (options: ModeOption[]) =>
   options.every((option) => option.missingKey) ? options[0]?.missingKey ?? null : null;
-
-export const choicesByVendor = () => ({
-  anthropic: AGENT_MODEL_CHOICES.filter((choice) => choice.vendor === "anthropic"),
-  openai: AGENT_MODEL_CHOICES.filter((choice) => choice.vendor === "openai"),
-});

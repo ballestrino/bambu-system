@@ -8,7 +8,7 @@ import { getAiSafetyIdentifier } from "@/lib/ai/safety-identifier";
 
 type AnthropicEffort = NonNullable<AnthropicLanguageModelOptions["effort"]>;
 
-// Claude no apaga el razonamiento (Opus 5.5 y Sonnet 5.5 rechazan
+// Claude no apaga el razonamiento (Opus y Sonnet 5.5 y 5.6 rechazan
 // "disabled"): sin razonamiento es el esfuerzo más bajo.
 const ANTHROPIC_EFFORT: Record<AgentReasoning, AnthropicEffort | undefined> = {
   "provider-default": undefined,
@@ -20,10 +20,10 @@ const ANTHROPIC_EFFORT: Record<AgentReasoning, AnthropicEffort | undefined> = {
   xhigh: "xhigh",
 };
 
-// Opus 5.5 y Sonnet 5.5 tienen safeguards que pueden cortar con "refusal":
+// Opus y Sonnet 5.5 y 5.6 tienen safeguards que pueden cortar con "refusal":
 // "default" reintenta en otro modelo dentro de la misma llamada. Haiku 5.5 no
 // tiene fallback del lado del servidor.
-const supportsServerFallback = (modelId: string) => /claude-(opus|sonnet)-5-5/.test(modelId);
+const supportsServerFallback = (modelId: string) => /claude-(opus|sonnet)-5-[56]/.test(modelId);
 
 const buildAnthropicOptions = (spec: ModelSpec, actorId: string) => {
   const effort = ANTHROPIC_EFFORT[spec.reasoning];

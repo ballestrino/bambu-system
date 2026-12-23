@@ -9,15 +9,28 @@ export type ModelPrice = {
   outputPerMillion: number;
 };
 
+// Los 5.5 (quedan para AI_MODEL_*) y los 5.6 cuestan lo mismo.
+const CLAUDE_SONNET_PRICE: ModelPrice = {
+  inputPerMillion: 2,
+  cachedInputPerMillion: 0.1,
+  cacheWritePerMillion: 2.5,
+  outputPerMillion: 10,
+};
+const CLAUDE_OPUS_PRICE: ModelPrice = {
+  inputPerMillion: 4,
+  cachedInputPerMillion: 0.2,
+  cacheWritePerMillion: 5,
+  outputPerMillion: 20,
+};
+
 // Tier Standard y contexto corto de OpenAI, tomados de
 // https://developers.openai.com/api/docs/pricing (gpt-6 el 2026-09-23,
 // gpt-5.6 el 2026-09-18). La escritura de caché se cobra 1,25 veces la
 // entrada. Por encima de 272K tokens de entrada OpenAI cobra el doble de
 // entrada y 1,5 veces la salida; no se modela porque el agente recorta el
 // historial muy por debajo de ese tope.
-// gpt-5.6 queda para volver a un modo con AI_MODEL_*. El precio de
-// gpt-5.6-sol es promocional "at least through November 21, 2026": si
-// cambia, actualizar la tabla o fijarlo con AI_PRICE_GPT_5_6_SOL.
+// gpt-5.6 queda para AI_MODEL_*. El precio de gpt-5.6-sol es promocional "at
+// least through November 21, 2026": si cambia, AI_PRICE_GPT_5_6_SOL.
 export const MODEL_PRICES: Readonly<Record<string, ModelPrice>> = {
   // https://developers.openai.com/api/docs/models/gpt-6.1-sol (2026-09-29).
   "gpt-6.1-sol": {
@@ -58,28 +71,19 @@ export const MODEL_PRICES: Readonly<Record<string, ModelPrice>> = {
   },
   // Claude, de https://platform.claude.com/docs/en/about-claude/pricing
   // (2026-10-09). La escritura es la de 5 minutos (1,25 veces la entrada), la
-  // que usa el agente. Opus 5.5 y Sonnet 5.5 leen de caché a 0,05 veces la
-  // entrada, Haiku 5.5 a 0,1. Haiku 5.5 cobra 5 veces más con prompts de más
-  // de 100K tokens; no se modela porque el agente recorta el historial muy por
-  // debajo.
+  // que usa el agente. Opus y Sonnet leen de caché a 0,05 veces la entrada,
+  // Haiku 5.5 a 0,1 y cobra 5 veces más con prompts de más de 100K tokens; no
+  // se modela porque el agente recorta el historial muy por debajo.
   "claude-haiku-5-5": {
     inputPerMillion: 0.1,
     cachedInputPerMillion: 0.01,
     cacheWritePerMillion: 0.125,
     outputPerMillion: 0.5,
   },
-  "claude-sonnet-5-5": {
-    inputPerMillion: 2,
-    cachedInputPerMillion: 0.1,
-    cacheWritePerMillion: 2.5,
-    outputPerMillion: 10,
-  },
-  "claude-opus-5-5": {
-    inputPerMillion: 4,
-    cachedInputPerMillion: 0.2,
-    cacheWritePerMillion: 5,
-    outputPerMillion: 20,
-  },
+  "claude-sonnet-5-5": CLAUDE_SONNET_PRICE,
+  "claude-sonnet-5-6": CLAUDE_SONNET_PRICE,
+  "claude-opus-5-5": CLAUDE_OPUS_PRICE,
+  "claude-opus-5-6": CLAUDE_OPUS_PRICE,
 };
 
 export type UsageCost = { costUsd: number | null; priced: boolean };

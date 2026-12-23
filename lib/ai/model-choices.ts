@@ -1,12 +1,10 @@
 import { RECOMMENDED_AGENT_MODE, type AgentMode } from "@/lib/ai/modes";
 
 // El selector del composer: primero el modelo y después el esfuerzo, entre los
-// que ofrece ese modelo. Cada par modelo y esfuerzo es un modo. Puro.
-export type ModelVendor = "anthropic" | "openai";
-
+// que ofrece ese modelo. Cada par modelo y esfuerzo es un modo. Solo Claude: los
+// modos de OpenAI quedan para el historial. Puro.
 export type AgentModelChoice = {
   id: string;
-  vendor: ModelVendor;
   label: string;
   description: string;
   // Del más barato al más caro; el primero es el que se elige al cambiar de
@@ -17,45 +15,27 @@ export type AgentModelChoice = {
 export const AGENT_MODEL_CHOICES: readonly AgentModelChoice[] = [
   {
     id: "haiku-5.5",
-    vendor: "anthropic",
     label: "Haiku 5.5",
     description: "Rápido y económico. El recomendado para el día a día.",
     modes: ["haiku_high", "haiku_xhigh"],
   },
   {
-    id: "sonnet-5.5",
-    vendor: "anthropic",
-    label: "Sonnet 5.5",
+    id: "sonnet-5.6",
+    label: "Sonnet 5.6",
     description: "Más criterio para correos y presupuestos complejos.",
     modes: ["sonnet_high"],
   },
   {
-    id: "opus-5.5",
-    vendor: "anthropic",
-    label: "Opus 5.5",
+    id: "opus-5.6",
+    label: "Opus 5.6",
     description: "El más capaz de Claude, para análisis exigentes.",
     modes: ["opus_medium"],
   },
-  {
-    id: "luna-6",
-    vendor: "openai",
-    label: "Luna 6",
-    description: "Económico y razona a fondo.",
-    modes: ["bajo"],
-  },
-  {
-    id: "sol-6.1",
-    vendor: "openai",
-    label: "Sol 6.1",
-    description: "Para tareas más exigentes.",
-    modes: ["medio", "alto"],
-  },
 ];
 
-export const MODEL_VENDOR_LABELS: Record<ModelVendor, string> = {
-  anthropic: "Claude (Anthropic)",
-  openai: "ChatGPT (OpenAI)",
-};
+export const SELECTABLE_MODE_IDS = AGENT_MODEL_CHOICES.flatMap((choice) => choice.modes);
+
+export const isSelectableMode = (mode: AgentMode) => SELECTABLE_MODE_IDS.includes(mode);
 
 export const findModelChoice = (mode: AgentMode) =>
   AGENT_MODEL_CHOICES.find((choice) => choice.modes.includes(mode)) ?? AGENT_MODEL_CHOICES[0];

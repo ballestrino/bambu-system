@@ -4,7 +4,7 @@ import { join } from "node:path";
 
 import { fromDbAgentMode, fromDbRecordedMode, toDbAgentMode } from "../lib/agent/conversation-mode";
 import { formatModelLabel, formatUsageLine } from "../lib/agent/usage-format";
-import { AGENT_MODEL_CHOICES } from "../lib/ai/model-choices";
+import { SELECTABLE_MODE_IDS } from "../lib/ai/model-choices";
 import {
   AGENT_MODE_IDS,
   DEFAULT_MODE_SPECS,
@@ -16,11 +16,11 @@ import { agentChatRequestSchema } from "../schemas/agent";
 
 // Imported by check-ai-gateway.ts.
 
-// --- Seven active modes: the three OpenAI ones and four Claude ones, each a
-// model with an effort. Every mode belongs to exactly one model choice.
+// --- Seven modes: four Claude ones in the picker and the three OpenAI ones,
+// kept for history. Each is a model with an effort.
 assert.deepEqual(AGENT_MODE_IDS, ["bajo", "medio", "alto", "haiku_high", "haiku_xhigh", "sonnet_high", "opus_medium"]);
 assert.deepEqual(Object.keys(DEFAULT_MODE_SPECS), [...AGENT_MODE_IDS]);
-assert.deepEqual(AGENT_MODEL_CHOICES.flatMap((choice) => choice.modes).sort(), [...AGENT_MODE_IDS].sort());
+assert.deepEqual([...SELECTABLE_MODE_IDS], ["haiku_high", "haiku_xhigh", "sonnet_high", "opus_medium"]);
 assert.deepEqual(resolveModelSpec("bajo", {}), {
   mode: "bajo", provider: "openai", modelId: "gpt-6-luna", reasoning: "xhigh",
 });
@@ -30,15 +30,15 @@ assert.deepEqual(resolveModelSpec("medio", {}), {
 assert.deepEqual(resolveModelSpec("alto", {}), {
   mode: "alto", provider: "openai", modelId: "gpt-6.1-sol", reasoning: "medium",
 });
-// Haiku 5.5 Alto is the default once Anthropic has a key; without it, Bajo,
-// so a new conversation does not fail. AI_DEFAULT_MODE always wins.
+// Haiku 5.5 Alto is the default, with or without keys. AI_DEFAULT_MODE wins
+// unless it names an OpenAI mode, which the picker no longer offers.
 assert.equal(resolveDefaultMode({ ANTHROPIC_API_KEY: "key" }), "haiku_high");
-assert.equal(resolveDefaultMode({ ANTHROPIC_API_KEY: " " }), "bajo");
+assert.equal(resolveDefaultMode({ ANTHROPIC_API_KEY: " " }), "haiku_high");
 assert.equal(resolveDefaultMode({ AI_PROVIDER: "gateway", AI_GATEWAY_API_KEY: "key" }), "haiku_high");
-assert.equal(resolveDefaultMode({ AI_DEFAULT_MODE: " Alto " }), "alto");
+assert.equal(resolveDefaultMode({ AI_DEFAULT_MODE: " Opus_Medium " }), "opus_medium");
 AGENT_MODE_IDS.forEach((mode) => {
   assert.equal(isAgentMode(mode), true);
-  assert.equal(resolveDefaultMode({ AI_DEFAULT_MODE: mode }), mode);
+  assert.equal(resolveDefaultMode({ AI_DEFAULT_MODE: mode }), SELECTABLE_MODE_IDS.includes(mode) ? mode : "haiku_high");
 });
 ["maximo", "retirado"].forEach((value) =>
   assert.throws(() => resolveDefaultMode({ AI_DEFAULT_MODE: value }), /AI_DEFAULT_MODE inválido/)
@@ -87,7 +87,7 @@ assert.equal(toDbAgentMode("bajo"), "BAJO");
 assert.equal(fromDbAgentMode("HAIKU_XHIGH"), "haiku_xhigh");
 assert.equal(toDbAgentMode("opus_medium"), "OPUS_MEDIUM");
 assert.deepEqual(AGENT_MODE_IDS.map(formatAgentModeLabel), [
-  "Luna 6 Extra alto", "Sol 6.1 Bajo", "Sol 6.1 Medio", "Haiku 5.5 Alto", "Haiku 5.5 Extra alto", "Sonnet 5.5 Alto", "Opus 5.5 Medio",
+  "Luna 6 Extra alto", "Sol 6.1 Bajo", "Sol 6.1 Medio", "Haiku 5.5 Alto", "Haiku 5.5 Extra alto", "Sonnet 5.6 Alto", "Opus 5.6 Medio",
 ]);
 // The Prisma enum keeps every mode that history can name.
 const dbModes = readFileSync(join(process.cwd(), "prisma/schema.prisma"), "utf8")
