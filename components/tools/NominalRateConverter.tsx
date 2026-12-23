@@ -5,29 +5,18 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { AlertCircle } from "lucide-react"
+import { DEFAULT_PERSONAL_PERCENT, nominalFromTakeHome, takeHomeFromNominal } from "@/lib/nominal-rate"
 
 export function NominalRateConverter() {
     const [liquidRate, setLiquidRate] = useState<string>("")
     const [nominalRate, setNominalRate] = useState<string>("")
-    const [taxRate, setTaxRate] = useState<string>("18.1")
+    const [taxRate, setTaxRate] = useState<string>(String(DEFAULT_PERSONAL_PERCENT))
 
-    const calculateNominal = (liquid: string, rate: string) => {
-        const liqVal = parseFloat(liquid)
-        const rateVal = parseFloat(rate)
-        if (!isNaN(liqVal) && !isNaN(rateVal) && rateVal < 100) {
-            return (liqVal / (1 - (rateVal / 100))).toFixed(2)
-        }
-        return ""
-    }
+    const calculateNominal = (liquid: string, rate: string) =>
+        nominalFromTakeHome(parseFloat(liquid), parseFloat(rate))?.toFixed(2) ?? ""
 
-    const calculateLiquid = (nominal: string, rate: string) => {
-        const nomVal = parseFloat(nominal)
-        const rateVal = parseFloat(rate)
-        if (!isNaN(nomVal) && !isNaN(rateVal)) {
-            return (nomVal * (1 - (rateVal / 100))).toFixed(2)
-        }
-        return ""
-    }
+    const calculateLiquid = (nominal: string, rate: string) =>
+        takeHomeFromNominal(parseFloat(nominal), parseFloat(rate))?.toFixed(2) ?? ""
 
     const handleLiquidChange = (value: string) => {
         setLiquidRate(value)

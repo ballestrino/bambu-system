@@ -4,6 +4,7 @@ import { useRef } from "react";
 import { useFormContext } from "react-hook-form";
 import { Clock3, Trash2 } from "lucide-react";
 
+import { NominalConverterButton } from "@/components/budgets/common/nominal-converter-button";
 import { formatBudgetNumber } from "@/components/budgets/create-budget/budget-summary-model";
 import { CreatorAffixInput, CreatorField, creatorInputClass } from "@/components/budgets/create-budget/creator-ui";
 import { PeopleStepper } from "@/components/budgets/create-budget/team/people-stepper";
@@ -100,16 +101,24 @@ export const TeamLineCard = ({ index, line, onRemove, value }: TeamLineCardProps
           />
         </CreatorField>
         <CreatorField className="max-sm:col-span-2" error={nominalError} htmlFor={`${id}-nominal`} label="Hora nominal">
-          <CreatorAffixInput
-            aria-invalid={Boolean(nominalError)}
-            id={`${id}-nominal`}
-            inputMode="decimal"
-            min={0}
-            prefix="$"
-            step="0.01"
-            type="number"
-            {...register(`team.${index}.nominal_hour`, { valueAsNumber: true })}
-          />
+          <div className="flex gap-2">
+            <CreatorAffixInput
+              aria-invalid={Boolean(nominalError)}
+              id={`${id}-nominal`}
+              inputMode="decimal"
+              min={0}
+              prefix="$"
+              step="0.01"
+              type="number"
+              wrapperClassName="flex-1"
+              {...register(`team.${index}.nominal_hour`, { valueAsNumber: true })}
+            />
+            <NominalConverterButton
+              label={`Hora nominal de ${name}`}
+              onApply={(nominal) => setValue(`team.${index}.nominal_hour`, nominal, { shouldDirty: true, shouldValidate: true })}
+              value={line.nominalHour}
+            />
+          </div>
         </CreatorField>
       </div>
       <TeamLineFrequency index={index} name={name} visitType={value.visit_type ?? null} />

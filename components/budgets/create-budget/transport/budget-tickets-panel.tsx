@@ -2,6 +2,7 @@
 
 import { useId, useState, type KeyboardEvent } from "react";
 
+import { readNumberPreference, saveNumberPreference } from "@/components/budgets/common/number-preference";
 import { formatBudgetDecimal, formatBudgetNumber } from "@/components/budgets/create-budget/budget-summary-model";
 import {
   CreatorAffixInput,
@@ -9,7 +10,7 @@ import {
   creatorOutlineButtonClass,
   creatorPrimaryButtonClass,
 } from "@/components/budgets/create-budget/creator-ui";
-import { readTicketPrice, saveTicketPrice } from "@/components/budgets/create-budget/transport/ticket-price-preference";
+import { DEFAULT_TICKET_PRICE } from "@/lib/budget-tickets";
 
 type BudgetTicketsPanelProps = {
   onApply: (price: number) => void;
@@ -23,13 +24,13 @@ type BudgetTicketsPanelProps = {
 // "Calcular boletos" pide el precio y muestra la cuenta antes de cargarla.
 export const BudgetTicketsPanel = ({ costOf, note, onApply, onCancel, trips }: BudgetTicketsPanelProps) => {
   const id = useId();
-  const [text, setText] = useState(() => String(readTicketPrice()));
+  const [text, setText] = useState(() => String(readNumberPreference("ticketPrice", DEFAULT_TICKET_PRICE)));
   const price = Number(text);
   const isValid = text.trim() !== "" && price > 0;
 
   const apply = () => {
     if (!isValid) return;
-    saveTicketPrice(price);
+    saveNumberPreference("ticketPrice", price);
     onApply(price);
   };
   // Enter acá carga los boletos, no guarda el presupuesto.

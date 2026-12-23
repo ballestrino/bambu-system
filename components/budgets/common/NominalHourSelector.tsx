@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { NominalConverterButton } from "@/components/budgets/common/nominal-converter-button";
+import { saveNominalHourOptions, useNominalHourOptions, type SavedOption } from "@/components/budgets/common/nominal-hour-options";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import {
@@ -26,37 +28,7 @@ interface NominalHourSelectorProps {
     error?: string;
 }
 
-interface SavedOption {
-    name: string;
-    value: number;
-}
-
-const COOKIE_KEY = "nominal-hours-saved-options";
 const MAX_SAVED = 5;
-
-const normalizeSavedOption = (item: unknown): SavedOption | null => {
-    if (typeof item === "number") {
-        return { name: `Opción ($${item})`, value: item };
-    }
-
-    if (typeof item === "object" && item !== null) {
-        const candidate = item as { name?: unknown; value?: unknown };
-
-        if (typeof candidate.name === "string" && typeof candidate.value === "number") {
-            return { name: candidate.name, value: candidate.value };
-        }
-    }
-
-    return null;
-};
-
-const setSavedOptionsCookie = (value: string) => {
-    if (typeof document === "undefined") return;
-
-    const date = new Date();
-    date.setFullYear(date.getFullYear() + 1);
-    document.cookie = `${COOKIE_KEY}=${encodeURIComponent(value)}; path=/; expires=${date.toUTCString()}`;
-};
 
 export const NominalHourSelector = ({
     value,
@@ -64,40 +36,9 @@ export const NominalHourSelector = ({
     label = "Precio Hora Nominal",
     error
 }: NominalHourSelectorProps) => {
-    const [savedOptions, setSavedOptions] = useState<SavedOption[]>([]);
+    const savedOptions = useNominalHourOptions();
     const [isPopoverOpen, setIsPopoverOpen] = useState(false);
     const [newOptionName, setNewOptionName] = useState("");
-
-    useEffect(() => {
-        // Load saved options from cookies on mount
-        const loadOptions = () => {
-            if (typeof document === "undefined") return;
-
-            const match = document.cookie.match(new RegExp('(^| )' + COOKIE_KEY + '=([^;]+)'));
-            if (match) {
-                try {
-                    const parsed = JSON.parse(decodeURIComponent(match[2]));
-                    if (Array.isArray(parsed)) {
-                        // Handle backward compatibility or new format
-                        const normalized = parsed
-                            .map(normalizeSavedOption)
-                            .filter((item): item is SavedOption => item !== null);
-                        setSavedOptions(normalized);
-                    }
-                } catch (e) {
-                    console.error("Failed to parse saved nominal hours", e);
-                }
-            }
-        };
-
-        loadOptions();
-    }, []);
-
-    const saveToCookie = (options: SavedOption[]) => {
-        const stringified = JSON.stringify(options);
-        setSavedOptionsCookie(stringified);
-        setSavedOptions(options);
-    };
 
     const handleSaveCurrent = () => {
         if (!value || value <= 0) return;
@@ -120,7 +61,7 @@ export const NominalHourSelector = ({
             newOptions = newOptions.slice(0, MAX_SAVED);
         }
 
-        saveToCookie(newOptions);
+        saveNominalHourOptions(newOptions);
         toast.success("Valor guardado en preferencias");
         setIsPopoverOpen(false);
         setNewOptionName("");
@@ -129,7 +70,7 @@ export const NominalHourSelector = ({
     const handleDeleteOption = (e: React.MouseEvent, valToDelete: number) => {
         e.stopPropagation();
         const newOptions = savedOptions.filter(opt => opt.value !== valToDelete);
-        saveToCookie(newOptions);
+        saveNominalHourOptions(newOptions);
         toast.success("Opción eliminada");
     };
 
@@ -184,6 +125,8 @@ export const NominalHourSelector = ({
                         onChange={(e) => onChange(parseFloat(e.target.value) || 0)}
                     />
                 </FormControl>
+
+                <NominalConverterButton label={label} onApply={onChange} value={value} />
 
                 <Popover open={isPopoverOpen} onOpenChange={setIsPopoverOpen}>
                     <PopoverTrigger asChild>

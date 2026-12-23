@@ -8,6 +8,7 @@ import { calculateBudgetTotals, calculateEstimates } from "../lib/budget-calcula
 import { calculateCostFloor } from "../lib/budget-cost-floor";
 import { productsCostOf, readProductItems, readTransportItems, transportCostOf } from "../lib/budget-lines";
 import { buildBudgetOptionRows } from "../lib/budget-option-rows";
+import { nominalFromTakeHome, takeHomeFromNominal } from "../lib/nominal-rate";
 import { listTeamLines, readBudgetTeam, teamMonthlyHours, teamPeople } from "../lib/budget-team";
 import { BudgetSchema, DEFAULT_BUDGET_COST_SETTINGS, defaultBudgetValues, type BudgetFormValues } from "../schemas/BudgetSchema";
 
@@ -35,6 +36,14 @@ const base: BudgetFormValues = {
   assert.equal(totals.transport, 500);
   assert.equal(totals.products, 1000);
 });
+
+// La hora nominal desde lo que se cobra en mano, con los aportes de siempre y con otros.
+assert.equal(nominalFromTakeHome(180), 219.78);
+assert.equal(nominalFromTakeHome(180, 21.1), 228.14);
+assert.equal(takeHomeFromNominal(228.14, 21.1), 180);
+assert.equal(nominalFromTakeHome(180, 0), 180);
+[nominalFromTakeHome(NaN), nominalFromTakeHome(0), nominalFromTakeHome(180, 100), nominalFromTakeHome(180, NaN), takeHomeFromNominal(0)]
+  .forEach((value) => assert.equal(value, null));
 
 // 2. Equipo: vidriero 1 vez al mes 2 hs a $ 450 y supervisora con la frecuencia del servicio.
 const team = [
