@@ -4,85 +4,6 @@ Status: active
 
 ## Active Feature
 
-- 89 y 90 (2026-12-23), `blocked` hasta la misma salida a producción: precio
-  del boleto y conversor de en mano a nominal en el Generador (89); Panda con
-  `ticket_price`, `convertNominalHour`, `proposeSaveProduct` y
-  `proposeSavePackage` (90). Misma rama que 83 a 88.
-  - Migración nueva, aditiva: `20261223140000_agent_catalog_proposals` (dos
-    valores del enum `AgentProposalKind`), después de las de 83 a 88.
-  - Verificado: tsc, ESLint, harness, `next build` y todos los checks menos
-    `check:budget-auth` y `check:agent-sheet` (leen archivos borrados antes) y
-    `check:ai-gateway`, sin correr. En pantalla, con Postgres local: los dos
-    cuadros a 1280 px claro y 390 px oscuro; cuatro propuestas del catálogo
-    confirmadas juntas, tres guardadas y una vieja frenada.
-  - Sin probar: Panda con el modelo de verdad.
-- 83 a 88 (2026-12-23), `blocked` hasta la salida a producción: líneas de
-  equipo (83), de transporte (84), catálogo de productos (85), productos en
-  presupuestos (86), inicio con accesos directos (87) y Panda (88). En
-  paralelo por pedido explícito del usuario. Contratos en
-  `docs/budget-lines.md`; un informe por feature en `progress/impl_83.md` a
-  `impl_88.md`.
-  - Todo junto en `feature/83-88-lineas` (worktree
-    `.claude/worktrees/lineas`), que arranca del commit `34b5a40`, una foto de
-    la 82. El checkout principal no se tocó: la 82 sigue ahí sin commitear.
-  - Decisión que falta, del usuario: autorizar la salida de la 82 y de estas.
-    Orden: migraciones en producción (`20261211130000_budget_price_margin`,
-    `20261223120000_budget_lines_products`, `20261223130000_default_products`,
-    `20261223140000_agent_catalog_proposals`, aditivas), `scripts/backfill-budget-margins.ts --apply`, merge a `main` y
-    push. Las columnas van antes que el deploy: el código nuevo las lee.
-  - Verificado: tsc, ESLint, harness, `next build` y todos los checks menos
-    `check:budget-auth` y `check:agent-sheet`, que ya fallaban en la base.
-    `check:ai-gateway` no se corrió. En pantalla, con el build y un Postgres
-    local, a 1440 y 390 px, claro y oscuro: crear, guardar, reabrir, detalle,
-    lista, oficial v2, trabajo desde el presupuesto, catálogo, paquete,
-    inicio; uno de antes abre sin cambios y con el mismo precio; una
-    propuesta de Panda con líneas confirmada desde la tarjeta.
-  - Sin probar: Panda con el modelo de verdad, y Excel e impresión en pantalla.
-  - A mirar: gastos generales ($ 40/h) ya dice que incluye supervisión; una
-    supervisora como línea la suma otra vez.
-- La 82 queda `blocked`: hecha y verificada, espera autorización para la
-  migración, el backfill, el commit y el merge.
-
-- 82 `budget_price_margin` (2026-12-11), `in_progress`: margen sobre precio
-  y recargo sobre costo, selector "Calcular por", los dos en todas partes y
-  aviso de margen bajo (20/15/10 en Configuración). Rama
-  `feature/82-price-margin`.
-  - Hecho: `lib/budget-margin.ts` (M ÷ (1 − M − IRAE), los dos porcentajes por
-    opción), `lib/budget-margin-level.ts` (niveles, rangos de la lista y
-    textos); migración aditiva `20261211130000_budget_price_margin`
-    (`BudgetOption.margin_mode` cost_markup por defecto, `price_margin`,
-    `cost_markup`; tres cortes en `BudgetCostSettings`);
-    `scripts/backfill-budget-margins.ts` completa los porcentajes con el precio
-    y los costos guardados (sin --apply no escribe y compara los precios).
-    Generador y editor: "Calcular por" (margen sobre precio por defecto), la
-    ganancia con los dos porcentajes y el aviso en vivo. Detalle, oficiales y
-    trabajos: "20,1% del precio · 26,1% sobre el costo" y aviso junto al
-    desglose. Lista: columna con el margen pintado del nivel, recargo debajo,
-    opción con productos con su color, orden por cualquiera de los dos,
-    atajos por nivel y rangos en Filtros. Panda: `price_margin` en changes,
-    `margins` con aviso en la salida, prompt y tarjetas con los dos nombres.
-    Configuración → Presupuestos: "Aviso de margen bajo". Redondeo del
-    agente: sigue subiendo al próximo $ 100 (como antes), no al más cercano.
-  - Verificado: `check:budget-margin` (nuevo: números del pedido, inversa,
-    productos, bordes 20/19,99/15/14,99/10/9,99, agente y prompt),
-    budget-real-cost, irae, bse, cache, `verify-budget-calculations`, agent
-    tools/proposals/budget-editor/pricing/cost-estimate/instructions/page/
-    memory/attachments/hours/visits, official-budgets, workspace,
-    profitability, settings-auth, billing, finance, job-export, web-forms,
-    tsc, ESLint, `next build`. `agent-sheet` y `budget-auth` fallan como
-    antes (archivos borrados). Copia de producción (solo lectura: 423
-    presupuestos, 624 opciones) en Postgres 16 + pgvector en Docker
-    (descartado): migración y backfill aplicados, 624 precios iguales al
-    centavo a producción, todas cost_markup; una opción con `visits` 0
-    ("Apartamento 3 horas cada dos semanas") da un margen sin sentido.
-    Navegador (`next start` en 3008): detalle con aviso en claro y oscuro,
-    lista ordenada y filtrada por nivel, Generador con aviso en vivo,
-    guardado por margen, editor de uno viejo en "Recargo sobre costo",
-    cortes de Configuración aplicados a la lista, celular. Sin probar: Panda
-    en vivo (la clave de Anthropic de `.env` da 401).
-  - Falta (con autorización): aplicar la migración y el backfill en
-    producción, commit y merge.
-
 - 78 `agent_push_notifications` (2026-11-30), `blocked` hasta la prueba en
   el iPhone:
   aviso push cuando termina un turno que el navegador dejó a mitad
@@ -402,6 +323,13 @@ Status: active
   equivalencias con los ids viejos está en `progress/history.md`.
 
 ## Last Closed Work
+
+- 2026-12-23: margen sobre precio (82), presupuestos por líneas, catálogo de
+  productos e inicio (83 a 88), precio del boleto, conversor nominal y catálogo
+  en Panda (89 y 90). Con autorización del usuario: migraciones y backfill en
+  producción, merge a `main` y push. Ver history. Quedan a mirar: Panda con el
+  modelo de verdad, Excel e impresión en pantalla, y que gastos generales
+  ($ 40/h) ya incluye supervisión: una supervisora como línea la suma otra vez.
 
 - 2026-12-03: IRAE en los presupuestos (80): 3 % de lo facturado sin IVA,
   sumado al precio; los viejos con "Calcular IRAE". Migración aplicada en

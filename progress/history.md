@@ -2187,7 +2187,6 @@
   catálogo (`searchProducts`).
 - Seis implementers en paralelo, integrados en `feature/83-88-lineas`. La
   prueba en pantalla encontró y arregló tres detalles (commit `5be2d7e`).
-- Quedan `blocked`: falta autorizar migraciones, merge y push, junto con la 82.
 
 ## 2026-12-23 - Precio del boleto, conversor nominal y catálogo en Panda (89 y 90)
 
@@ -2197,4 +2196,22 @@
   crear o cambiar productos y paquetes, con confirmación en la tarjeta.
 - `confirm-proposal.ts` quedó sin las escrituras de presupuestos: están en
   `lib/agent/budget-proposal-execute.ts`.
-- Quedan `blocked` con 82 a 88: falta autorizar migraciones, merge y push.
+
+## 2026-12-23 - Salida a producción de 82 a 90
+
+- Margen sobre precio y recargo sobre costo (82): los presupuestos nuevos se
+  calculan con margen sobre el precio; los guardados siguen en recargo sobre
+  costo. Los dos porcentajes y el aviso de margen bajo se ven en todas partes.
+- Con autorización del usuario, en la rama `production` de Neon (host y
+  `neon.branch_id` verificados): `20261211130000_budget_price_margin`,
+  `20261223120000_budget_lines_products`, `20261223130000_default_products` y
+  `20261223140000_agent_catalog_proposals`, en una transacción y registradas con
+  la checksum CRLF; ensayada antes en un Postgres local. 34 productos cargados.
+- `scripts/backfill-budget-margins.ts --apply`: 670 opciones completadas; la
+  segunda pasada no encontró nada. Los 670 precios quedaron idénticos (misma
+  huella antes y después). Una opción guardada con `visits` 0 (presupuesto
+  `cmmme20qt0001l204i11yz3vz`) da un margen que no sirve; su precio está bien.
+- Integrado con los dos commits de `origin/main` del 2026-12-21 (Sonnet y Opus
+  5.6). Sobre el código combinado: tsc, ESLint, harness, `next build` y 44
+  checks; `check:agent-sheet` y `check:budget-auth` fallan como antes.
+- Sin probar: Panda con el modelo de verdad, y Excel e impresión en pantalla.

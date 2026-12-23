@@ -1329,7 +1329,7 @@
         "No stored price or published official version changes; existing options read cost_markup",
         "check:budget-margin, existing budget and agent checks, tsc, lint, build and a browser smoke on a throwaway Postgres"
       ],
-      "status": "blocked"
+      "status": "done"
     },
     {
       "id": 83,
@@ -1345,7 +1345,7 @@
         "Un presupuesto guardado antes no cambia de precio",
         "check:budget-lines, los checks de presupuestos y del agente, tsc y lint"
       ],
-      "status": "blocked"
+      "status": "done"
     },
     {
       "id": 84,
@@ -1360,7 +1360,7 @@
         "Oficiales y trabajos muestran las líneas y calculan las horas y el piso con todo el equipo",
         "check:budget-lines, los checks de presupuestos y del agente, tsc y lint"
       ],
-      "status": "blocked"
+      "status": "done"
     },
     {
       "id": 85,
@@ -1377,7 +1377,7 @@
         "Funciona a 1440 y 390 px, con vacío, carga y error",
         "check:products, tsc y lint"
       ],
-      "status": "blocked"
+      "status": "done"
     },
     {
       "id": 86,
@@ -1392,7 +1392,7 @@
         "Apagar y prender Incluye productos no pierde la lista",
         "check:budget-lines, los checks de presupuestos y del agente, tsc y lint"
       ],
-      "status": "blocked"
+      "status": "done"
     },
     {
       "id": 87,
@@ -1407,7 +1407,7 @@
         "Funciona a 1440 y 390 px, en claro y oscuro",
         "tsc y lint"
       ],
-      "status": "blocked"
+      "status": "done"
     },
     {
       "id": 88,
@@ -1422,7 +1422,7 @@
         "Las tarjetas de propuesta muestran qué líneas cambian",
         "check:budget-lines, los checks de presupuestos y del agente, tsc y lint"
       ],
-      "status": "blocked"
+      "status": "done"
     },
     {
       "id": 89,
@@ -1437,7 +1437,7 @@
         "Herramientas y el Generador usan la misma cuenta",
         "check:budget-lines, tsc, lint y prueba en pantalla"
       ],
-      "status": "blocked"
+      "status": "done"
     },
     {
       "id": 90,
@@ -1452,7 +1452,7 @@
         "Un precio sin decir si es con IVA no se propone, y una propuesta vieja no pisa un cambio posterior",
         "check:agent-proposals, check:agent-pricing, check:agent-tools, tsc, lint y prueba en pantalla"
       ],
-      "status": "blocked"
+      "status": "done"
     }
   ]
 }
